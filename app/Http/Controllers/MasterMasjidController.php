@@ -46,7 +46,7 @@ class MasterMasjidController extends Controller
             'address.required' => 'Alamat masjid wajib diisi.',
             'pic_name.required' => 'Nama kontak pengurus / DKM wajib diisi.',
             'pic_phone.required' => 'Nomor WhatsApp pengurus wajib diisi.',
-            'pic_phone.regex' => 'Format nomor WhatsApp tidak valid. Gunakan format contoh: 081234567890.',
+            'pic_phone.regex' => 'Format nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit). Contoh: 081234567890.',
         ]);
 
         $cleanPhone = preg_replace('/[^0-9]/', '', (string) $validated['pic_phone']);
@@ -91,7 +91,7 @@ class MasterMasjidController extends Controller
             'address.required' => 'Alamat masjid wajib diisi.',
             'pic_name.required' => 'Nama kontak pengurus / DKM wajib diisi.',
             'pic_phone.required' => 'Nomor WhatsApp pengurus wajib diisi.',
-            'pic_phone.regex' => 'Format nomor WhatsApp tidak valid. Gunakan format contoh: 081234567890.',
+            'pic_phone.regex' => 'Format nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit). Contoh: 081234567890.',
         ]);
 
         $cleanPhone = preg_replace('/[^0-9]/', '', (string) $validated['pic_phone']);

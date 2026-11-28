@@ -93,7 +93,7 @@ class OrderController extends Controller
             'service_time' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ], [
-            'pic_phone.regex' => 'Format nomor WhatsApp tidak valid. Gunakan format contoh: 081234567890.',
+            'pic_phone.regex' => 'Format nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit). Contoh: 081234567890.',
             'pic_name.required' => 'Nama pengurus / kontak wajib diisi.',
             'address.required' => 'Alamat masjid wajib diisi.',
         ]);
@@ -264,8 +264,12 @@ class OrderController extends Controller
 
         $orderUrl = route('order.status', ['order_number' => $order->order_number]);
 
+        $waClosing = $order->isPaid()
+            ? 'Saya ingin menanyakan/mengonfirmasi terkait layanan servis AC ini. Terima kasih!'
+            : 'Mohon info jadwal kedatangan teknisinya ya. Terima kasih!';
+
         // Susun teks konfirmasi WhatsApp
-        $waMessage = "Assalamualaikum Admin Servis AC Masjid,%0A%0A" .
+        $waMessage = "Assalamualaikum Admin Herlink,%0A%0A" .
             "Saya telah memesan servis AC melalui website (Pesanan Berhasil Dikirim):%0A" .
             "📌 *No. Pesanan*: {$order->order_number}%0A" .
             "🕌 *Masjid*: {$order->masjid->name}%0A" .
@@ -277,7 +281,7 @@ class OrderController extends Controller
             "💳 *Status Pembayaran*: " . ($order->isPaid() ? 'SUDAH DIBAYAR' : 'BELUM DIBAYAR') . "%0A%0A" .
             "🔗 *Lihat Data Pesanan Anda Berhasil Dikirim*:%0A" .
             "{$orderUrl}%0A%0A" .
-            "Mohon info jadwal kedatangan teknisinya ya. Terima kasih!";
+            $waClosing;
 
         $whatsappUrl = "https://wa.me/{$cleanAdminPhone}?text={$waMessage}";
 
@@ -321,7 +325,8 @@ class OrderController extends Controller
             "{$orderUrl}";
 
         $whatsappUrl = "https://wa.me/{$cleanPhone}?text={$waText}";
+        $signatureData = AdminController::getReceiptSignatureData();
 
-        return view('admin.receipt', compact('order', 'whatsappUrl', 'metodeText', 'orderUrl'));
+        return view('admin.receipt', compact('order', 'whatsappUrl', 'metodeText', 'orderUrl', 'signatureData'));
     }
 }

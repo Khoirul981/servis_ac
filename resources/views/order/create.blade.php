@@ -1,10 +1,15 @@
-@extends('layouts.app', ['title' => 'Formulir Pemesanan Servis AC Masjid & Musholla'])
+@extends('layouts.app', ['title' => 'Herlink - Pemesanan Servis AC Masjid & Musholla'])
 
 @section('content')
-<div class="max-w-[520px] mx-auto py-2 sm:py-6" 
+<div class="max-w-[560px] mx-auto py-2 sm:py-4 space-y-4"
      x-data="{
-        isNewMasjid: '0',
+        activeMode: '{{ ($errors->has('track_order_number') || request('order_number')) ? 'lacak' : 'pesan' }}',
+        wizardStep: {{ ($errors->any() && !$errors->has('track_order_number')) ? 1 : 1 }},
+        stepError: '',
+
+        isNewMasjid: '{{ old('is_new_masjid', '0') }}',
         selectedMasjidId: '{{ old('masjid_id', '') }}',
+        newMasjidName: '{{ old('new_masjid_name', '') }}',
         masjids: {{ Js::from($masjids) }},
         selectedMasjidUnits: [],
         masjidQuery: '',
@@ -13,8 +18,35 @@
         address: '{{ old('address', '') }}',
         picName: '{{ old('pic_name', '') }}',
         picPhone: '{{ old('pic_phone', '') }}',
+        serviceTime: @js(old('service_time', 'Pagi (08:30 - 11:30 WIB)')),
 
-        // Multi-Item Service Rows (Mendukung lebih dari 1 jenis PK & kategori servis)
+        pkOptions: ['0.5 PK', '0.75 PK', '1 PK', '1.5 PK', '2 PK', '2.5 PK', '3 PK', '5 PK'],
+
+        categoriesMeta: [
+            {
+                key: 'Cuci Rutin',
+                title: 'Cuci Rutin / Pembersihan',
+                desc: 'Cuci evaporator, filter indoor, dan kondensor outdoor'
+            },
+            {
+                key: 'Kurang Dingin / Bocor Air',
+                title: 'Kurang Dingin / Bocor Air',
+                desc: 'Pembersihan mendalam, atasi air menetes, cek freon'
+            },
+            {
+                key: 'Mati Total / Rusak',
+                title: 'Mati Total / Rusak Berat',
+                desc: 'Pengecekan kelistrikan, modul PCB, kapasitor, kompresor'
+            }
+        ],
+
+        serviceTimeOptions: [
+            { value: 'Pagi (08:30 - 11:30 WIB)', label: 'Pagi (08:30 - 11:30 WIB)', hint: 'Pagi sebelum Dzuhur' },
+            { value: 'Siang Ba\'da Dzuhur (13:00 - 15:00 WIB)', label: 'Siang Ba\'da Dzuhur (13:00 - 15:00 WIB)', hint: 'Setelah sholat Dzuhur' },
+            { value: 'Sore Ba\'da Ashar (16:00 - 17:30 WIB)', label: 'Sore Ba\'da Ashar (16:00 - 17:30 WIB)', hint: 'Setelah sholat Ashar' },
+            { value: 'Kapan Saja / Fleksibel', label: 'Kapan Saja / Fleksibel', hint: 'Mengikuti jadwal teknisi tersedia' }
+        ],
+
         serviceRows: [
             {
                 room_name: '',
@@ -58,6 +90,11 @@
             }
         },
 
+        getCategoryRate(catKey, pk) {
+            let catRates = this.ratesMatrix[catKey] || this.ratesMatrix['Cuci Rutin'];
+            return catRates[pk || '1 PK'] || 75000;
+        },
+
         getRowRate(row) {
             let cat = row.service_category || 'Cuci Rutin';
             let catRates = this.ratesMatrix[cat] || this.ratesMatrix['Cuci Rutin'];
@@ -82,6 +119,13 @@
                 let room = r.room_name ? ` [${r.room_name}]` : '';
                 return `${r.quantity}x ${r.ac_type} (${r.service_category}${room})`;
             }).join(', ');
+        },
+
+        get selectedMasjidDisplay() {
+            if (this.isNewMasjid === '1') {
+                return this.newMasjidName || 'Masjid Baru';
+            }
+            return this.masjidQuery || 'Masjid Terpilih';
         },
 
         addRow() {
@@ -114,6 +158,7 @@
         formatRupiah(num) {
             return new Intl.NumberFormat('id-ID').format(num);
         },
+
         selectMasjid(item) {
             this.selectedMasjidId = item.id;
             this.masjidQuery = item.name;
@@ -122,22 +167,86 @@
             this.picPhone = item.pic_phone;
             this.selectedMasjidUnits = item.ac_units || [];
             this.showDropdown = false;
+            this.stepError = '';
         },
+
         searchMasjid() {
             if (!this.masjidQuery) {
                 this.filteredMasjids = this.masjids;
             } else {
                 let q = this.masjidQuery.toLowerCase();
-                this.filteredMasjids = this.masjids.filter(m => 
+                this.filteredMasjids = this.masjids.filter(m =>
                     m.name.toLowerCase().includes(q) || m.address.toLowerCase().includes(q)
                 );
             }
         },
-        increment() {
-            if (this.acCount < 50) this.acCount++;
+
+        validateStep1() {
+            this.stepError = '';
+            if (this.isNewMasjid === '0' && !this.selectedMasjidId) {
+                this.stepError = 'Silakan pilih masjid dari daftar pencarian, atau klik tombol Daftarkan Masjid Baru.';
+                return false;
+            }
+            if (this.isNewMasjid === '1' && !this.newMasjidName.trim()) {
+                this.stepError = 'Silakan ketik nama masjid atau musholla baru.';
+                return false;
+            }
+            if (!this.address.trim()) {
+                this.stepError = 'Silakan isi alamat lengkap masjid.';
+                return false;
+            }
+            if (!this.picName.trim()) {
+                this.stepError = 'Silakan isi nama pengurus atau marbot.';
+                return false;
+            }
+            const cleanPhone = this.picPhone.replace(/\D/g, '').slice(0, 15);
+            this.picPhone = cleanPhone;
+            if (!cleanPhone) {
+                this.stepError = 'Silakan isi nomor WhatsApp yang aktif.';
+                document.getElementById('pic_phone')?.focus();
+                return false;
+            }
+            if (!/^(08|628)[0-9]{8,12}$/.test(cleanPhone)) {
+                this.stepError = 'Nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit). Contoh: 081234567890.';
+                document.getElementById('pic_phone')?.focus();
+                return false;
+            }
+            return true;
         },
-        decrement() {
-            if (this.acCount > 1) this.acCount--;
+
+        goToStep(target) {
+            if (target > 1 && !this.validateStep1()) {
+                this.wizardStep = 1;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+            this.stepError = '';
+            this.wizardStep = target;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        nextStep() {
+            if (this.wizardStep === 1) {
+                this.goToStep(2);
+            } else if (this.wizardStep === 2) {
+                this.goToStep(3);
+            }
+        },
+
+        prevStep() {
+            this.stepError = '';
+            if (this.wizardStep > 1) {
+                this.wizardStep--;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        },
+
+        handleSubmit(e) {
+            if (!this.validateStep1()) {
+                e.preventDefault();
+                this.wizardStep = 1;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
         }
      }"
      x-init="
@@ -148,76 +257,121 @@
         @endif
      ">
 
-    <!-- Header Formulir -->
-    <div class="text-center mb-5">
-        <h1 class="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+    <!-- Judul Halaman -->
+    <div class="text-center space-y-1.5 pt-1">
+        <span class="inline-block bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C] text-xs font-bold px-3 py-1 rounded-full">
+            Layanan Resmi Perawatan AC Masjid
+        </span>
+        <h1 class="text-2xl font-bold text-[#111827] tracking-tight">
             Pemesanan Servis AC Masjid
         </h1>
-        <p class="text-sm text-gray-600 mt-1 leading-relaxed">
-            Formulir permohonan perawatan pendingin ruang ibadah untuk Pengurus DKM dan Marbot.
+        <p class="text-sm sm:text-base text-[#374151] leading-relaxed">
+            Formulir mudah untuk Pengurus DKM dan Marbot masjid.
         </p>
     </div>
 
-    <!-- Box Lacak Pesanan / Cek Status dengan Nomor Registrasi -->
-    <div class="mb-5 bg-white rounded-xl border border-gray-200 p-4 shadow-sm" 
-         x-data="{ openTrack: {{ $errors->has('track_order_number') || request('order_number') ? 'true' : 'false' }} }">
-        <div class="flex items-center justify-between cursor-pointer" @click="openTrack = !openTrack">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-[#EBF2EE] text-[#1E3E34] flex items-center justify-center border border-[#1E3E34]/20 shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-                    </svg>
-                </div>
-                <div>
-                    <h2 class="text-sm font-bold text-gray-900">Sudah Pernah Memesan?</h2>
-                    <p class="text-xs text-gray-500">Cek status pengerjaan & bukti pembayaran pesanan</p>
-                </div>
+    <!-- 2 Tab Besar: Pesan Servis Baru vs Cek Status Pesanan -->
+    <div class="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border-2 border-[#D6D3C9] shadow-xs">
+        <button type="button"
+                @click="activeMode = 'pesan'"
+                :class="activeMode === 'pesan' ? 'bg-[#164236] text-white font-bold shadow-xs' : 'bg-transparent text-[#111827] hover:bg-[#F6F5F0] font-semibold'"
+                class="min-h-[50px] px-3 py-2.5 rounded-xl text-sm sm:text-base transition-colors cursor-pointer text-center">
+            Pesan Servis Baru
+        </button>
+        <button type="button"
+                @click="activeMode = 'lacak'"
+                :class="activeMode === 'lacak' ? 'bg-[#164236] text-white font-bold shadow-xs' : 'bg-transparent text-[#111827] hover:bg-[#F6F5F0] font-semibold'"
+                class="min-h-[50px] px-3 py-2.5 rounded-xl text-sm sm:text-base transition-colors cursor-pointer text-center">
+            Cek Status Pesanan
+        </button>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 2: CEK STATUS PESANAN (FOKUS & LEGA) -->
+    <!-- ========================================================================= -->
+    <div x-show="activeMode === 'lacak'" x-cloak class="bg-white rounded-2xl border-2 border-[#D6D3C9] p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="space-y-1">
+            <h2 class="text-xl font-bold text-[#111827]">Cek Status Pesanan Anda</h2>
+            <p class="text-sm sm:text-base text-[#374151] leading-relaxed">
+                Masukkan nomor pesanan yang tertera di pesan WhatsApp atau bukti pengiriman Anda.
+            </p>
+        </div>
+
+        <form method="GET" action="{{ route('order.track') }}" class="space-y-4">
+            <div class="space-y-1.5">
+                <label for="track_order_number" class="block text-base font-bold text-[#111827]">
+                    Nomor Pesanan
+                </label>
+                <input type="text"
+                       id="track_order_number"
+                       name="order_number"
+                       value="{{ old('track_order_number', request('order_number')) }}"
+                       required
+                       placeholder="Contoh: SO-{{ now()->format('Ymd') }}-001"
+                       class="w-full min-h-[52px] px-4 py-3 bg-white border-2 {{ $errors->has('track_order_number') ? 'border-red-500 bg-red-50' : 'border-[#A8A29E]' }} rounded-xl text-[#111827] text-base sm:text-lg font-mono font-bold placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#164236]/20">
+                @error('track_order_number')
+                    <p class="text-sm text-red-700 font-semibold">{{ $message }}</p>
+                @enderror
             </div>
-            <button type="button" class="text-xs font-semibold text-[#1E3E34] hover:underline cursor-pointer">
-                <span x-text="openTrack ? 'Tutup' : 'Cek Status &rarr;'"></span>
+
+            <button type="submit"
+                    class="w-full min-h-[54px] px-5 py-3 bg-[#164236] hover:bg-[#0F2F26] text-white font-bold text-base rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="M21 21l-4.35-4.35"></path>
+                </svg>
+                <span>Cari Pesanan Saya</span>
             </button>
-        </div>
+        </form>
+    </div>
 
-        <div x-show="openTrack" x-cloak class="mt-3 pt-3 border-t border-gray-100 space-y-2">
-            <form method="GET" action="{{ route('order.track') }}" class="flex flex-col sm:flex-row gap-2">
-                <div class="flex-1">
-                    <input type="text" 
-                           name="order_number" 
-                           value="{{ old('track_order_number', request('order_number')) }}" 
-                           required 
-                           placeholder="Masukkan Nomor Registrasi (contoh: SO-{{ now()->format('Ymd') }}-001)" 
-                           class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border {{ $errors->has('track_order_number') ? 'border-red-400 bg-red-50/30' : 'border-gray-300 bg-white' }} text-xs text-gray-900 font-mono outline-none focus:border-[#1E3E34]">
-                </div>
-                <button type="submit" 
-                        class="min-h-[44px] px-5 py-2.5 bg-[#1E3E34] hover:bg-[#142B24] text-white rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap">
-                    Lihat Pesanan
+    <!-- ========================================================================= -->
+    <!-- TAB 1: FORM PESAN SERVIS BARU (WIZARD 3 LANGKAH) -->
+    <!-- ========================================================================= -->
+    <div x-show="activeMode === 'pesan'" class="space-y-4">
+
+        <!-- Indikator 3 Langkah Jelas -->
+        <div class="bg-white border-2 border-[#D6D3C9] rounded-2xl p-2.5 shadow-xs">
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <button type="button" @click="goToStep(1)"
+                        :class="wizardStep === 1 ? 'bg-[#164236] text-white font-bold' : (wizardStep > 1 ? 'bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC] font-bold' : 'bg-[#F6F5F0] text-[#374151] font-semibold')"
+                        class="min-h-[54px] p-2 rounded-xl text-sm transition-colors cursor-pointer">
+                    <span class="block text-xs uppercase tracking-wide opacity-90">Langkah 1</span>
+                    <span>Masjid</span>
                 </button>
-            </form>
-            @error('track_order_number')
-                <p class="text-xs text-red-600 font-medium">{{ $message }}</p>
-            @enderror
+                <button type="button" @click="goToStep(2)"
+                        :class="wizardStep === 2 ? 'bg-[#164236] text-white font-bold' : (wizardStep > 2 ? 'bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC] font-bold' : 'bg-[#F6F5F0] text-[#374151] font-semibold')"
+                        class="min-h-[54px] p-2 rounded-xl text-sm transition-colors cursor-pointer">
+                    <span class="block text-xs uppercase tracking-wide opacity-90">Langkah 2</span>
+                    <span>Pilih AC</span>
+                </button>
+                <button type="button" @click="goToStep(3)"
+                        :class="wizardStep === 3 ? 'bg-[#164236] text-white font-bold' : 'bg-[#F6F5F0] text-[#374151] font-semibold'"
+                        class="min-h-[54px] p-2 rounded-xl text-sm transition-colors cursor-pointer">
+                    <span class="block text-xs uppercase tracking-wide opacity-90">Langkah 3</span>
+                    <span>Jadwal</span>
+                </button>
+            </div>
         </div>
-    </div>
 
-    <!-- Pilihan Mode: Masjid Terdaftar / Masjid Baru (Di Atas Card) -->
-    <div class="grid grid-cols-2 p-1 bg-gray-200/80 rounded-xl mb-4 text-xs sm:text-sm font-medium">
-        <button type="button" 
-                @click="isNewMasjid = '0'" 
-                :class="isNewMasjid === '0' ? 'bg-[#1E3E34] text-white shadow-sm font-semibold' : 'text-gray-700 hover:text-gray-900'"
-                class="min-h-[44px] py-2.5 px-3 rounded-lg transition-all cursor-pointer text-center flex items-center justify-center">
-            Cari Masjid Terdaftar
-        </button>
-        <button type="button" 
-                @click="isNewMasjid = '1'; selectedMasjidId = ''; masjidQuery = ''; selectedMasjidUnits = [];" 
-                :class="isNewMasjid === '1' ? 'bg-[#1E3E34] text-white shadow-sm font-semibold' : 'text-gray-700 hover:text-gray-900'"
-                class="min-h-[44px] py-2.5 px-3 rounded-lg transition-all cursor-pointer text-center flex items-center justify-center">
-            + Daftarkan Masjid Baru
-        </button>
-    </div>
+        <!-- Ringkasan Error Validasi Server (Jika Ada) -->
+        @if ($errors->any() && !$errors->has('track_order_number'))
+            <div class="p-4 rounded-xl bg-[#FEE2E2] border-2 border-[#FCA5A5] text-[#B91C1C] text-sm sm:text-base font-semibold space-y-1">
+                <p>Mohon periksa kembali isian formulir berikut:</p>
+                <ul class="list-disc list-inside text-sm font-medium">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
-    <!-- Kartu Formulir Solid (Tanpa Glassmorphism) -->
-    <div class="bg-white rounded-xl border border-gray-200 p-5 sm:p-7 shadow-sm">
-        <form method="POST" action="{{ route('order.store') }}" class="space-y-6">
+        <!-- Error Validasi Langkah di Sisi Browser -->
+        <div x-show="stepError" x-cloak class="p-4 rounded-xl bg-[#FEE2E2] border-2 border-[#FCA5A5] text-[#B91C1C] text-sm sm:text-base font-semibold">
+            <span x-text="stepError"></span>
+        </div>
+
+        <form method="POST" action="{{ route('order.store') }}" @submit="handleSubmit($event)" class="space-y-4">
             @csrf
 
             <!-- Kolom Jebakan Honeypot untuk Bot Spam -->
@@ -227,371 +381,484 @@
 
             <input type="hidden" name="is_new_masjid" :value="isNewMasjid">
             <input type="hidden" name="masjid_id" :value="isNewMasjid === '0' ? selectedMasjidId : ''">
+            <input type="hidden" name="dkm_complaint" :value="complaintSummary">
+            <input type="hidden" name="ac_count" :value="totalUnits">
+            <input type="hidden" name="service_time" :value="serviceTime">
 
-            <!-- BAGIAN 1: LOKASI MASJID -->
-            <div class="space-y-4">
-                <div class="pb-2 border-b border-gray-100">
-                    <h2 class="text-base font-semibold text-gray-900">
-                        1. Lokasi Masjid atau Musholla
-                    </h2>
+            <!-- ================================================================= -->
+            <!-- LANGKAH 1: DATA MASJID & PENGURUS -->
+            <!-- ================================================================= -->
+            <div x-show="wizardStep === 1" class="bg-white rounded-2xl border-2 border-[#D6D3C9] p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
+                    <h2 class="text-xl font-bold text-[#111827]">1. Lokasi Masjid &amp; Pengurus</h2>
+                    <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]">
+                        Langkah 1 dari 3
+                    </span>
                 </div>
 
-                <!-- Input Pencarian Masjid Lama -->
+                <!-- 2 Kartu Pilihan Besar: Sudah Pernah Servis vs Masjid Baru -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button"
+                            @click="isNewMasjid = '0'; stepError = '';"
+                            :class="isNewMasjid === '0' ? 'border-[#164236] bg-[#EBF2EE] text-[#0F2F26]' : 'border-[#D6D3C9] bg-white text-[#111827] hover:bg-[#F6F5F0]'"
+                            class="min-h-[68px] p-3.5 rounded-xl border-2 text-left cursor-pointer transition-colors">
+                        <span class="block font-bold text-sm sm:text-base">Sudah Pernah Servis</span>
+                        <span class="block text-xs sm:text-sm mt-0.5 text-[#374151]">Cari masjid terdaftar</span>
+                    </button>
+                    <button type="button"
+                            @click="isNewMasjid = '1'; selectedMasjidId = ''; masjidQuery = ''; selectedMasjidUnits = []; stepError = '';"
+                            :class="isNewMasjid === '1' ? 'border-[#164236] bg-[#EBF2EE] text-[#0F2F26]' : 'border-[#D6D3C9] bg-white text-[#111827] hover:bg-[#F6F5F0]'"
+                            class="min-h-[68px] p-3.5 rounded-xl border-2 text-left cursor-pointer transition-colors">
+                        <span class="block font-bold text-sm sm:text-base">Daftarkan Baru</span>
+                        <span class="block text-xs sm:text-sm mt-0.5 text-[#374151]">Masjid belum terdaftar</span>
+                    </button>
+                </div>
+
+                <!-- Input Pencarian Masjid Terdaftar -->
                 <div x-show="isNewMasjid === '0'" class="relative space-y-1.5">
-                    <label class="block text-sm font-medium text-gray-900">
-                        Nama Masjid atau Musholla
+                    <label for="masjid_search_input" class="block text-base font-bold text-[#111827]">
+                        Cari Nama Masjid / Musholla
                     </label>
-                    <input type="text" 
-                           x-model="masjidQuery" 
+                    <input type="text"
+                           id="masjid_search_input"
+                           x-model="masjidQuery"
                            @focus="showDropdown = true; searchMasjid()"
                            @input="searchMasjid(); showDropdown = true"
-                           placeholder="Ketik nama masjid (contoh: Al-Muhajirin)" 
-                           class="w-full min-h-[46px] px-4 py-3 bg-white border border-gray-300 rounded-lg text-gray-900 text-base placeholder-gray-400 focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34]">
-                    
-                    <!-- Kotak Rekomendasi Autocomplete -->
-                    <div x-show="showDropdown && filteredMasjids.length > 0" 
+                           placeholder="Ketik nama masjid (contoh: Al-Muhajirin)"
+                           class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base font-medium placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#164236]/20">
+
+                    <!-- Kotak Rekomendasi Autocomplete Lega -->
+                    <div x-show="showDropdown && filteredMasjids.length > 0"
                          @click.away="showDropdown = false"
-                         class="absolute z-30 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-52 overflow-y-auto">
+                         class="absolute z-30 left-0 right-0 mt-1 bg-white border-2 border-[#164236] rounded-xl shadow-lg max-h-64 overflow-y-auto">
                         <template x-for="item in filteredMasjids" :key="item.id">
-                            <button type="button" 
+                            <button type="button"
                                     @click="selectMasjid(item)"
-                                    class="w-full text-left px-4 py-3 hover:bg-[#EBF2EE] border-b border-gray-100 last:border-0 transition-colors cursor-pointer">
-                                <span class="block text-sm font-semibold text-gray-900" x-text="item.name"></span>
-                                <span class="block text-xs text-gray-500 truncate mt-0.5" x-text="item.address"></span>
+                                    class="w-full text-left px-4 py-3.5 hover:bg-[#EBF2EE] border-b border-[#D6D3C9] last:border-0 transition-colors cursor-pointer">
+                                <span class="block text-base font-bold text-[#111827]" x-text="item.name"></span>
+                                <span class="block text-sm text-[#374151] mt-0.5" x-text="item.address"></span>
                             </button>
                         </template>
                     </div>
 
                     @error('masjid_id')
-                        <p class="text-xs font-semibold text-red-600">{{ $message }}</p>
+                        <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <!-- Input Nama Masjid Baru -->
-                <div x-show="isNewMasjid === '1'" class="space-y-1.5">
-                    <label for="new_masjid_name" class="block text-sm font-medium text-gray-900">
+                <div x-show="isNewMasjid === '1'" x-cloak class="space-y-1.5">
+                    <label for="new_masjid_name" class="block text-base font-bold text-[#111827]">
                         Nama Masjid atau Musholla Baru
                     </label>
-                    <input type="text" 
-                           name="new_masjid_name" 
+                    <input type="text"
+                           name="new_masjid_name"
                            id="new_masjid_name"
-                           value="{{ old('new_masjid_name') }}"
-                           placeholder="Contoh: Masjid Jamie Al-Barkah" 
-                           class="w-full min-h-[46px] px-4 py-3 bg-white border border-gray-300 rounded-lg text-gray-900 text-base placeholder-gray-400 focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34]">
+                           x-model="newMasjidName"
+                           placeholder="Contoh: Masjid Jamie Al-Barkah"
+                           class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#164236]/20">
                     @error('new_masjid_name')
-                        <p class="text-xs font-semibold text-red-600">{{ $message }}</p>
+                        <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
                     @enderror
                 </div>
 
-                <!-- Alamat Lengkap -->
-                <div class="space-y-1.5">
-                    <label for="address" class="block text-sm font-medium text-gray-900">
-                        Alamat Lengkap Masjid
-                    </label>
-                    <textarea name="address" 
-                              id="address" 
-                              rows="2" 
-                              x-model="address"
-                              required
-                              placeholder="Jalan, nomor, kelurahan, kecamatan, kota (dan patokan)" 
-                              class="w-full px-4 py-3 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34]"></textarea>
-                    @error('address')
-                        <p class="text-xs font-semibold text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <!-- Tampilan Unit AC Terdaftar (Jika Masjid Sudah Pernah Servis / Sudah Diisi di Kelola Unit AC) -->
-                <div x-show="isNewMasjid === '0' && selectedMasjidId" x-cloak class="space-y-2 pt-2">
+                <!-- Kotak Daftar AC Terdaftar di Masjid Ini -->
+                <div x-show="isNewMasjid === '0' && selectedMasjidId" x-cloak class="space-y-2">
                     <template x-if="selectedMasjidUnits.length > 0">
-                        <div class="p-4 rounded-xl bg-[#EBF2EE] border border-[#1E3E34]/20 space-y-3">
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-2">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-[#1E3E34]"></span>
-                                    <span class="text-xs font-bold text-[#1E3E34] uppercase tracking-wider">
-                                        Data Unit AC Terdaftar di Masjid Ini:
-                                    </span>
-                                </div>
-                                <span class="px-2.5 py-1 rounded text-[11px] font-bold bg-[#1E3E34] text-white" 
-                                      x-text="selectedMasjidUnits.reduce((acc, u) => acc + (parseInt(u.quantity) || 1), 0) + ' Unit'"></span>
+                        <div class="p-4 rounded-xl bg-[#EBF2EE] border-2 border-[#164236]/30 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm sm:text-base font-bold text-[#164236]">
+                                    Daftar AC di Masjid Ini:
+                                </span>
+                                <span class="px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-[#164236] text-white"
+                                      x-text="'Total ' + selectedMasjidUnits.reduce((acc, u) => acc + (parseInt(u.quantity) || 1), 0) + ' Unit'"></span>
                             </div>
 
-                            <div class="divide-y divide-gray-200/70 bg-white rounded-lg border border-gray-200 overflow-hidden text-xs">
+                            <div class="divide-y divide-[#D6D3C9] bg-white rounded-xl border border-[#D6D3C9] overflow-hidden text-sm sm:text-base">
                                 <template x-for="unit in selectedMasjidUnits" :key="unit.id">
-                                    <div class="p-3 flex items-center justify-between hover:bg-gray-50/80">
+                                    <div class="p-3 flex items-center justify-between gap-2">
                                         <div>
-                                            <strong class="text-gray-900 block" x-text="unit.room_name"></strong>
-                                            <span class="text-gray-500 text-[11px]" x-text="(unit.brand ? unit.brand + ' &bull; ' : '') + unit.ac_type"></span>
+                                            <strong class="text-[#111827] block" x-text="unit.room_name"></strong>
+                                            <span class="text-[#374151] text-sm" x-text="(unit.brand ? unit.brand + ' • ' : '') + unit.ac_type"></span>
                                         </div>
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 text-gray-800 font-bold text-[11px]"
+                                        <span class="px-2.5 py-1 rounded-lg bg-[#F6F5F0] border border-[#D6D3C9] text-[#111827] font-bold text-sm shrink-0"
                                               x-text="(unit.quantity || 1) + ' Unit'"></span>
                                     </div>
                                 </template>
                             </div>
-                            <p class="text-[11px] text-[#1E3E34] leading-relaxed">
-                                Catatan: Data unit di atas merupakan catatan inventaris AC dari servis sebelumnya atau kelola unit AC.
-                            </p>
                         </div>
                     </template>
 
                     <template x-if="selectedMasjidUnits.length === 0">
-                        <div class="p-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs text-gray-600">
-                            <span class="font-medium text-gray-800 block">Belum ada inventaris unit AC terdata untuk masjid ini.</span>
-                            <span class="text-gray-500 text-[11px] block mt-0.5">Teknisi kami akan mendata dan mencatat spesifikasi PK unit AC saat melakukan servis di lokasi.</span>
+                        <div class="p-4 rounded-xl bg-[#F6F5F0] border border-[#D6D3C9] text-sm text-[#374151]">
+                            <strong class="text-[#111827] block">Belum ada daftar unit AC tersimpan untuk masjid ini.</strong>
+                            <span>Teknisi kami akan mencatat kapasitas PK unit AC saat datang ke lokasi.</span>
                         </div>
                     </template>
                 </div>
-            </div>
 
-            <!-- BAGIAN 2: KONTAK PENGURUS -->
-            <div class="space-y-4 pt-2">
-                <h2 class="text-base font-semibold text-gray-900 pb-2 border-b border-gray-100">
-                    2. Kontak Pengurus (DKM / Marbot)
-                </h2>
+                <!-- Alamat Lengkap -->
+                <div class="space-y-1.5">
+                    <label for="address" class="block text-base font-bold text-[#111827]">
+                        Alamat Lengkap Masjid
+                    </label>
+                    <textarea name="address"
+                              id="address"
+                              rows="2"
+                              x-model="address"
+                              placeholder="Nama jalan, nomor, kelurahan, kecamatan, dan patokan"
+                              class="w-full px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#164236]/20"></textarea>
+                    @error('address')
+                        <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
+                    @enderror
+                </div>
 
-                <div class="space-y-4">
+                <!-- Data Pengurus / Marbot -->
+                <div class="pt-3 border-t border-[#D6D3C9] space-y-4">
                     <div class="space-y-1.5">
-                        <label for="pic_name" class="block text-sm font-medium text-gray-900">
-                            Nama Pengurus atau Pemesan
+                        <label for="pic_name" class="block text-base font-bold text-[#111827]">
+                            Nama Pengurus / Marbot
                         </label>
-                        <input type="text" 
-                               name="pic_name" 
-                               id="pic_name" 
+                        <input type="text"
+                               name="pic_name"
+                               id="pic_name"
                                x-model="picName"
-                               required
-                               placeholder="Contoh: Bapak H. Bambang" 
-                               class="w-full min-h-[46px] px-4 py-3 bg-white border border-gray-300 rounded-lg text-gray-900 text-base placeholder-gray-400 focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34]">
+                               placeholder="Contoh: Bapak H. Bambang"
+                               class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#164236]/20">
                         @error('pic_name')
-                            <p class="text-xs font-semibold text-red-600">{{ $message }}</p>
+                            <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
                         @enderror
                     </div>
 
                     <div class="space-y-1.5">
-                        <label for="pic_phone" class="block text-sm font-medium text-gray-900">
-                            Nomor WhatsApp Aktif
-                        </label>
-                        <input type="tel" 
-                               name="pic_phone" 
-                               id="pic_phone" 
-                               x-model="picPhone"
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="pic_phone" class="block text-base font-bold text-[#111827]">
+                                Nomor WhatsApp Aktif <span class="text-red-600" aria-hidden="true">*</span>
+                            </label>
+                            <span x-show="picPhone.length > 0"
+                                  x-cloak
+                                  class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-[#EBF2EE] text-[#164236]"
+                                  x-text="picPhone.length + ' digit'"></span>
+                        </div>
+                        <span id="pic_phone-hint" class="block text-xs sm:text-sm text-[#374151]">
+                            Format: Hanya angka, diawali <strong>08</strong> (10–14 digit) atau <strong>628</strong> (maks. 15 digit). Contoh: <code class="font-mono">081234567890</code>
+                        </span>
+                        <input type="tel"
+                               inputmode="numeric"
+                               autocomplete="tel"
+                               autocorrect="off"
+                               autocapitalize="none"
+                               spellcheck="false"
+                               minlength="10"
+                               maxlength="15"
+                               pattern="(08[0-9]{8,12}|628[0-9]{8,12})"
                                required
-                               placeholder="Contoh: 081234567890" 
-                               class="w-full min-h-[46px] px-4 py-3 bg-white border border-gray-300 rounded-lg text-gray-900 text-base placeholder-gray-400 focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34] font-mono">
+                               name="pic_phone"
+                               id="pic_phone"
+                               x-model="picPhone"
+                               aria-describedby="pic_phone-hint"
+                               data-error="pic_phone-error"
+                               @error('pic_phone') aria-invalid="true" @enderror
+                               placeholder="081234567890"
+                               class="wa-phone-input w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base font-mono font-bold placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#164236]/20">
+                        <p id="pic_phone-error" class="wa-phone-error text-xs sm:text-sm font-semibold text-red-700 mt-1">
+                            Nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit).
+                        </p>
                         @error('pic_phone')
-                            <p class="text-xs font-semibold text-red-600">{{ $message }}</p>
+                            <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>
             </div>
 
-            <!-- BAGIAN 3: RINCIAN AC & KATEGORI LAYANAN SERVIS -->
-            <div class="space-y-4 pt-2">
-                <div class="pb-2 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-base font-semibold text-gray-900">
-                            3. Rincian AC & Kategori Layanan Servis
-                        </h2>
-                        <p class="text-xs text-gray-500">
-                            Bisa memilih lebih dari 1 jenis AC dan kategori servis dalam satu pesanan.
-                        </p>
+            <!-- ================================================================= -->
+            <!-- LANGKAH 2: PILIH AC & KATEGORI KELUHAN (KARTU BESAR + HARGA JELAS) -->
+            <!-- ================================================================= -->
+            <div x-show="wizardStep === 2" x-cloak class="space-y-4">
+                <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] p-5 sm:p-6 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
+                        <div>
+                            <h2 class="text-xl font-bold text-[#111827]">2. Pilih AC &amp; Keluhan</h2>
+                            <p class="text-sm text-[#374151] mt-0.5">
+                                Pilih ukuran PK dan keluhannya. Bisa tambah lebih dari 1 jenis AC.
+                            </p>
+                        </div>
+                        <template x-if="isNewMasjid === '0' && selectedMasjidUnits.length > 0">
+                            <button type="button"
+                                    @click="importRegisteredUnits()"
+                                    class="min-h-[44px] px-3.5 py-2 rounded-xl border-2 border-[#164236] bg-[#EBF2EE] text-[#164236] hover:bg-[#164236] hover:text-white text-sm font-bold transition-colors cursor-pointer self-start">
+                                Gunakan Data AC Terdaftar &rarr;
+                            </button>
+                        </template>
                     </div>
 
-                    <!-- Shortcut: Tombol Impor AC Terdaftar jika ada -->
-                    <template x-if="isNewMasjid === '0' && selectedMasjidUnits.length > 0">
-                        <button type="button" 
-                                @click="importRegisteredUnits()"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] text-xs font-semibold hover:bg-[#1E3E34] hover:text-white transition-colors cursor-pointer self-start sm:self-auto">
-                            <span>Gunakan Data AC Terdaftar &rarr;</span>
-                        </button>
-                    </template>
-                </div>
+                    <!-- Daftar Baris Item AC -->
+                    <div class="space-y-4">
+                        <template x-for="(row, index) in serviceRows" :key="index">
+                            <div class="p-4 rounded-xl border-2 border-[#D6D3C9] bg-[#F6F5F0] space-y-4">
+                                <input type="hidden" :name="'service_items[' + index + '][ac_type]'" :value="row.ac_type">
+                                <input type="hidden" :name="'service_items[' + index + '][service_category]'" :value="row.service_category">
+                                <input type="hidden" :name="'service_items[' + index + '][room_name]'" :value="row.room_name">
+                                <input type="hidden" :name="'service_items[' + index + '][quantity]'" :value="row.quantity">
+                                <input type="hidden" :name="'service_items[' + index + '][ac_unit_id]'" :value="row.ac_unit_id || ''">
 
-                <!-- Fallback Hidden Inputs untuk Kompatibilitas Sistem -->
-                <input type="hidden" name="dkm_complaint" :value="complaintSummary">
-                <input type="hidden" name="ac_count" :value="totalUnits">
-
-                <!-- DAFTAR BARIS ITEM AC (DYNAMIC ROWS) -->
-                <div class="space-y-3">
-                    <template x-for="(row, index) in serviceRows" :key="index">
-                        <div class="p-4 rounded-xl border border-gray-200 bg-gray-50/70 space-y-3 text-xs relative">
-                            <!-- Hidden inputs array untuk dikirim ke backend -->
-                            <input type="hidden" :name="'service_items[' + index + '][ac_type]'" :value="row.ac_type">
-                            <input type="hidden" :name="'service_items[' + index + '][service_category]'" :value="row.service_category">
-                            <input type="hidden" :name="'service_items[' + index + '][room_name]'" :value="row.room_name">
-                            <input type="hidden" :name="'service_items[' + index + '][quantity]'" :value="row.quantity">
-                            <input type="hidden" :name="'service_items[' + index + '][ac_unit_id]'" :value="row.ac_unit_id || ''">
-
-                            <!-- Header Baris: Nomor Item & Tombol Hapus -->
-                            <div class="flex items-center justify-between pb-2 border-b border-gray-200">
-                                <span class="font-bold text-gray-800 uppercase tracking-wider text-[11px]" x-text="'Item AC #' + (index + 1)"></span>
-                                <button type="button" 
-                                        x-show="serviceRows.length > 1"
-                                        @click="removeRow(index)"
-                                        class="text-red-600 hover:text-red-800 font-semibold cursor-pointer text-xs">
-                                    &times; Hapus Baris
-                                </button>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <!-- Pilih Kapasitas / PK -->
-                                <div class="space-y-1">
-                                    <label class="block font-semibold text-gray-800">
-                                        Kapasitas / PK AC: <span class="text-red-500">*</span>
-                                    </label>
-                                    <select x-model="row.ac_type" 
-                                            class="w-full min-h-[42px] px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 font-medium outline-none focus:border-[#1E3E34]">
-                                        <option value="0.5 PK">0.5 PK (1/2 PK)</option>
-                                        <option value="0.75 PK">0.75 PK (3/4 PK)</option>
-                                        <option value="1 PK">1 PK</option>
-                                        <option value="1.5 PK">1.5 PK</option>
-                                        <option value="2 PK">2 PK</option>
-                                        <option value="2.5 PK">2.5 PK</option>
-                                        <option value="3 PK">3 PK</option>
-                                        <option value="5 PK">5 PK (Standing / Cassette)</option>
-                                    </select>
+                                <!-- Header Item -->
+                                <div class="flex items-center justify-between pb-2 border-b border-[#D6D3C9]">
+                                    <span class="font-bold text-[#164236] text-base" x-text="'Daftar AC #' + (index + 1)"></span>
+                                    <button type="button"
+                                            x-show="serviceRows.length > 1"
+                                            @click="removeRow(index)"
+                                            class="min-h-[36px] px-3 py-1 rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-sm cursor-pointer">
+                                        Hapus
+                                    </button>
                                 </div>
 
-                                <!-- Pilih Kategori Servis -->
-                                <div class="space-y-1">
-                                    <label class="block font-semibold text-gray-800">
-                                        Kategori / Jenis Keluhan: <span class="text-red-500">*</span>
+                                <!-- Pilihan Kapasitas PK (Tombol Grid Lega) -->
+                                <div class="space-y-2">
+                                    <label class="block text-sm sm:text-base font-bold text-[#111827]">
+                                        A. Ukuran / Kapasitas PK AC:
                                     </label>
-                                    <select x-model="row.service_category" 
-                                            class="w-full min-h-[42px] px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 font-medium outline-none focus:border-[#1E3E34]">
-                                        <option value="Cuci Rutin">Cuci Rutin / Pembersihan</option>
-                                        <option value="Kurang Dingin / Bocor Air">Kurang Dingin / Bocor Air</option>
-                                        <option value="Mati Total / Rusak">Mati Total / Rusak Berat</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                                <!-- Nama Ruang / Penempatan (Opsional) -->
-                                <div class="space-y-1">
-                                    <label class="block font-semibold text-gray-700">
-                                        Lokasi / Ruang AC: <span class="text-gray-400 font-normal">(opsional)</span>
-                                    </label>
-                                    <input type="text" 
-                                           x-model="row.room_name" 
-                                           placeholder="Contoh: Shaf Depan, Lantai 2" 
-                                           class="w-full min-h-[42px] px-3.5 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 outline-none focus:border-[#1E3E34]">
-                                </div>
-
-                                <!-- Jumlah Unit (Quantity) Counter -->
-                                <div class="space-y-1">
-                                    <label class="block font-semibold text-gray-800">
-                                        Jumlah Unit: <span class="text-red-500">*</span>
-                                    </label>
-                                    <div class="flex items-center gap-1.5">
-                                        <button type="button" 
-                                                @click="if (row.quantity > 1) row.quantity--" 
-                                                class="w-10 h-10 rounded-lg bg-white border border-gray-300 text-gray-800 hover:bg-gray-100 font-bold text-lg flex items-center justify-center cursor-pointer">
-                                            &minus;
-                                        </button>
-                                        <input type="number" 
-                                               x-model.number="row.quantity" 
-                                               min="1" 
-                                               max="100" 
-                                               class="w-16 h-10 text-center rounded-lg border border-gray-300 bg-white font-bold text-sm text-gray-900 outline-none focus:border-[#1E3E34]">
-                                        <button type="button" 
-                                                @click="if (row.quantity < 100) row.quantity++" 
-                                                class="w-10 h-10 rounded-lg bg-[#1E3E34] text-white hover:bg-[#142B24] font-bold text-lg flex items-center justify-center cursor-pointer">
-                                            +
-                                        </button>
+                                    <div class="grid grid-cols-4 gap-2">
+                                        <template x-for="pk in pkOptions" :key="pk">
+                                            <button type="button"
+                                                    @click="row.ac_type = pk"
+                                                    :class="row.ac_type === pk ? 'bg-[#164236] text-white border-[#164236] font-bold' : 'bg-white text-[#111827] border-[#A8A29E] hover:bg-[#EBF2EE] font-semibold'"
+                                                    class="min-h-[44px] px-1.5 py-2 rounded-xl border-2 text-xs sm:text-sm transition-colors cursor-pointer text-center"
+                                                    x-text="pk">
+                                            </button>
+                                        </template>
                                     </div>
                                 </div>
-                            </div>
 
-                            <!-- Baris Rincian Tarif Subtotal per Item -->
-                            <div class="pt-2 border-t border-gray-200 flex items-center justify-between text-xs">
-                                <span class="text-gray-600">
-                                    Tarif: <strong class="text-gray-900" x-text="'Rp ' + formatRupiah(getRowRate(row)) + ' / unit'"></strong>
-                                </span>
-                                <span class="font-bold text-[#1E3E34]" x-text="'Subtotal: Rp ' + formatRupiah(getRowSubtotal(row))"></span>
+                                <!-- Pilihan 3 Kategori Servis Berbentuk Kartu Besar dengan Harga Live -->
+                                <div class="space-y-2">
+                                    <label class="block text-sm sm:text-base font-bold text-[#111827]">
+                                        B. Keluhan / Jenis Layanan:
+                                    </label>
+                                    <div class="space-y-2">
+                                        <template x-for="cat in categoriesMeta" :key="cat.key">
+                                            <button type="button"
+                                                    @click="row.service_category = cat.key"
+                                                    :class="row.service_category === cat.key ? 'border-[#164236] bg-[#EBF2EE]' : 'border-[#D6D3C9] bg-white hover:border-[#A8A29E]'"
+                                                    class="w-full p-3.5 rounded-xl border-2 text-left cursor-pointer transition-colors flex items-center justify-between gap-3">
+                                                <div>
+                                                    <span class="block font-bold text-base text-[#111827]" x-text="cat.title"></span>
+                                                    <span class="block text-sm text-[#374151] mt-0.5" x-text="cat.desc"></span>
+                                                </div>
+                                                <div class="text-right shrink-0">
+                                                    <span class="block font-bold text-base text-[#164236]" x-text="'Rp ' + formatRupiah(getCategoryRate(cat.key, row.ac_type))"></span>
+                                                    <span class="block text-xs font-bold"
+                                                          :class="row.service_category === cat.key ? 'text-[#164236]' : 'text-[#374151]'"
+                                                          x-text="row.service_category === cat.key ? 'DIPILIH' : 'per unit'"></span>
+                                                </div>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <!-- Nama Ruangan + Jumlah Unit Counter 48px -->
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                                    <div class="space-y-1.5">
+                                        <label class="block text-sm sm:text-base font-bold text-[#111827]">
+                                            Lokasi / Ruang AC <span class="font-normal text-[#374151]">(opsional)</span>
+                                        </label>
+                                        <input type="text"
+                                               x-model="row.room_name"
+                                               placeholder="Contoh: Ruang Utama"
+                                               class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border-2 border-[#A8A29E] bg-white text-[#111827] text-base focus:outline-none focus:border-[#164236]">
+                                    </div>
+
+                                    <div class="space-y-1.5">
+                                        <label class="block text-sm sm:text-base font-bold text-[#111827]">
+                                            Jumlah Unit AC:
+                                        </label>
+                                        <div class="flex items-center gap-2">
+                                            <button type="button"
+                                                    @click="if (row.quantity > 1) row.quantity--"
+                                                    class="w-12 h-12 rounded-xl bg-white border-2 border-[#A8A29E] text-[#111827] hover:bg-[#F6F5F0] font-bold text-xl flex items-center justify-center cursor-pointer">
+                                                &minus;
+                                            </button>
+                                            <input type="number"
+                                                   x-model.number="row.quantity"
+                                                   min="1"
+                                                   max="100"
+                                                   class="w-16 h-12 text-center rounded-xl border-2 border-[#A8A29E] bg-white font-bold text-lg text-[#111827] focus:outline-none focus:border-[#164236]">
+                                            <button type="button"
+                                                    @click="if (row.quantity < 100) row.quantity++"
+                                                    class="w-12 h-12 rounded-xl bg-[#164236] hover:bg-[#0F2F26] text-white font-bold text-xl flex items-center justify-center cursor-pointer">
+                                                +
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Subtotal Baris -->
+                                <div class="pt-3 border-t border-[#D6D3C9] flex items-center justify-between text-sm sm:text-base">
+                                    <span class="text-[#374151]">
+                                        Tarif: <strong class="text-[#111827]" x-text="'Rp ' + formatRupiah(getRowRate(row)) + ' / unit'"></strong>
+                                    </span>
+                                    <span class="font-bold text-[#164236]" x-text="'Subtotal: Rp ' + formatRupiah(getRowSubtotal(row))"></span>
+                                </div>
                             </div>
-                        </div>
-                    </template>
+                        </template>
+                    </div>
+
+                    <!-- Tombol Tambah Jenis AC Lain -->
+                    <button type="button"
+                            @click="addRow()"
+                            class="w-full min-h-[52px] py-3 px-4 rounded-xl border-2 border-dashed border-[#164236] bg-[#EBF2EE] hover:bg-[#164236] hover:text-white text-[#164236] font-bold text-base flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                        <span>+ Tambah Jenis AC / Keluhan Lain</span>
+                    </button>
                 </div>
+            </div>
 
-                <!-- Tombol Tambah Baris AC Lain -->
-                <button type="button" 
-                        @click="addRow()"
-                        class="w-full min-h-[44px] py-2.5 px-4 rounded-xl border-2 border-dashed border-[#1E3E34]/40 bg-[#EBF2EE]/60 hover:bg-[#EBF2EE] text-[#1E3E34] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors">
-                    <span>+ Tambah Jenis AC / Kategori Servis Lain</span>
-                </button>
+            <!-- ================================================================= -->
+            <!-- LANGKAH 3: JADWAL KEDATANGAN & RINGKASAN KONFIRMASI -->
+            <!-- ================================================================= -->
+            <div x-show="wizardStep === 3" x-cloak class="space-y-4">
+                <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] p-5 sm:p-6 shadow-sm space-y-5">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
+                        <h2 class="text-xl font-bold text-[#111827]">3. Pilih Jadwal Kedatangan</h2>
+                        <span class="px-2.5 py-1 rounded-md text-xs font-bold bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]">
+                            Langkah 3 dari 3
+                        </span>
+                    </div>
 
-                <!-- Jadwal Kedatangan Pilihan -->
-                <div class="space-y-3 pt-2">
                     <div class="space-y-1.5">
-                        <label for="service_date" class="block text-sm font-medium text-gray-900">
+                        <label for="service_date" class="block text-base font-bold text-[#111827]">
                             Rencana Hari Servis (Opsional)
                         </label>
-                        <input type="date" 
-                               name="service_date" 
+                        <input type="date"
+                               name="service_date"
                                id="service_date"
                                value="{{ old('service_date', now()->addDay()->toDateString()) }}"
                                min="{{ now()->toDateString() }}"
-                               class="w-full min-h-[46px] px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#1E3E34]">
+                               class="w-full min-h-[50px] px-4 py-2.5 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base font-semibold focus:outline-none focus:border-[#164236]">
                     </div>
 
-                    <div class="space-y-1.5">
-                        <label for="service_time" class="block text-sm font-medium text-gray-900">
-                            Pilihan Waktu Kedatangan
+                    <div class="space-y-2">
+                        <label class="block text-base font-bold text-[#111827]">
+                            Pilihan Waktu Kedatangan:
                         </label>
-                        <select name="service_time" 
-                                id="service_time"
-                                class="w-full min-h-[46px] px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#1E3E34]">
-                            <option value="Pagi (08:30 - 11:30 WIB)">Pagi (08:30 - 11:30 WIB)</option>
-                            <option value="Siang Ba'da Dzuhur (13:00 - 15:00 WIB)">Siang Ba'da Dzuhur (13:00 - 15:00 WIB)</option>
-                            <option value="Sore Ba'da Ashar (16:00 - 17:30 WIB)">Sore Ba'da Ashar (16:00 - 17:30 WIB)</option>
-                            <option value="Kapan Saja / Fleksibel">Kapan Saja / Fleksibel</option>
-                        </select>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <label for="notes" class="block text-sm font-medium text-gray-900">
-                            Catatan Tambahan (Opsional)
-                        </label>
-                        <input type="text" 
-                               name="notes" 
-                               id="notes"
-                               value="{{ old('notes') }}"
-                               placeholder="Contoh: Butuh tangga tinggi untuk ruang sholat utama" 
-                               class="w-full min-h-[46px] px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-[#1E3E34]">
-                    </div>
-                </div>
-            </div>
-
-            <!-- KOTAK ESTIMASI BIAYA SOLID -->
-            <div class="bg-[#EBF2EE] border border-[#1E3E34]/20 rounded-xl p-4 sm:p-5 space-y-2">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="block text-xs uppercase tracking-wider text-gray-600 font-semibold">Perkiraan Biaya Awal</span>
-                        <div class="text-xl sm:text-2xl font-bold text-[#1E3E34] mt-0.5">
-                            Rp <span x-text="formatRupiah(totalEstimatedAmount)"></span>
+                        <div class="space-y-2">
+                            <template x-for="opt in serviceTimeOptions" :key="opt.value">
+                                <button type="button"
+                                        @click="serviceTime = opt.value"
+                                        :class="serviceTime === opt.value ? 'border-[#164236] bg-[#EBF2EE] text-[#0F2F26]' : 'border-[#D6D3C9] bg-white text-[#111827] hover:bg-[#F6F5F0]'"
+                                        class="w-full min-h-[56px] px-4 py-3 rounded-xl border-2 text-left cursor-pointer transition-colors flex items-center justify-between gap-3">
+                                    <div>
+                                        <span class="block font-bold text-base" x-text="opt.label"></span>
+                                        <span class="block text-sm text-[#374151]" x-text="opt.hint"></span>
+                                    </div>
+                                    <span x-show="serviceTime === opt.value" class="px-2.5 py-1 rounded-md bg-[#164236] text-white text-xs font-bold shrink-0">
+                                        DIPILIH
+                                    </span>
+                                </button>
+                            </template>
                         </div>
                     </div>
-                    <div class="text-right text-xs text-gray-600">
-                        <span class="block font-bold text-gray-900" x-text="totalUnits + ' Unit AC Terpilih'"></span>
-                        <span class="block text-[11px] text-gray-500">*Pelunasan setelah servis beres</span>
+
+                    <div class="space-y-1.5">
+                        <label for="notes" class="block text-base font-bold text-[#111827]">
+                            Catatan Tambahan <span class="font-normal text-[#374151]">(opsional)</span>
+                        </label>
+                        <input type="text"
+                               name="notes"
+                               id="notes"
+                               value="{{ old('notes') }}"
+                               placeholder="Contoh: Butuh tangga tinggi untuk ruang sholat utama"
+                               class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236]">
                     </div>
                 </div>
-                <div class="pt-2 border-t border-[#1E3E34]/15 text-xs text-gray-600 flex items-start gap-1.5">
-                    <span class="font-semibold text-gray-800 shrink-0">Rincian:</span>
-                    <span class="text-[11px] leading-relaxed" x-text="complaintSummary"></span>
+
+                <!-- Ringkasan Struk Sebelum Kirim -->
+                <div class="bg-white border-2 border-[#164236] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
+                        <h3 class="text-lg sm:text-xl font-bold text-[#111827]">Ringkasan Pesanan Anda</h3>
+                        <span class="px-2.5 py-1 rounded-md bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C] text-xs font-bold">
+                            Siap Dikirim
+                        </span>
+                    </div>
+
+                    <div class="space-y-1.5 text-sm sm:text-base text-[#374151] pb-3 border-b border-[#D6D3C9]">
+                        <div>Masjid: <strong class="text-[#111827]" x-text="selectedMasjidDisplay"></strong></div>
+                        <div>Pengurus: <strong class="text-[#111827]" x-text="picName + ' (' + picPhone + ')'"></strong></div>
+                        <div>Waktu: <strong class="text-[#111827]" x-text="serviceTime"></strong></div>
+                    </div>
+
+                    <div class="space-y-2 text-sm sm:text-base">
+                        <template x-for="(row, idx) in serviceRows" :key="idx">
+                            <div class="flex justify-between gap-3">
+                                <span class="text-[#374151]">
+                                    <strong class="text-[#111827]" x-text="row.quantity + 'x ' + row.ac_type"></strong>
+                                    <span x-text="' (' + row.service_category + (row.room_name ? ' - ' + row.room_name : '') + ')'"></span>
+                                </span>
+                                <strong class="text-[#111827] shrink-0" x-text="'Rp ' + formatRupiah(getRowSubtotal(row))"></strong>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="pt-3 border-t-2 border-[#D6D3C9] flex items-center justify-between gap-2">
+                        <div>
+                            <span class="block text-base font-bold text-[#111827]">Perkiraan Biaya Awal</span>
+                            <span class="block text-xs sm:text-sm text-[#374151]">*Belum pasti, menyesuaikan kondisi di lokasi</span>
+                        </div>
+                        <span class="text-xl sm:text-2xl font-bold text-[#164236] shrink-0">
+                            Rp <span x-text="formatRupiah(totalEstimatedAmount)"></span>
+                        </span>
+                    </div>
                 </div>
             </div>
 
-            <!-- TOMBOL SUBMIT UTAMA (Minimal 48px, Hijau Khidmat #1E3E34) -->
-            <button type="submit" 
-                    class="w-full min-h-[48px] py-3.5 px-6 bg-[#1E3E34] hover:bg-[#142B24] text-white font-semibold text-base rounded-lg transition-colors focus:ring-2 focus:ring-[#1E3E34] focus:ring-offset-2 flex items-center justify-center cursor-pointer">
-                Kirim Pesanan Servis
-            </button>
+            <!-- ================================================================= -->
+            <!-- STICKY BOTTOM BAR: TOTAL & NAVIGASI LANGKAH -->
+            <!-- ================================================================= -->
+            <div class="sticky bottom-2 z-30 bg-white border-2 border-[#164236] rounded-2xl p-4 shadow-lg space-y-3">
+                <div x-show="wizardStep >= 2" x-cloak class="flex items-center justify-between gap-2">
+                    <span class="text-sm sm:text-base font-bold text-[#374151]" x-text="'Total: ' + totalUnits + ' Unit AC'"></span>
+                    <span class="text-base sm:text-lg font-bold text-[#164236]">
+                        Perkiraan: Rp <span x-text="formatRupiah(totalEstimatedAmount)"></span>
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <button type="button"
+                            x-show="wizardStep > 1"
+                            x-cloak
+                            @click="prevStep()"
+                            class="min-h-[52px] px-4 py-3 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-base cursor-pointer transition-colors">
+                        Kembali
+                    </button>
+
+                    <button type="button"
+                            x-show="wizardStep === 1"
+                            @click="nextStep()"
+                            class="flex-1 min-h-[54px] px-5 py-3 rounded-xl bg-[#164236] hover:bg-[#0F2F26] text-white font-bold text-base cursor-pointer transition-colors">
+                        Lanjut Pilih AC &rarr;
+                    </button>
+
+                    <button type="button"
+                            x-show="wizardStep === 2"
+                            x-cloak
+                            @click="nextStep()"
+                            class="flex-1 min-h-[54px] px-5 py-3 rounded-xl bg-[#164236] hover:bg-[#0F2F26] text-white font-bold text-base cursor-pointer transition-colors">
+                        Lanjut Pilih Jadwal &rarr;
+                    </button>
+
+                    <button type="submit"
+                            x-show="wizardStep === 3"
+                            x-cloak
+                            class="flex-1 min-h-[54px] px-5 py-3 rounded-xl bg-[#164236] hover:bg-[#0F2F26] text-white font-bold text-base cursor-pointer transition-colors">
+                        Kirim Pesanan Servis
+                    </button>
+                </div>
+            </div>
         </form>
     </div>
 
     <!-- Informasi Bantuan -->
-    <div class="mt-6 text-center text-xs text-gray-500">
-        Butuh bantuan atau koordinasi langsung? Hubungi Admin melalui WhatsApp pada nomor yang tertera di halaman konfirmasi.
+    <div class="pt-2 pb-4 text-center text-sm text-[#374151]">
+        Butuh bantuan? Anda bisa menghubungi Admin melalui WhatsApp setelah pesanan terkirim.
     </div>
 
 </div>

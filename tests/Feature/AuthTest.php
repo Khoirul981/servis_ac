@@ -120,4 +120,56 @@ class AuthTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/login');
     }
+
+    /**
+     * Test login mengabaikan intended URL milik peran lain agar tidak muncul notifikasi error merah.
+     */
+    public function test_login_ignores_cross_role_intended_url_and_shows_success_notification(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'admin_cross@servisac.com',
+            'role' => User::ROLE_ADMIN,
+            'password' => bcrypt('password123'),
+        ]);
+
+        $tech = User::factory()->create([
+            'email' => 'tech_cross@servisac.com',
+            'role' => User::ROLE_TECHNICIAN,
+            'password' => bcrypt('password123'),
+        ]);
+
+        // 1. Buka /admin tanpa login lalu login sebagai Teknisi -> langsung ke /teknisi dengan flash success, tanpa error
+        $this->get('/admin')->assertRedirect('/login');
+        $techLogin = $this->post('/login', [
+            'login' => 'tech_cross@servisac.com',
+            'password' => 'password123',
+        ]);
+        $techLogin->assertRedirect(route('technician.dashboard'));
+        $techLogin->assertSessionHas('success');
+        $techLogin->assertSessionMissing('error');
+
+        $this->post('/logout');
+
+        // 2. Buka /teknisi tanpa login lalu login sebagai Admin -> langsung ke /admin dengan flash success, tanpa error
+        $this->get('/teknisi')->assertRedirect('/login');
+        $adminLogin = $this->post('/login', [
+            'login' => 'admin_cross@servisac.com',
+            'password' => 'password123',
+        ]);
+        $adminLogin->assertRedirect(route('admin.dashboard'));
+        $adminLogin->assertSessionHas('success');
+        $adminLogin->assertSessionMissing('error');
+
+        $this->post('/logout');
+
+        // 3. Buka /admin/masjids tanpa login lalu login sebagai Admin -> tetap diarahkan ke intended URL yang sesuai
+        $this->get('/admin/masjids')->assertRedirect('/login');
+        $intendedLogin = $this->post('/login', [
+            'login' => 'admin_cross@servisac.com',
+            'password' => 'password123',
+        ]);
+        $intendedLogin->assertRedirect('/admin/masjids');
+        $intendedLogin->assertSessionHas('success');
+        $intendedLogin->assertSessionMissing('error');
+    }
 }

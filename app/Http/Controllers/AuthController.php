@@ -52,12 +52,23 @@ class AuthController extends Controller
             /** @var User $user */
             $user = Auth::user();
 
+            $intended = $request->session()->pull('url.intended');
+            $intendedPath = is_string($intended) ? (string) parse_url($intended, PHP_URL_PATH) : '';
+
             if ($user->isAdmin()) {
-                return redirect()->intended(route('admin.dashboard'))
+                $targetUrl = str_starts_with($intendedPath, '/admin')
+                    ? (string) $intended
+                    : route('admin.dashboard');
+
+                return redirect()->to($targetUrl)
                     ->with('success', 'Selamat datang kembali, ' . $user->name . ' (Admin)!');
             }
 
-            return redirect()->intended(route('technician.dashboard'))
+            $targetUrl = str_starts_with($intendedPath, '/teknisi')
+                ? (string) $intended
+                : route('technician.dashboard');
+
+            return redirect()->to($targetUrl)
                 ->with('success', 'Selamat datang, ' . $user->name . ' (Teknisi Lapangan)!');
         }
 

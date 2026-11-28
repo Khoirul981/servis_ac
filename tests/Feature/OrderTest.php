@@ -257,22 +257,26 @@ class OrderTest extends TestCase
             'dkm_complaint' => 'Cuci Rutin',
         ]);
 
-        // Cek halaman kuitansi admin (ada tombol Cetak dan tombol Kirim ke WhatsApp DKM)
+        // Cek halaman kuitansi admin (ada tombol Kembali ke Meja Admin, Cetak, Kirim ke WhatsApp DKM, dan tidak ada tautan halaman pesanan di UI kuitansi)
         $receiptResponse = $this->actingAs($admin)->get('/admin/order/' . $order->id . '/receipt');
         $receiptResponse->assertStatus(200);
-        $receiptResponse->assertSee('/pesan/status/SO-20261121-009');
+        $receiptResponse->assertSee('Kembali ke Meja Admin');
         $receiptResponse->assertSee('Cetak Kuitansi');
         $receiptResponse->assertSee('Kirim ke WhatsApp DKM');
+        $receiptResponse->assertDontSee('Halaman Pesanan (Status: Sudah Dibayar)');
+        $receiptResponse->assertDontSee('Lihat Halaman Data Pesanan');
 
-        // Cek halaman kuitansi publik pemesan (hanya ada tombol Cetak Kuitansi, TIDAK ada tombol Kirim ke WhatsApp DKM)
+        // Cek halaman kuitansi publik pemesan (hanya ada tombol Cetak Kuitansi, TIDAK ada tombol WA/Admin maupun link pesanan di kuitansi)
         auth()->logout();
         $publicReceiptResponse = $this->get('/pesan/kuitansi/SO-20261121-009');
         $publicReceiptResponse->assertStatus(200);
-        $publicReceiptResponse->assertSee('/pesan/status/SO-20261121-009');
         $publicReceiptResponse->assertSee('Cetak Kuitansi');
         $publicReceiptResponse->assertDontSee('Kirim ke WhatsApp DKM');
+        $publicReceiptResponse->assertDontSee('Kembali ke Meja Admin');
+        $publicReceiptResponse->assertDontSee('/pesan/status/SO-20261121-009');
+        $publicReceiptResponse->assertDontSee('Lihat Halaman Data Pesanan');
 
-        // Cek link pesanan di pesan WhatsApp kuitansi
+        // Cek link pesanan tetap dipertahankan di pesan WhatsApp kuitansi admin
         $receiptResponse->assertSee(route('order.status', ['order_number' => 'SO-20261121-009']), false);
     }
 
@@ -405,5 +409,47 @@ class OrderTest extends TestCase
         $statusResponse->assertSee('Cuci Rutin (5 PK)');
         $statusResponse->assertSee('Mati Total / Rusak (5 PK)');
         $statusResponse->assertSee('875.000');
+    }
+
+    /**
+     * Test halaman status pesanan pelanggan memiliki tombol salin kode dan pengingat simpan kode pesanan.
+     */
+    public function test_customer_order_status_page_has_copy_code_button_and_save_reminder(): void
+    {
+        $order = Order::factory()->create([
+            'order_number' => 'SO-20261128-001',
+        ]);
+
+        $response = $this->get('/pesan/status/' . $order->order_number);
+        $response->assertStatus(200);
+        $response->assertSee('SO-20261128-001');
+        $response->assertSee('Salin Kode');
+        $response->assertSee('Simpan atau Salin Kode Pesanan Anda');
+    }
+
+    /**
+     * Test pemesanan menolak format nomor WhatsApp yang bukan angka, terlalu pendek, atau terlalu panjang.
+     */
+    public function test_order_rejects_invalid_whatsapp_number_formats(): void
+    {
+        $invalidPhones = [
+            '0812abcd5678',      // mengandung huruf
+            '0812345',           // terlalu pendek (< 10 digit)
+            '0812345678901234',  // terlalu panjang (> 14 digit awalan 08)
+        ];
+
+        foreach ($invalidPhones as $phone) {
+            $response = $this->post('/pesan', [
+                'is_new_masjid' => '1',
+                'new_masjid_name' => 'Masjid Uji Format WA',
+                'address' => 'Jl. Merdeka No. 10',
+                'pic_name' => 'Pak Uji',
+                'pic_phone' => $phone,
+                'dkm_complaint' => 'Cuci Rutin',
+                'ac_count' => 1,
+            ]);
+
+            $response->assertSessionHasErrors('pic_phone');
+        }
     }
 }

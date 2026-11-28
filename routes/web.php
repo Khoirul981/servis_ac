@@ -33,6 +33,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/order/{id}/pay', [AdminController::class, 'confirmPayment'])->name('order.pay');
     Route::post('/order/{id}/cancel', [AdminController::class, 'cancelOrder'])->name('order.cancel');
     Route::get('/order/{id}/receipt', [AdminController::class, 'receipt'])->name('order.receipt');
+    Route::post('/receipt-signature', [AdminController::class, 'updateReceiptSignature'])->name('receipt.signature.update');
+    Route::delete('/receipt-signature', [AdminController::class, 'destroyReceiptSignature'])->name('receipt.signature.destroy');
     Route::get('/api/technician-schedule', [AdminController::class, 'technicianSchedule'])->name('api.technician_schedule');
 
     // Master Masjid & Unit AC

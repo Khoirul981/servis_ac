@@ -158,7 +158,7 @@ class EndToEndWorkflowTest extends TestCase
         // =========================================================================
         $responseReceipt = $this->actingAs($admin)->get('/admin/order/' . $order->id . '/receipt');
         $responseReceipt->assertStatus(200);
-        $responseReceipt->assertSee('KUITANSI SERVIS AC MASJID');
+        $responseReceipt->assertSee('KUITANSI RESMI HERLINK');
         $responseReceipt->assertSee('LUNAS &amp; BERES', false);
         $responseReceipt->assertSee('Rp 375.000');
         $responseReceipt->assertSee('https://wa.me/6281233334444', false);

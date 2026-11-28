@@ -1,129 +1,183 @@
-@extends('layouts.app', ['title' => 'Dashboard Tugas Teknisi - Servis AC Masjid'])
+@extends('layouts.app', ['title' => 'Dashboard Tugas Teknisi - Herlink'])
 
 @section('content')
-<div class="max-w-xl mx-auto space-y-6 py-2">
+<div class="max-w-xl mx-auto space-y-5 py-2">
 
     <!-- Header Profil Teknisi -->
-    <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm flex items-center justify-between">
-        <div>
-            <span class="block text-xs font-semibold uppercase tracking-wider text-gray-500">Mode Teknisi Lapangan</span>
-            <h1 class="text-xl font-bold text-gray-900 mt-0.5">{{ Auth::user()->name }}</h1>
-            <span class="text-xs text-gray-500 font-mono">{{ Auth::user()->phone ?? Auth::user()->email }}</span>
+    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C] text-xs font-bold uppercase tracking-wider">
+                Daftar Tugas Hari Ini
+            </span>
+            <h1 class="text-xl sm:text-2xl font-bold text-[#111827]">{{ Auth::user()->name }}</h1>
+            <span class="block text-sm text-[#374151] font-mono">{{ Auth::user()->phone ?? Auth::user()->email }}</span>
         </div>
-        <span class="px-3 py-1.5 rounded-md bg-[#EBF2EE] text-[#1E3E34] font-semibold text-xs border border-[#1E3E34]/20">
-            {{ now()->translatedFormat('d F Y') }}
+        <span class="px-3.5 py-2 rounded-xl bg-[#EBF2EE] text-[#164236] font-bold text-sm border border-[#164236]/20 self-start sm:self-center whitespace-nowrap">
+            {{ now()->locale('id')->translatedFormat('l, d F Y') }}
         </span>
     </div>
 
     <!-- TUGAS AKTIF HARI INI -->
     <div class="space-y-4">
         <div class="flex items-center justify-between px-1">
-            <h2 class="text-base font-bold text-gray-900">
-                Tugas Hari Ini ({{ $activeOrders->count() }})
+            <h2 class="text-lg font-bold text-[#111827]">
+                Tugas Aktif ({{ $activeOrders->count() }})
             </h2>
-            <span class="text-xs text-gray-500">Urut berdasarkan jadwal</span>
+            <span class="text-sm text-[#374151] font-medium">Urut berdasarkan jadwal</span>
         </div>
 
         @forelse($activeOrders as $index => $order)
             @php
                 $cleanPhone = preg_replace('/[^0-9]/', '', $order->masjid->pic_phone);
                 if (str_starts_with($cleanPhone, '08')) { $cleanPhone = '628' . substr($cleanPhone, 2); }
-                $waText = urlencode("Assalamualaikum Pak {$order->masjid->pic_name}, saya " . Auth::user()->name . " dari tim Servis AC Masjid terkait jadwal servis di {$order->masjid->name}.");
+                $waText = urlencode("Assalamualaikum Pak {$order->masjid->pic_name}, saya " . Auth::user()->name . " dari tim Herlink terkait jadwal servis di {$order->masjid->name}.");
                 $waUrl = "https://wa.me/{$cleanPhone}?text={$waText}";
-                
+
                 $mapsQuery = urlencode($order->masjid->name . ', ' . $order->masjid->address);
                 $mapsUrl = "https://www.google.com/maps/search/?api=1&query={$mapsQuery}";
             @endphp
 
-            <div class="bg-white rounded-xl border {{ $order->status === 'dikerjakan' ? 'border-[#1E3E34] ring-1 ring-[#1E3E34]' : 'border-gray-200' }} p-5 shadow-sm space-y-4">
-                
+            <div class="bg-white rounded-2xl border-2 {{ $order->status === 'dikerjakan' ? 'border-[#164236] ring-1 ring-[#164236]/20' : 'border-[#D6D3C9]' }} p-5 shadow-sm space-y-4">
+
                 <!-- Status & No Pesanan -->
-                <div class="flex items-start justify-between gap-2 pb-3 border-b border-gray-100">
+                <div class="flex items-start justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
                     <div>
-                        <span class="text-xs font-mono font-medium text-gray-500 block">{{ $order->order_number }}</span>
-                        <h3 class="text-lg font-bold text-gray-900 mt-0.5">{{ $order->masjid->name }}</h3>
+                        <span class="text-sm font-mono font-bold text-[#374151] block">{{ $order->order_number }}</span>
+                        <h3 class="text-xl sm:text-2xl font-bold text-[#111827] mt-0.5 leading-snug">{{ $order->masjid->name }}</h3>
                     </div>
                     @if($order->status === 'dikerjakan')
-                        <span class="px-3 py-1 rounded-md text-xs font-semibold bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]">
+                        <span class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] shrink-0">
                             Sedang Dikerjakan
                         </span>
                     @else
-                        <span class="px-3 py-1 rounded-md text-xs font-semibold bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]">
+                        <span class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C] shrink-0">
                             Dijadwalkan
                         </span>
                     @endif
                 </div>
 
-                <!-- Info Lokasi & Kontak DKM -->
-                <div class="text-sm space-y-1.5">
-                    <p class="text-xs text-gray-700 leading-relaxed">{{ $order->masjid->address }}</p>
-                    <p class="text-xs font-medium text-gray-900">
-                        Kontak: {{ $order->masjid->pic_name }} ({{ $order->masjid->pic_phone }})
-                    </p>
-                    <div class="flex items-center justify-between pt-2 text-xs text-gray-600 border-t border-gray-100">
-                        <span>Jadwal: <strong>{{ $order->service_time ?? 'Fleksibel' }}</strong></span>
-                        <span><strong>{{ $order->ac_count }} Unit AC</strong> ({{ $order->dkm_complaint }})</span>
+                <!-- Info Lokasi, Kontak DKM & Ringkasan AC -->
+                <div class="space-y-3">
+                    <p class="text-sm sm:text-base text-[#374151] leading-relaxed">{{ $order->masjid->address }}</p>
+
+                    <div class="p-3.5 rounded-xl bg-[#F6F5F0] border border-[#D6D3C9] space-y-1.5 text-sm sm:text-base">
+                        <div>Pengurus: <strong class="text-[#111827]">{{ $order->masjid->pic_name }} ({{ $order->masjid->pic_phone }})</strong></div>
+                        <div>
+                            Jadwal:
+                            <strong class="text-[#111827]">
+                                @if($order->service_date)
+                                    {{ $order->service_date->locale('id')->translatedFormat('l, d F Y') }} &bull;
+                                @endif
+                                {{ $order->service_time ?? 'Fleksibel' }}
+                            </strong>
+                        </div>
+                        <div>Pekerjaan: <strong class="text-[#111827]">{{ $order->ac_count }} Unit AC &bull; {{ $order->dkm_complaint }}</strong></div>
                     </div>
                 </div>
 
-                <!-- Dua Tombol Utilitas Berdampingan (Sesuai Panduan) -->
-                <div class="grid grid-cols-2 gap-2 pt-1">
-                    <a href="{{ $mapsUrl }}" 
-                       target="_blank" 
+                <!-- Dua Tombol Utilitas Berdampingan (Minimal 52px) -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <a href="{{ $mapsUrl }}"
+                       target="_blank"
                        rel="noopener noreferrer"
-                       class="min-h-[46px] px-3 py-2.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-800 text-xs font-medium flex items-center justify-center transition-colors text-decoration-none">
-                        Buka Google Maps
+                       class="min-h-[52px] px-3 py-2.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-colors text-decoration-none">
+                        <svg class="w-5 h-5 text-[#164236] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"></path>
+                            <circle cx="12" cy="11" r="2.5"></circle>
+                        </svg>
+                        <span>Buka Maps</span>
                     </a>
 
-                    <a href="{{ $waUrl }}" 
-                       target="_blank" 
+                    <a href="{{ $waUrl }}"
+                       target="_blank"
                        rel="noopener noreferrer"
-                       class="min-h-[46px] px-3 py-2.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-800 text-xs font-medium flex items-center justify-center transition-colors text-decoration-none">
-                        Chat WhatsApp
+                       class="min-h-[52px] px-3 py-2.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-colors text-decoration-none">
+                        <svg class="w-5 h-5 text-[#164236] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 01-2.18 2 19.8 19.8 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.8 19.8 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.12.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0122 16.92z"></path>
+                        </svg>
+                        <span>WhatsApp DKM</span>
                     </a>
                 </div>
 
-                <!-- Tombol Aksi Lembar Kerja (Minimal 48px, Hijau Khidmat #1E3E34) -->
-                <a href="{{ route('technician.order.show', $order->id) }}" 
-                   class="w-full min-h-[48px] py-3 px-4 bg-[#1E3E34] hover:bg-[#142B24] text-white font-medium text-sm rounded-lg shadow-xs flex items-center justify-center transition-colors text-decoration-none cursor-pointer">
+                <!-- Tombol Aksi Lembar Kerja (Minimal 54px, Hijau Zamrud #164236) -->
+                <a href="{{ route('technician.order.show', $order->id) }}"
+                   class="w-full min-h-[54px] py-3.5 px-5 bg-[#164236] hover:bg-[#103128] text-white font-bold text-base rounded-xl shadow-xs flex items-center justify-center transition-colors text-decoration-none cursor-pointer">
                     {{ $order->status === 'dikerjakan' ? 'Lanjutkan Pengerjaan Servis' : 'Buka Lembar Kerja Servis' }}
                 </a>
 
             </div>
         @empty
-            <div class="bg-white rounded-xl border border-dashed border-gray-300 p-8 text-center text-gray-500 space-y-1">
-                <p class="font-semibold text-gray-900 text-base">Tidak ada tugas aktif saat ini</p>
-                <p class="text-xs text-gray-500">Seluruh jadwal servis yang ditugaskan kepada Anda telah diselesaikan.</p>
+            <div class="bg-white rounded-2xl border-2 border-dashed border-[#D6D3C9] p-8 text-center space-y-1.5">
+                <p class="font-bold text-[#111827] text-lg">Tidak ada tugas aktif saat ini</p>
+                <p class="text-sm sm:text-base text-[#374151]">Seluruh jadwal servis yang ditugaskan kepada Anda telah diselesaikan.</p>
             </div>
         @endforelse
     </div>
 
     <!-- RIWAYAT TUGAS TERAKHIR -->
     @if($completedOrders->isNotEmpty())
-        <div class="space-y-3 pt-4 border-t border-gray-200">
-            <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider px-1">
+        <div class="space-y-3 pt-4 border-t border-[#D6D3C9]">
+            <h2 class="text-sm font-bold text-[#374151] uppercase tracking-wider px-1">
                 Riwayat Selesai Baru-Baru Ini ({{ $completedOrders->count() }})
             </h2>
 
-            <div class="space-y-2">
+            <div class="space-y-3">
                 @foreach($completedOrders as $order)
-                    <a href="{{ route('technician.order.payment', $order->id) }}" class="bg-white rounded-xl border border-gray-200 p-4 shadow-xs flex items-center justify-between text-xs hover:border-[#1E3E34] transition-colors block text-decoration-none">
-                        <div>
-                            <span class="font-semibold text-gray-900 block text-sm">{{ $order->masjid->name }}</span>
-                            <span class="text-gray-500">{{ $order->order_number }} &bull; {{ $order->ac_count }} Unit AC</span>
-                        </div>
-                        <div class="text-right">
-                            <span class="px-2.5 py-1 rounded-md font-medium text-xs 
-                                {{ $order->status === 'selesai' ? 'bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC]' : ($order->status === 'menunggu_verifikasi' ? 'bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]' : 'bg-[#FFEDD5] text-[#C2410C] border border-[#FDBA74]') }}">
+                    @php
+                        $needsPaymentProof = in_array($order->status, ['pekerjaan_selesai', 'menunggu_bayar']) && ! $order->payment_proof;
+                        $isWaitingVerification = $order->status === 'menunggu_verifikasi';
+                    @endphp
+                    <div class="bg-white rounded-2xl border-2 p-4 sm:p-5 shadow-sm space-y-3 {{ $needsPaymentProof ? 'border-[#C68B2C]' : ($isWaitingVerification ? 'border-[#7DD3FC]' : 'border-[#D6D3C9]') }}">
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                            <div class="space-y-0.5">
+                                <span class="font-bold text-[#111827] block text-base sm:text-lg leading-snug">{{ $order->masjid->name }}</span>
+                                <span class="text-sm text-[#374151] font-mono block">{{ $order->order_number }} &bull; {{ $order->ac_count }} Unit AC</span>
+                                @if($order->service_date || $order->service_time)
+                                    <span class="text-xs sm:text-sm text-[#374151] block">
+                                        @if($order->service_date)
+                                            {{ $order->service_date->locale('id')->translatedFormat('l, d F Y') }}
+                                        @endif
+                                        @if($order->service_date && $order->service_time)
+                                            &bull;
+                                        @endif
+                                        {{ $order->service_time }}
+                                    </span>
+                                @endif
+                            </div>
+                            <span class="self-start shrink-0 inline-block px-3 py-1.5 rounded-lg font-bold text-xs sm:text-sm
+                                {{ $order->status === 'selesai' ? 'bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC]' : ($isWaitingVerification ? 'bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]' : 'bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]') }}">
                                 {{ $order->statusLabel() }}
                             </span>
-                            @if(in_array($order->status, ['pekerjaan_selesai', 'menunggu_bayar']) && !$order->payment_proof)
-                                <span class="block text-[11px] font-semibold text-orange-700 mt-1">Upload Bukti Bayar &rarr;</span>
-                            @elseif($order->status === 'menunggu_verifikasi')
-                                <span class="block text-[11px] font-semibold text-blue-700 mt-1">Dicek Admin &rarr;</span>
+                        </div>
+
+                        <div class="pt-1 border-t border-[#D6D3C9]/80">
+                            @if($needsPaymentProof)
+                                <a href="{{ route('technician.order.payment', $order->id) }}"
+                                   class="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#C2410C] hover:bg-[#9A3412] text-white font-bold text-sm sm:text-base shadow-xs inline-flex items-center justify-center gap-2 transition-colors text-decoration-none">
+                                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                                    </svg>
+                                    <span>Upload Bukti Pembayaran &rarr;</span>
+                                </a>
+                            @elseif($isWaitingVerification)
+                                <a href="{{ route('technician.order.payment', $order->id) }}"
+                                   class="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#0369A1] border-2 border-[#7DD3FC] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors text-decoration-none">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                    </svg>
+                                    <span>Lihat Bukti (Menunggu Dicek Admin)</span>
+                                </a>
+                            @else
+                                <a href="{{ route('technician.order.payment', $order->id) }}"
+                                   class="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#EBF2EE] hover:bg-[#164236] hover:text-white text-[#164236] border-2 border-[#164236]/25 font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors text-decoration-none">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                    </svg>
+                                    <span>Lihat Rincian Pembayaran</span>
+                                </a>
                             @endif
                         </div>
-                    </a>
+                    </div>
                 @endforeach
             </div>
         </div>

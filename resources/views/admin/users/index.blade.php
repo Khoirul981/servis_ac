@@ -1,153 +1,256 @@
 @extends('layouts.app', ['title' => 'Master Petugas - Servis AC Masjid'])
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-5">
 
-    <div class="flex items-center justify-between">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Manajemen Akun Petugas</h1>
-            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Kelola akun Admin Pengelola dan Teknisi Lapangan.</p>
+    <!-- Header & Aksi Atas (Pencarian + Reset + Tombol Tambah Modal) -->
+    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C] text-xs font-bold uppercase tracking-wider">
+                Akun Petugas
+            </span>
+            <h1 class="text-xl sm:text-2xl font-bold text-[#111827]">Manajemen Akun Petugas</h1>
+            <p class="text-sm sm:text-base text-[#374151]">Kelola akun Admin Pengelola dan Teknisi Lapangan.</p>
+        </div>
+
+        <div class="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <!-- Pencarian + Reset -->
+            <form method="GET" action="{{ route('admin.users.index') }}" class="flex items-center gap-2">
+                <input type="text"
+                       name="search"
+                       value="{{ $search ?? '' }}"
+                       placeholder="Cari nama, email, atau nomor HP..."
+                       class="min-h-[46px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] w-full sm:w-64 bg-white">
+                <button type="submit" class="min-h-[46px] px-4 py-2.5 bg-[#111827] hover:bg-black text-white rounded-xl text-sm font-bold cursor-pointer transition-colors">
+                    Cari
+                </button>
+                @if(!empty($search))
+                    <a href="{{ route('admin.users.index') }}"
+                       class="min-h-[46px] inline-flex items-center px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm font-bold transition-colors text-decoration-none">
+                        Reset
+                    </a>
+                @endif
+            </form>
+
+            <!-- Tombol Tambah Petugas Baru -->
+            <button type="button"
+                    onclick="openCreateUserModal()"
+                    class="min-h-[46px] px-5 py-2.5 bg-[#164236] hover:bg-[#103128] text-white rounded-xl text-sm sm:text-base font-bold cursor-pointer transition-colors text-center whitespace-nowrap">
+                + Tambah Petugas Baru
+            </button>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        <!-- DAFTAR AKUN PETUGAS (2 Kolom di Desktop) -->
-        <div class="lg:col-span-2 space-y-3">
-            <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Daftar Petugas Aktif ({{ $users->count() }})</h2>
-            
-            <div class="space-y-2">
-                @foreach($users as $user)
-                    <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <strong class="text-sm font-semibold text-gray-900">{{ $user->name }}</strong>
-                                @if($user->id === auth()->id())
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-700">Anda</span>
-                                @endif
-                            </div>
-                            <span class="text-gray-500 font-mono block mt-0.5">{{ $user->email }} &bull; {{ $user->phone ?? '-' }}</span>
-                        </div>
+    <!-- Error Validasi Jika Ada -->
+    @if ($errors->any())
+        <div class="p-4 rounded-xl bg-[#FEE2E2] border-2 border-[#FCA5A5] text-[#B91C1C] text-sm sm:text-base font-semibold space-y-1">
+            <p>Gagal menyimpan data petugas:</p>
+            <ul class="list-disc list-inside text-sm font-medium">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
-                        <div class="flex items-center gap-2 self-end sm:self-auto flex-wrap">
-                            <span class="px-2.5 py-1 rounded-md font-semibold text-[11px] {{ $user->isAdmin() ? 'bg-[#EBF2EE] text-[#1E3E34] border border-[#1E3E34]/20' : 'bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]' }}">
-                                {{ $user->isAdmin() ? 'Admin Pengelola' : 'Teknisi Lapangan' }}
-                            </span>
+    <!-- DAFTAR AKUN PETUGAS (LEBAR PENUH) -->
+    <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-[#374151] uppercase tracking-wider">
+                Daftar Petugas Aktif ({{ $users->count() }})
+            </h2>
+            @if(!empty($search))
+                <span class="text-sm text-[#374151]">
+                    Hasil pencarian: <strong class="text-[#111827]">"{{ $search }}"</strong>
+                </span>
+            @endif
+        </div>
 
-                            <button type="button" 
-                                    onclick="openEditUserModal({{ $user->id }}, '{{ addslashes($user->name) }}', '{{ addslashes($user->email) }}', '{{ $user->phone }}', '{{ $user->role }}')"
-                                    class="px-2.5 py-1 rounded-md border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium transition-colors cursor-pointer text-xs">
-                                Edit
-                            </button>
-
-                            @if($user->id !== auth()->id())
-                                <form method="POST" action="{{ route('admin.users.destroy', $user->id) }}" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun petugas {{ addslashes($user->name) }}?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="px-2.5 py-1 rounded-md border border-red-200 text-red-600 hover:bg-red-50 font-medium transition-colors cursor-pointer text-xs">
-                                        Hapus
-                                    </button>
-                                </form>
+        <div class="space-y-3">
+            @forelse($users as $user)
+                <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <strong class="text-base font-bold text-[#111827]">{{ $user->name }}</strong>
+                            @if($user->id === auth()->id())
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]">Anda</span>
                             @endif
                         </div>
+                        <span class="text-[#374151] font-mono block mt-1 text-sm">{{ $user->email }} &bull; {{ $user->phone ?? '-' }}</span>
                     </div>
-                @endforeach
-            </div>
+
+                    <div class="flex items-center gap-2 self-end sm:self-auto flex-wrap">
+                        <span class="px-3 py-1 rounded-lg font-bold text-xs {{ $user->isAdmin() ? 'bg-[#EBF2EE] text-[#164236] border border-[#164236]/20' : 'bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]' }}">
+                            {{ $user->isAdmin() ? 'Admin Pengelola' : 'Teknisi Lapangan' }}
+                        </span>
+
+                        <button type="button"
+                                onclick="openEditUserModal({{ $user->id }}, '{{ addslashes($user->name) }}', '{{ addslashes($user->email) }}', '{{ $user->phone }}', '{{ $user->role }}')"
+                                class="min-h-[40px] px-3.5 py-1.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold transition-colors cursor-pointer text-xs sm:text-sm">
+                            Edit
+                        </button>
+
+                        @if($user->id !== auth()->id())
+                            <form method="POST" action="{{ route('admin.users.destroy', $user->id) }}" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun petugas {{ addslashes($user->name) }}?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="min-h-[40px] px-3.5 py-1.5 rounded-xl border-2 border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold transition-colors cursor-pointer text-xs sm:text-sm">
+                                    Hapus
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] p-10 text-center text-[#374151] text-base font-medium">
+                    Tidak ada akun petugas yang cocok dengan pencarian Anda.
+                </div>
+            @endforelse
         </div>
-
-        <!-- FORM TAMBAH PETUGAS BARU (1 Kolom di Desktop) -->
-        <div class="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-4 h-fit">
-            <h2 class="text-base font-semibold text-gray-900 pb-2 border-b border-gray-100">
-                Tambah Petugas Baru
-            </h2>
-
-            <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-3">
-                @csrf
-
-                <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-gray-800">Nama Lengkap: <span class="text-red-500">*</span></label>
-                    <input type="text" name="name" required placeholder="Contoh: Rahmat Hidayat" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
-                </div>
-
-                <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-gray-800">Alamat Email: <span class="text-red-500">*</span></label>
-                    <input type="email" name="email" required placeholder="email@servisac.com" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
-                </div>
-
-                <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-gray-800">Nomor WhatsApp: <span class="text-red-500">*</span></label>
-                    <input type="tel" name="phone" required placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white font-mono">
-                </div>
-
-                <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-gray-800">Peran Hak Akses: <span class="text-red-500">*</span></label>
-                    <select name="role" required class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
-                        <option value="technician">Teknisi Lapangan</option>
-                        <option value="admin">Admin Pengelola</option>
-                    </select>
-                </div>
-
-                <div class="space-y-1">
-                    <label class="block text-xs font-semibold text-gray-800">Kata Sandi: <span class="text-red-500">*</span></label>
-                    <input type="password" name="password" required placeholder="Minimal 6 karakter" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
-                </div>
-
-                <button type="submit" class="w-full min-h-[44px] py-2.5 px-4 bg-[#1E3E34] hover:bg-[#142B24] text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer mt-2">
-                    + Simpan Akun Petugas
-                </button>
-            </form>
-        </div>
-
     </div>
 
 </div>
 
-<!-- MODAL EDIT PETUGAS -->
-<div id="modal-edit-user" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl border border-gray-200 max-w-md w-full p-6 space-y-4 shadow-xl">
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-            <h3 class="text-base font-bold text-gray-900">Perbarui Akun Petugas</h3>
-            <button type="button" onclick="closeEditUserModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold cursor-pointer">&times;</button>
+<!-- MODAL TAMBAH PETUGAS BARU -->
+<div id="modal-create-user" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-md w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-[#D6D3C9]">
+            <h3 class="text-lg font-bold text-[#111827]">Tambah Petugas Baru</h3>
+            <button type="button" onclick="closeCreateUserModal()" class="text-[#374151] hover:text-[#111827] text-2xl font-bold cursor-pointer">&times;</button>
         </div>
 
-        <form id="form-edit-user" method="POST" action="" class="space-y-3.5">
+        <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4">
             @csrf
-            @method('PUT')
 
-            <div class="space-y-1">
-                <label class="block text-xs font-semibold text-gray-800">Nama Lengkap <span class="text-red-500">*</span></label>
-                <input type="text" id="edit-user-name" name="name" required class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+            <div class="space-y-1.5">
+                <label class="block text-sm sm:text-base font-bold text-[#111827]">Nama Lengkap <span class="text-red-600">*</span></label>
+                <input type="text" name="name" value="{{ old('name') }}" required placeholder="Contoh: Rahmat Hidayat" class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
             </div>
 
-            <div class="space-y-1">
-                <label class="block text-xs font-semibold text-gray-800">Alamat Email <span class="text-red-500">*</span></label>
-                <input type="email" id="edit-user-email" name="email" required class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+            <div class="space-y-1.5">
+                <label class="block text-sm sm:text-base font-bold text-[#111827]">Alamat Email <span class="text-red-600">*</span></label>
+                <input type="email" name="email" value="{{ old('email') }}" required placeholder="email@servisac.com" class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
             </div>
 
-            <div class="space-y-1">
-                <label class="block text-xs font-semibold text-gray-800">Nomor WhatsApp <span class="text-red-500">*</span></label>
-                <input type="tel" id="edit-user-phone" name="phone" required class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white font-mono">
+            <div class="space-y-1.5">
+                <label for="create-user-phone" class="block text-sm sm:text-base font-bold text-[#111827]">Nomor WhatsApp <span class="text-red-600" aria-hidden="true">*</span></label>
+                <span id="create-user-phone-hint" class="block text-xs text-[#374151]">
+                    Format: Hanya angka, diawali <strong>08</strong> (10–14 digit) atau <strong>628</strong> (maks. 15 digit). Contoh: <code class="font-mono">081234567890</code>
+                </span>
+                <input type="tel"
+                       id="create-user-phone"
+                       name="phone"
+                       value="{{ old('phone') }}"
+                       inputmode="numeric"
+                       autocomplete="tel"
+                       autocorrect="off"
+                       autocapitalize="none"
+                       spellcheck="false"
+                       minlength="10"
+                       maxlength="15"
+                       pattern="(08[0-9]{8,12}|628[0-9]{8,12})"
+                       aria-describedby="create-user-phone-hint"
+                       data-error="create-user-phone-error"
+                       required
+                       placeholder="081234567890"
+                       class="wa-phone-input w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white font-mono">
+                <p id="create-user-phone-error" class="wa-phone-error text-xs font-semibold text-red-700 mt-1">
+                    Nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit).
+                </p>
             </div>
 
-            <div class="space-y-1">
-                <label class="block text-xs font-semibold text-gray-800">Peran Hak Akses <span class="text-red-500">*</span></label>
-                <select id="edit-user-role" name="role" required class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+            <div class="space-y-1.5">
+                <label class="block text-sm sm:text-base font-bold text-[#111827]">Peran Hak Akses <span class="text-red-600">*</span></label>
+                <select name="role" required class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
                     <option value="technician">Teknisi Lapangan</option>
                     <option value="admin">Admin Pengelola</option>
                 </select>
             </div>
 
-            <div class="space-y-1">
-                <label class="block text-xs font-semibold text-gray-800">Ubah Kata Sandi</label>
-                <input type="password" name="password" placeholder="Kosongkan jika tidak ingin diubah" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
-                <span class="text-[11px] text-gray-500 block">Isi hanya jika ingin mereset password akun ini.</span>
+            <div class="space-y-1.5">
+                <label class="block text-sm sm:text-base font-bold text-[#111827]">Kata Sandi <span class="text-red-600">*</span></label>
+                <input type="password" name="password" required placeholder="Minimal 6 karakter" class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
-                <button type="button" onclick="closeEditUserModal()" class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 text-xs font-medium hover:bg-gray-50 cursor-pointer">
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
+                <button type="button" onclick="closeCreateUserModal()" class="min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#1E3E34] hover:bg-[#142B24] text-white text-xs font-semibold cursor-pointer transition-colors">
+                <button type="submit" class="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
+                    Simpan Akun Petugas
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL EDIT PETUGAS -->
+<div id="modal-edit-user" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-md w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-[#D6D3C9]">
+            <h3 class="text-lg font-bold text-[#111827]">Perbarui Akun Petugas</h3>
+            <button type="button" onclick="closeEditUserModal()" class="text-[#374151] hover:text-[#111827] text-2xl font-bold cursor-pointer">&times;</button>
+        </div>
+
+        <form id="form-edit-user" method="POST" action="" class="space-y-4">
+            @csrf
+            @method('PUT')
+
+            <div class="space-y-1.5">
+                <label class="block text-sm sm:text-base font-bold text-[#111827]">Nama Lengkap <span class="text-red-600">*</span></label>
+                <input type="text" id="edit-user-name" name="name" required class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="block text-sm sm:text-base font-bold text-[#111827]">Alamat Email <span class="text-red-600">*</span></label>
+                <input type="email" id="edit-user-email" name="email" required class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="edit-user-phone" class="block text-sm sm:text-base font-bold text-[#111827]">Nomor WhatsApp <span class="text-red-600" aria-hidden="true">*</span></label>
+                <span id="edit-user-phone-hint" class="block text-xs text-[#374151]">
+                    Format: Hanya angka, diawali <strong>08</strong> (10–14 digit) atau <strong>628</strong> (maks. 15 digit). Contoh: <code class="font-mono">081234567890</code>
+                </span>
+                <input type="tel"
+                       id="edit-user-phone"
+                       name="phone"
+                       inputmode="numeric"
+                       autocomplete="tel"
+                       autocorrect="off"
+                       autocapitalize="none"
+                       spellcheck="false"
+                       minlength="10"
+                       maxlength="15"
+                       pattern="(08[0-9]{8,12}|628[0-9]{8,12})"
+                       aria-describedby="edit-user-phone-hint"
+                       data-error="edit-user-phone-error"
+                       required
+                       placeholder="081234567890"
+                       class="wa-phone-input w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white font-mono">
+                <p id="edit-user-phone-error" class="wa-phone-error text-xs font-semibold text-red-700 mt-1">
+                    Nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit).
+                </p>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="block text-sm sm:text-base font-bold text-[#111827]">Peran Hak Akses <span class="text-red-600">*</span></label>
+                <select id="edit-user-role" name="role" required class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
+                    <option value="technician">Teknisi Lapangan</option>
+                    <option value="admin">Admin Pengelola</option>
+                </select>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="block text-sm sm:text-base font-bold text-[#111827]">Ubah Kata Sandi</label>
+                <input type="password" name="password" placeholder="Kosongkan jika tidak ingin diubah" class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
+                <span class="text-xs sm:text-sm text-[#374151] block">Isi hanya jika ingin mereset password akun ini.</span>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
+                <button type="button" onclick="closeEditUserModal()" class="min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
                     Simpan Perubahan
                 </button>
             </div>
@@ -156,6 +259,14 @@
 </div>
 
 <script>
+    function openCreateUserModal() {
+        document.getElementById('modal-create-user').classList.remove('hidden');
+    }
+
+    function closeCreateUserModal() {
+        document.getElementById('modal-create-user').classList.add('hidden');
+    }
+
     function openEditUserModal(id, name, email, phone, role) {
         document.getElementById('form-edit-user').action = '/admin/users/' + id;
         document.getElementById('edit-user-name').value = name;

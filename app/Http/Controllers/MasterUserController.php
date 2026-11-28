@@ -13,13 +13,23 @@ class MasterUserController extends Controller
     /**
      * Daftar Pengguna (Teknisi & Admin).
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $users = User::orderByRaw("CASE WHEN role = 'admin' THEN 1 ELSE 2 END")
+        $search = trim((string) $request->query('search', ''));
+
+        $users = User::query()
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($q) use ($search): void {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                });
+            })
+            ->orderByRaw("CASE WHEN role = 'admin' THEN 1 ELSE 2 END")
             ->orderBy('name')
             ->get();
 
-        return view('admin.users.index', compact('users'));
+        return view('admin.users.index', compact('users', 'search'));
     }
 
     /**
@@ -39,7 +49,7 @@ class MasterUserController extends Controller
             'email.unique' => 'Alamat email sudah terdaftar pada pengguna lain.',
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
             'phone.unique' => 'Nomor WhatsApp sudah terdaftar pada pengguna lain.',
-            'phone.regex' => 'Format nomor WhatsApp tidak valid. Gunakan format contoh: 081234567890.',
+            'phone.regex' => 'Format nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit). Contoh: 081234567890.',
             'password.min' => 'Kata sandi minimal 6 karakter.',
         ]);
 
@@ -78,7 +88,7 @@ class MasterUserController extends Controller
             'email.unique' => 'Alamat email sudah terdaftar pada pengguna lain.',
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
             'phone.unique' => 'Nomor WhatsApp sudah terdaftar pada pengguna lain.',
-            'phone.regex' => 'Format nomor WhatsApp tidak valid. Gunakan format contoh: 081234567890.',
+            'phone.regex' => 'Format nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit). Contoh: 081234567890.',
             'password.min' => 'Kata sandi minimal 6 karakter jika ingin diubah.',
         ]);
 

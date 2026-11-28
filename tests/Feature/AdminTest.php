@@ -150,6 +150,7 @@ class AdminTest extends TestCase
             'technician_id' => $tech->id,
             'service_date' => $targetDate,
             'service_time' => 'Pagi (08:30 - 11:30 WIB)',
+            'ac_count' => 5,
         ]);
 
         $response = $this->actingAs($admin)->getJson('/admin/api/technician-schedule?date=' . $targetDate);
@@ -158,7 +159,7 @@ class AdminTest extends TestCase
         $response->assertJsonStructure([
             'date',
             'technicians' => [
-                '*' => ['id', 'name', 'phone', 'task_count', 'tasks'],
+                '*' => ['id', 'name', 'phone', 'task_count', 'total_ac_units', 'estimated_minutes', 'tasks'],
             ],
         ]);
 
@@ -166,7 +167,11 @@ class AdminTest extends TestCase
         $techData = collect($data['technicians'])->firstWhere('id', $tech->id);
         $this->assertNotNull($techData);
         $this->assertEquals(1, $techData['task_count']);
+        $this->assertEquals(5, $techData['total_ac_units']);
+        $this->assertEquals(200, $techData['estimated_minutes']);
         $this->assertEquals('Pagi (08:30 - 11:30 WIB)', $techData['tasks'][0]['service_time']);
+        $this->assertEquals(5, $techData['tasks'][0]['ac_count']);
+        $this->assertEquals(200, $techData['tasks'][0]['estimated_minutes']);
     }
 
     /**
@@ -243,7 +248,9 @@ class AdminTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/order/' . $order->id . '/receipt');
 
         $response->assertStatus(200);
-        $response->assertSee('KUITANSI SERVIS AC MASJID');
+        $response->assertSee('KUITANSI RESMI HERLINK');
+        $response->assertSee('Herlink');
+        $response->assertDontSee('SERVIS AC MASJID');
         $response->assertSee($order->order_number);
         $response->assertSee('LUNAS &amp; BERES', false);
     }
@@ -483,5 +490,154 @@ class AdminTest extends TestCase
             'id' => $photo->id,
         ]);
         \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($path);
+    }
+
+    /**
+     * Test admin dapat mencari akun petugas, memakai tombol reset, dan tanggal memakai format hari Indonesia.
+     */
+    public function test_admin_can_search_users_and_dates_use_indonesian_locale(): void
+    {
+        $admin = User::factory()->create([
+            'name' => 'Admin Pengelola',
+            'role' => User::ROLE_ADMIN,
+        ]);
+
+        User::factory()->create([
+            'name' => 'Rahmat Hidayat',
+            'email' => 'rahmat@servisac.com',
+            'phone' => '081255556666',
+            'role' => User::ROLE_TECHNICIAN,
+        ]);
+
+        User::factory()->create([
+            'name' => 'Budi Teknisi',
+            'email' => 'budi.unik@servisac.com',
+            'phone' => '081277778888',
+            'role' => User::ROLE_TECHNICIAN,
+        ]);
+
+        $masjid = Masjid::factory()->create(['name' => 'Masjid Al-Ikhlas']);
+
+        // 1. Pencarian petugas menampilkan hasil cocok + tombol Reset
+        $userSearchResponse = $this->actingAs($admin)->get('/admin/users?search=Rahmat');
+        $userSearchResponse->assertStatus(200);
+        $userSearchResponse->assertSee('Rahmat Hidayat');
+        $userSearchResponse->assertDontSee('budi.unik@servisac.com');
+        $userSearchResponse->assertSee('Reset');
+
+        // 2. Pencarian masjid menampilkan tombol Reset
+        $masjidSearchResponse = $this->actingAs($admin)->get('/admin/masjids?search=Ikhlas');
+        $masjidSearchResponse->assertStatus(200);
+        $masjidSearchResponse->assertSee('Masjid Al-Ikhlas');
+        $masjidSearchResponse->assertSee('Reset');
+
+        // 3. Locale Carbon menggunakan bahasa Indonesia
+        $this->assertEquals('Jumat', \Carbon\Carbon::parse('2026-11-27')->translatedFormat('l'));
+    }
+
+    /**
+     * Test admin dapat mengunggah, menampilkan di kuitansi admin & publik, lalu menghapus tanda tangan kuitansi.
+     */
+    public function test_admin_can_upload_update_and_delete_receipt_signature(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $order = Order::factory()->create([
+            'status' => Order::STATUS_SELESAI,
+            'payment_method' => 'transfer',
+            'paid_at' => now(),
+        ]);
+
+        // Teknisi tidak boleh mengakses endpoint pengaturan tanda tangan (dialihkan oleh EnsureRole)
+        $this->actingAs($tech)->post('/admin/receipt-signature', [
+            'signer_name' => 'Ilegal',
+        ])->assertRedirect('/teknisi');
+
+        $this->actingAs($tech)->delete('/admin/receipt-signature')
+            ->assertRedirect('/teknisi');
+
+        // Admin mengunggah gambar TTD beserta jabatan & nama penanda tangan
+        $file = \Illuminate\Http\UploadedFile::fake()->image('ttd.png', 200, 100);
+        $uploadResponse = $this->actingAs($admin)->post('/admin/receipt-signature', [
+            'signature' => $file,
+            'signer_role' => 'Ketua Posyantek Bekasi',
+            'signer_name' => 'H. Ahmad Fauzi',
+        ]);
+        $uploadResponse->assertRedirect();
+
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists('receipt/signature.png');
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists('receipt/settings.json');
+
+        // Kuitansi admin menampilkan gambar TTD dan nama penanda tangan
+        $adminReceipt = $this->actingAs($admin)->get('/admin/order/' . $order->id . '/receipt');
+        $adminReceipt->assertStatus(200);
+        $adminReceipt->assertSee('storage/receipt/signature.png');
+        $adminReceipt->assertSee('Ketua Posyantek Bekasi');
+        $adminReceipt->assertSee('H. Ahmad Fauzi');
+
+        // Kuitansi publik untuk DKM juga ikut menampilkan TTD yang sama (tanpa tombol Upload Admin)
+        auth()->logout();
+        $publicReceipt = $this->get('/pesan/kuitansi/' . $order->order_number);
+        $publicReceipt->assertStatus(200);
+        $publicReceipt->assertSee('storage/receipt/signature.png');
+        $publicReceipt->assertSee('Ketua Posyantek Bekasi');
+        $publicReceipt->assertSee('H. Ahmad Fauzi');
+        $publicReceipt->assertDontSee('Upload / Atur Tanda Tangan');
+
+        // Admin menghapus gambar TTD dan kembali ke fallback Terverifikasi Lunas
+        $deleteResponse = $this->actingAs($admin)->delete('/admin/receipt-signature');
+        $deleteResponse->assertRedirect();
+
+        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing('receipt/signature.png');
+
+        $receiptAfterDelete = $this->actingAs($admin)->get('/admin/order/' . $order->id . '/receipt');
+        $receiptAfterDelete->assertStatus(200);
+        $receiptAfterDelete->assertDontSee('storage/receipt/signature.png');
+        $receiptAfterDelete->assertSee('Terverifikasi Lunas');
+    }
+
+    /**
+     * Test admin tidak bisa mengubah jadwal atau teknisi jika status pesanan sudah sedang dikerjakan.
+     */
+    public function test_admin_cannot_reschedule_order_once_technician_starts_working(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $tech1 = User::factory()->create(['role' => User::ROLE_TECHNICIAN, 'name' => 'Budi Teknisi']);
+        $tech2 = User::factory()->create(['role' => User::ROLE_TECHNICIAN, 'name' => 'Andi Teknisi']);
+        $originalDate = now()->addDay()->toDateString();
+        $originalSlot = 'Pagi (08:30 - 11:30 WIB)';
+
+        $order = Order::factory()->create([
+            'status' => Order::STATUS_DIKERJAKAN,
+            'technician_id' => $tech1->id,
+            'service_date' => $originalDate,
+            'service_time' => $originalSlot,
+        ]);
+
+        // Tab Berjalan tidak menampilkan tombol Ubah Jadwal dan menampilkan indikator sedang dikerjakan di lokasi
+        $boardResponse = $this->actingAs($admin)->get('/admin?tab=berjalan');
+        $boardResponse->assertStatus(200);
+        $boardResponse->assertDontSee('Ubah Jadwal');
+        $boardResponse->assertSee('Sedang Dikerjakan di Lokasi');
+
+        // Permintaan POST ubah jadwal harus ditolak backend
+        $rescheduleResponse = $this->actingAs($admin)->post('/admin/order/' . $order->id . '/assign', [
+            'technician_id' => $tech2->id,
+            'service_date' => now()->addDays(3)->toDateString(),
+            'service_time' => "Sore Ba'da Ashar (16:00 - 17:30 WIB)",
+        ]);
+
+        $rescheduleResponse->assertRedirect();
+        $rescheduleResponse->assertSessionHas('error');
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'status' => Order::STATUS_DIKERJAKAN,
+            'technician_id' => $tech1->id,
+            'service_time' => $originalSlot,
+        ]);
+        $this->assertEquals($originalDate, $order->fresh()->service_date?->toDateString());
     }
 }

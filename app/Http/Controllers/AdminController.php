@@ -14,6 +14,8 @@ use Illuminate\View\View;
 
 class AdminController extends Controller
 {
+    private const MINUTES_PER_AC_UNIT = 40;
+
     /**
      * Papan Operasional Meja Admin (4 Tab Utama).
      */
@@ -67,6 +69,10 @@ class AdminController extends Controller
     public function assignTechnician(Request $request, int $id): RedirectResponse
     {
         $order = Order::findOrFail($id);
+
+        if (! in_array($order->status, [Order::STATUS_PESANAN_BARU, Order::STATUS_DIJADWALKAN], true)) {
+            return back()->with('error', 'Jadwal tidak dapat diubah karena teknisi sudah mulai bekerja atau pesanan telah diproses lebih lanjut.');
+        }
 
         $request->validate([
             'technician_id' => ['required', 'exists:users,id'],
@@ -126,21 +132,26 @@ class AdminController extends Controller
             ->whereIn('status', [Order::STATUS_DIJADWALKAN, Order::STATUS_DIKERJAKAN])
             ->whereDate('service_date', $date)
             ->when($excludeOrderId > 0, fn ($q) => $q->where('id', '!=', $excludeOrderId))
-            ->get(['id', 'technician_id', 'masjid_id', 'service_time', 'order_number']);
+            ->get(['id', 'technician_id', 'masjid_id', 'service_time', 'order_number', 'ac_count']);
 
         $schedules = $technicians->map(function ($tech) use ($busyOrders) {
             $assigned = $busyOrders->where('technician_id', $tech->id)->values();
+            $totalAcUnits = (int) $assigned->sum('ac_count');
 
             return [
                 'id' => $tech->id,
                 'name' => $tech->name,
                 'phone' => $tech->phone,
                 'task_count' => $assigned->count(),
+                'total_ac_units' => $totalAcUnits,
+                'estimated_minutes' => $totalAcUnits * self::MINUTES_PER_AC_UNIT,
                 'tasks' => $assigned->map(fn ($o) => [
                     'order_id' => $o->id,
                     'order_number' => $o->order_number,
                     'masjid_name' => $o->masjid?->name ?? 'Masjid',
                     'service_time' => $o->service_time,
+                    'ac_count' => (int) $o->ac_count,
+                    'estimated_minutes' => (int) $o->ac_count * self::MINUTES_PER_AC_UNIT,
                 ]),
             ];
         });
@@ -214,7 +225,7 @@ class AdminController extends Controller
 
         $waText = "Assalamualaikum Wr. Wb. Pak {$order->masjid->pic_name},%0A%0A" .
             "Terima kasih atas kepercayaannya merawat AC di *{$order->masjid->name}*. Berikut bukti pelunasan resmi servis AC:%0A%0A" .
-            "🧾 *KUITANSI SERVIS AC MASJID*%0A" .
+            "🧾 *KUITANSI RESMI HERLINK*%0A" .
             "-------------------------------------%0A" .
             "📌 *No. Kuitansi*: {$order->order_number}%0A" .
             "🕌 *Masjid*: {$order->masjid->name}%0A" .
@@ -236,8 +247,132 @@ class AdminController extends Controller
             "Jazakumullahu khairan katsiran. Semoga AC masjid senantiasa sejuk dan membawa kenyamanan bagi para jamaah ibadah. Aamiin ya Rabbal 'Alamin.";
 
         $whatsappUrl = "https://wa.me/{$cleanPhone}?text={$waText}";
+        $signatureData = self::getReceiptSignatureData();
 
-        return view('admin.receipt', compact('order', 'whatsappUrl', 'metodeText', 'orderUrl'));
+        return view('admin.receipt', compact('order', 'whatsappUrl', 'metodeText', 'orderUrl', 'signatureData'));
+    }
+
+    /**
+     * Ambil pengaturan gambar tanda tangan & penanda tangan resmi kuitansi.
+     *
+     * @return array{signature_url: ?string, has_uploaded_signature: bool, signer_role: string, signer_name: string}
+     */
+    public static function getReceiptSignatureData(): array
+    {
+        $settings = self::readReceiptSettings();
+        $signerRole = trim((string) ($settings['signer_role'] ?? '')) ?: 'Pengelola Servis AC';
+        $signerName = trim((string) ($settings['signer_name'] ?? '')) ?: 'Admin Operasional';
+        $signaturePath = $settings['signature_path'] ?? null;
+
+        if (is_string($signaturePath) && $signaturePath !== '' && Storage::disk('public')->exists($signaturePath)) {
+            $version = Storage::disk('public')->lastModified($signaturePath);
+
+            return [
+                'signature_url' => asset('storage/' . $signaturePath) . '?v=' . $version,
+                'has_uploaded_signature' => true,
+                'signer_role' => $signerRole,
+                'signer_name' => $signerName,
+            ];
+        }
+
+        $fallbackUrl = null;
+        foreach (['ttd-admin.png', 'ttd-admin.webp', 'ttd-admin.jpg', 'ttd-admin.jpeg'] as $candidate) {
+            if (file_exists(public_path('images/' . $candidate))) {
+                $fallbackUrl = asset('images/' . $candidate);
+                break;
+            }
+        }
+
+        return [
+            'signature_url' => $fallbackUrl,
+            'has_uploaded_signature' => false,
+            'signer_role' => $signerRole,
+            'signer_name' => $signerName,
+        ];
+    }
+
+    /**
+     * Simpan atau perbarui gambar tanda tangan & identitas penanda tangan kuitansi.
+     */
+    public function updateReceiptSignature(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'signature' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'signer_role' => ['nullable', 'string', 'max:100'],
+            'signer_name' => ['nullable', 'string', 'max:100'],
+        ], [
+            'signature.image' => 'File tanda tangan harus berupa gambar.',
+            'signature.mimes' => 'Format gambar tanda tangan harus PNG, JPG, JPEG, atau WEBP.',
+            'signature.max' => 'Ukuran gambar tanda tangan maksimal 2 MB.',
+            'signer_role.max' => 'Jabatan penanda tangan maksimal 100 karakter.',
+            'signer_name.max' => 'Nama penanda tangan maksimal 100 karakter.',
+        ]);
+
+        $settings = self::readReceiptSettings();
+
+        if ($request->hasFile('signature')) {
+            $oldPath = $settings['signature_path'] ?? null;
+            if (is_string($oldPath) && $oldPath !== '' && Storage::disk('public')->exists($oldPath)) {
+                Storage::disk('public')->delete($oldPath);
+            }
+
+            $extension = $request->file('signature')->extension();
+            $settings['signature_path'] = $request->file('signature')->storeAs('receipt', 'signature.' . $extension, 'public');
+        }
+
+        $settings['signer_role'] = trim((string) ($validated['signer_role'] ?? '')) ?: 'Pengelola Servis AC';
+        $settings['signer_name'] = trim((string) ($validated['signer_name'] ?? '')) ?: 'Admin Operasional';
+
+        self::writeReceiptSettings($settings);
+
+        return back()->with('success', 'Pengaturan tanda tangan kuitansi berhasil disimpan.');
+    }
+
+    /**
+     * Hapus gambar tanda tangan yang diunggah dari kuitansi.
+     */
+    public function destroyReceiptSignature(): RedirectResponse
+    {
+        $settings = self::readReceiptSettings();
+        $oldPath = $settings['signature_path'] ?? null;
+
+        if (is_string($oldPath) && $oldPath !== '' && Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        $settings['signature_path'] = null;
+        self::writeReceiptSettings($settings);
+
+        return back()->with('success', 'Gambar tanda tangan berhasil dihapus.');
+    }
+
+    /**
+     * Baca konfigurasi tanda tangan kuitansi dari storage publik.
+     *
+     * @return array<string, mixed>
+     */
+    private static function readReceiptSettings(): array
+    {
+        if (! Storage::disk('public')->exists('receipt/settings.json')) {
+            return [];
+        }
+
+        $decoded = json_decode((string) Storage::disk('public')->get('receipt/settings.json'), true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * Tulis konfigurasi tanda tangan kuitansi ke storage publik.
+     *
+     * @param array<string, mixed> $settings
+     */
+    private static function writeReceiptSettings(array $settings): void
+    {
+        Storage::disk('public')->put(
+            'receipt/settings.json',
+            json_encode($settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
+        );
     }
 
     /**
