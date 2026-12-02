@@ -23,63 +23,16 @@ html {
     font-size: 16px;
 }
 
-html.font-large {
-    font-size: 18.5px;
-}
-
 [x-cloak] {
     display: none !important;
-}
-
-@property --fade-start {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
-}
-
-@property --fade-end {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0px;
 }
 
 .tab-scroller {
     --scrollbar-thumb: var(--color-primary);
     --scrollbar-track: #E7E5DC;
-    --fade-size: 2rem;
-    --fade-dir: right;
-    --fade-start-pos: 0;
-    --fade-end-pos: 100%;
 
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
     scrollbar-width: thin;
-    scroll-padding-inline: var(--fade-size);
-
-    mask:
-        linear-gradient(black, black) no-clip subtract,
-        linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
-        linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
-    animation: reveal-fade-start linear both, hide-fade-end linear both;
-    animation-timeline: scroll(self inline);
-    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
-}
-
-.tab-scroller:dir(rtl) {
-    --fade-dir: left;
-    --fade-start-pos: 100%;
-    --fade-end-pos: 0;
-}
-
-@keyframes reveal-fade-start {
-    to {
-        --fade-start: var(--fade-size);
-    }
-}
-
-@keyframes hide-fade-end {
-    from {
-        --fade-end: var(--fade-size);
-    }
 }
 
 @supports not (scrollbar-color: auto) {
@@ -124,19 +77,49 @@ html.font-large {
 }
 
 .brand-herlink {
-    font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-weight: 800;
-    letter-spacing: 0.03em;
-    background: linear-gradient(180deg, #FFF5CC 0%, #F2C96B 48%, #C68B2C 100%);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: linear-gradient(110deg,
+            #F2C96B 0%,
+            #F2C96B 38%,
+            #FFFBE6 50%,
+            #F2C96B 62%,
+            #C68B2C 100%);
+    background-size: 250% 100%;
+    background-position: 100% 0;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
     color: #F2C96B;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+    animation: herlinkGoldShimmer 5.5s ease-in-out infinite;
+}
+
+@keyframes herlinkGoldShimmer {
+
+    0%,
+    55% {
+        background-position: 100% 0;
+    }
+
+    85%,
+    100% {
+        background-position: 0% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .brand-herlink {
+        animation: none;
+        background-position: 50% 0;
+    }
 }
 
 @media print {
     .brand-herlink {
+        animation: none !important;
         background: none !important;
         -webkit-text-fill-color: #F2C96B !important;
         color: #F2C96B !important;
@@ -153,7 +136,7 @@ html.font-large {
     background-color: #FEF2F2 !important;
 }
 
-.wa-phone-input:user-invalid + .wa-phone-error {
+.wa-phone-input:user-invalid+.wa-phone-error {
     display: block;
 }
 
@@ -208,4 +191,65 @@ html.font-large {
             translate: 0 -0.25rem;
         }
     }
+}
+
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(2px);
+}
+
+.emerald-lattice-bg {
+    background-color: #164236;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23F2C96B' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z'/%3E%3Ccircle cx='32' cy='32' r='11'/%3E%3C/g%3E%3C/svg%3E"),
+        linear-gradient(155deg, #164236 0%, #0F2F26 100%);
+    background-size: 64px 64px, 100% 100%;
+}
+
+@media print {
+    .emerald-lattice-bg {
+        background-image: none;
+        background-color: #164236;
+    }
+}
+
+.btn-cta-sheen {
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-cta-sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-110%) skewX(-18deg);
+    background: linear-gradient(90deg, transparent, rgba(242, 201, 107, 0.24), transparent);
+    transition: transform 0.65s ease;
+    pointer-events: none;
+}
+
+.btn-cta-sheen:not(:disabled):hover::after {
+    transform: translateX(115%) skewX(-18deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-cta-sheen::after {
+        display: none;
+    }
+}
+
+.login-input:is(:autofill, :-webkit-autofill) {
+    box-shadow: inset 0 0 0 1px #164236;
+    border-color: #164236;
+}
+
+.login-input:is(:autofill, :-webkit-autofill):focus-visible {
+    outline: 2px solid #164236;
+    outline-offset: 0;
 }

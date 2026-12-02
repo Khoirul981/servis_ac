@@ -19,6 +19,10 @@ class AuthTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Masuk ke Sistem');
+        $response->assertSee('Kembali ke Formulir Pemesanan');
+        $response->assertSee('Masuk Sekarang');
+        $response->assertSee('autocomplete="username"', false);
+        $response->assertSee('autocomplete="current-password"', false);
     }
 
     /**
@@ -113,12 +117,23 @@ class AuthTest extends TestCase
      */
     public function test_user_can_logout(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $dashboard = $this->actingAs($user)->get('/admin');
+        $dashboard->assertStatus(200);
+        $dashboard->assertSee('id="logout-confirm-dialog"', false);
+        $dashboard->assertSee('Keluar dari Akun?');
+        $dashboard->assertSee('Ya, Keluar');
+        $dashboard->assertSee('data-open-logout-dialog', false);
 
         $response = $this->actingAs($user)->post('/logout');
 
         $this->assertGuest();
         $response->assertRedirect('/login');
+
+        $guestPage = $this->get('/pesan');
+        $guestPage->assertStatus(200);
+        $guestPage->assertDontSee('id="logout-confirm-dialog"', false);
     }
 
     /**

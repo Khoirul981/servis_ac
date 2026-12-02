@@ -92,16 +92,23 @@ class EndToEndWorkflowTest extends TestCase
         $this->assertEquals(Order::STATUS_DIKERJAKAN, $order->status);
 
         // =========================================================================
-        // TAHAP 5: Teknisi mengunggah foto bukti servis
+        // TAHAP 5: Teknisi mengunggah foto bukti servis (minimal 1 sebelum & 1 sesudah)
         // =========================================================================
-        $fotoBukti = UploadedFile::fake()->image('hasil_cuci.jpg', 800, 600);
+        $fotoSebelum = UploadedFile::fake()->image('sebelum_cuci.jpg', 800, 600);
         $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/foto', [
-            'photo' => $fotoBukti,
+            'photo' => $fotoSebelum,
+            'photo_type' => 'sebelum',
+            'caption' => 'Kondisi evaporator kotor sebelum dicuci',
+        ])->assertRedirect();
+
+        $fotoSesudah = UploadedFile::fake()->image('hasil_cuci.jpg', 800, 600);
+        $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/foto', [
+            'photo' => $fotoSesudah,
             'photo_type' => 'sesudah',
             'caption' => 'Selesai cuci evaporator dan filter AC',
         ])->assertRedirect();
 
-        $this->assertCount(1, $order->fresh()->photos);
+        $this->assertCount(2, $order->fresh()->photos);
 
         // =========================================================================
         // TAHAP 6: Teknisi menambahkan catatan penggantian sparepart (tambah freon)

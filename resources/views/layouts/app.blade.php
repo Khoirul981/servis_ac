@@ -8,34 +8,23 @@
     <link rel="icon" type="image/png" href="{{ asset('images/posyantek.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
-
-    <script>
-        if (localStorage.getItem('servisac_font_scale') === 'large') {
-            document.documentElement.classList.add('font-large');
-        }
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&display=swap" rel="stylesheet">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-full font-sans antialiased text-[#111827] bg-[#F6F5F0] flex flex-col justify-between selection:bg-[#164236] selection:text-white">
 
     <!-- Bilah Navigasi Atas (Header Hijau Zamrud + Garis Emas) -->
-    <header class="bg-[#164236] text-white border-b-[3px] border-[#C68B2C] sticky top-0 z-40 shadow-sm">
-        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+    <header class="emerald-lattice-bg bg-[#164236] text-white border-b-[3px] border-[#C68B2C] sticky top-0 z-40 shadow-sm">
+        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0 select-none">
                 <div class="w-11 h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
                     <img src="{{ asset('images/posyantek.png') }}" alt="Logo Forum Posyantek Kota Bekasi" class="w-full h-full object-contain rounded-full">
                 </div>
+                <div class="w-[2px] h-9 rounded-full bg-gradient-to-b from-[#FFF5CC] via-[#F2C96B] to-[#C68B2C] shrink-0" aria-hidden="true"></div>
                 <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                        <span class="brand-herlink block text-xl sm:text-2xl leading-none truncate">Herlink</span>
-                        <svg class="w-3.5 h-3.5 text-[#F2C96B] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M12 1.5 14.7 9.3 22.5 12l-7.8 2.7L12 22.5l-2.7-7.8L1.5 12l7.8-2.7L12 1.5Z"/>
-                        </svg>
-                    </div>
-                    <div class="h-[1.5px] w-20 mt-1 mb-0.5 bg-gradient-to-r from-[#F2C96B] via-[#C68B2C]/70 to-transparent rounded-full"></div>
-                    <span class="block text-xs sm:text-sm font-normal text-[#D8E7DF] leading-tight truncate">Perawatan Pendingin Ruang Ibadah</span>
+                    <span class="brand-herlink block text-xl sm:text-2xl leading-none truncate">Herlink</span>
+                    <span class="block text-xs sm:text-sm font-normal text-[#D8E7DF] leading-tight truncate mt-1">Perawatan Pendingin Ruang Ibadah</span>
                 </div>
             </div>
 
@@ -61,16 +50,6 @@
 
                 <!-- Menu Aksi Tablet & Desktop (Inline Lengkap) -->
                 <div class="hidden sm:flex items-center gap-2 sm:gap-3">
-                    <!-- Tombol Toggle Ukuran Huruf (Normal / Besar A+) -->
-                    <button type="button"
-                            id="fontScaleToggle"
-                            aria-pressed="false"
-                            onclick="toggleGlobalFontScale()"
-                            class="min-h-[40px] px-3 py-1.5 rounded-xl border border-white/30 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm inline-flex items-center gap-2 shadow-xs transition-all cursor-pointer whitespace-nowrap">
-                        <span id="fontScaleBadge" class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-[#C68B2C] text-white font-extrabold text-[11px] leading-none">A+</span>
-                        <span id="fontScaleLabel">Huruf Besar</span>
-                    </button>
-
                     @auth
                         <div class="text-right">
                             <span class="block text-xs font-medium uppercase tracking-wider text-[#D8E7DF]">
@@ -81,20 +60,18 @@
                             </span>
                         </div>
 
-                        <form method="POST" action="{{ route('logout') }}" class="inline">
-                            @csrf
-                            <button type="submit"
-                                    class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#991B1B]/70 hover:bg-[#DC2626] border border-[#FCA5A5]/45 shadow-xs transition-all cursor-pointer whitespace-nowrap">
-                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
-                                </svg>
-                                <span>Keluar</span>
-                            </button>
-                        </form>
+                        <button type="button"
+                                data-open-logout-dialog
+                                class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#991B1B]/70 hover:bg-[#DC2626] border border-[#FCA5A5]/45 shadow-xs transition-all cursor-pointer whitespace-nowrap">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+                            </svg>
+                            <span>Keluar</span>
+                        </button>
                     @else
                         @if (! request()->routeIs('login'))
                             <a href="{{ route('login') }}"
-                               class="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-[#164236] bg-[#FEF7E6] hover:bg-white border border-[#C68B2C] shadow-xs transition-all whitespace-nowrap text-decoration-none">
+                               class="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-[#164236] bg-[#FEF7E6] hover:bg-[#FDEBC2] border-2 border-[#C68B2C] shadow-xs transition-all whitespace-nowrap text-decoration-none">
                                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                                 </svg>
@@ -105,70 +82,58 @@
                 </div>
 
                 <!-- Menu Ringkas Mobile (1 Tombol Ikon + Popover Aksi) -->
-                <div class="sm:hidden">
-                    <button type="button"
-                            id="mobile-header-menu-trigger"
-                            popovertarget="mobile-header-menu"
-                            popovertargetaction="toggle"
-                            aria-controls="mobile-header-menu"
-                            aria-expanded="false"
-                            aria-label="Buka menu"
-                            class="mobile-menu-trigger w-[42px] h-[42px] rounded-xl border border-white/30 bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center shadow-xs transition-all cursor-pointer shrink-0">
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-                        </svg>
-                    </button>
-
-                    <div id="mobile-header-menu"
-                         popover="auto"
-                         class="mobile-header-popover bg-white text-[#111827] rounded-2xl border-2 border-[#D6D3C9] shadow-xl p-3 space-y-2.5">
-                        @auth
-                            <div class="p-3 rounded-xl bg-[#F6F5F0] border border-[#D6D3C9]">
-                                <span class="block text-[11px] font-bold uppercase tracking-wider text-[#374151]">
-                                    {{ Auth::user()->isAdmin() ? 'Admin Pengelola' : 'Teknisi Lapangan' }}
-                                </span>
-                                <strong class="block text-sm font-bold text-[#111827] mt-0.5 truncate">
-                                    {{ Auth::user()->name }}
-                                </strong>
-                            </div>
-                        @endauth
-
+                @if(Auth::check() || ! request()->routeIs('login'))
+                    <div class="sm:hidden">
                         <button type="button"
-                                id="mobileFontScaleToggle"
-                                aria-pressed="false"
-                                onclick="toggleGlobalFontScale()"
-                                class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border-2 border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer">
-                            <span class="inline-flex items-center gap-2">
-                                <span id="mobileFontScaleBadge" class="inline-flex items-center justify-center px-1.5 py-0.5 rounded-md bg-[#C68B2C] text-white font-extrabold text-xs leading-none">A+</span>
-                                <span id="mobileFontScaleLabel">Huruf Besar</span>
-                            </span>
-                            <span id="mobileFontScaleStatus" class="text-xs font-bold px-2 py-0.5 rounded-md bg-[#F6F5F0] text-[#374151]">Normal</span>
+                                id="mobile-header-menu-trigger"
+                                popovertarget="mobile-header-menu"
+                                popovertargetaction="toggle"
+                                aria-controls="mobile-header-menu"
+                                aria-expanded="false"
+                                aria-label="Buka menu"
+                                class="mobile-menu-trigger w-[42px] h-[42px] rounded-xl border border-white/30 bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center shadow-xs transition-all cursor-pointer shrink-0">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                            </svg>
                         </button>
 
-                        @auth
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit"
+                        <div id="mobile-header-menu"
+                             popover="auto"
+                             class="mobile-header-popover bg-white text-[#111827] rounded-2xl border-2 border-[#D6D3C9] shadow-xl p-3 space-y-2.5">
+                            @auth
+                                <div class="p-3 rounded-xl bg-[#F6F5F0] border border-[#D6D3C9]">
+                                    <span class="block text-[11px] font-bold uppercase tracking-wider text-[#374151]">
+                                        {{ Auth::user()->isAdmin() ? 'Admin Pengelola' : 'Teknisi Lapangan' }}
+                                    </span>
+                                    <strong class="block text-sm font-bold text-[#111827] mt-0.5 truncate">
+                                        {{ Auth::user()->name }}
+                                    </strong>
+                                </div>
+                            @endauth
+
+                            @auth
+                                <button type="button"
+                                        data-open-logout-dialog
                                         class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border-2 border-[#FCA5A5] font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
                                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
                                     </svg>
                                     <span>Keluar</span>
                                 </button>
-                            </form>
-                        @else
-                            @if (! request()->routeIs('login'))
-                                <a href="{{ route('login') }}"
-                                   class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#0F2F26] text-white border-2 border-[#164236] font-bold text-sm flex items-center justify-center gap-2 transition-colors text-decoration-none">
-                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-                                    </svg>
-                                    <span>Masuk Petugas</span>
-                                </a>
-                            @endif
-                        @endauth
+                            @else
+                                @if (! request()->routeIs('login'))
+                                    <a href="{{ route('login') }}"
+                                       class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#FEF7E6] hover:bg-[#FDEBC2] text-[#164236] border-2 border-[#C68B2C] font-bold text-sm flex items-center justify-center gap-2 transition-colors text-decoration-none">
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                                        </svg>
+                                        <span>Masuk Petugas</span>
+                                    </a>
+                                @endif
+                            @endauth
+                        </div>
                     </div>
-                </div>
+                @endif
             </div>
         </div>
 
@@ -207,7 +172,7 @@
     </header>
 
     <!-- Notifikasi Flash Message -->
-    <div class="max-w-5xl mx-auto px-4 w-full pt-4 print:hidden">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 w-full pt-3 sm:pt-4 print:hidden">
         @if (session('success'))
             <div class="mb-4 p-4 rounded-xl bg-[#DCFCE7] border-2 border-[#86EFAC] text-[#15803D] text-sm sm:text-base font-semibold leading-relaxed">
                 {{ session('success') }}
@@ -222,74 +187,78 @@
     </div>
 
     <!-- Konten Halaman Utama -->
-    <main class="flex-1 max-w-5xl mx-auto px-4 py-4 sm:py-6 w-full print:max-w-none print:p-0">
+    <main class="flex-1 max-w-5xl mx-auto px-3 sm:px-4 py-3 sm:py-6 w-full print:max-w-none print:p-0">
         {{ $slot ?? '' }}
         @yield('content')
     </main>
 
     <!-- Kaki Halaman (Footer) -->
-    <footer class="bg-white border-t border-[#D6D3C9] py-5 mt-10">
-        <div class="max-w-5xl mx-auto px-4 text-center text-sm text-[#374151]">
+    <footer class="bg-white border-t border-[#D6D3C9] py-4 sm:py-5 mt-8 sm:mt-10">
+        <div class="max-w-5xl mx-auto px-3 sm:px-4 text-center text-sm text-[#374151]">
             Herlink &bull; Servis AC Masjid &amp; Musholla &bull; Layanan Perawatan Mandiri &bull; Terhubung WhatsApp &amp; Google Maps
         </div>
     </footer>
 
+    @auth
+        <dialog id="logout-confirm-dialog"
+                closedby="any"
+                aria-labelledby="logout-confirm-title"
+                class="m-auto w-[min(92vw,26rem)] rounded-2xl border border-[#D6D3C9] bg-white p-0 text-[#111827] shadow-2xl">
+            <div class="p-5 sm:p-6 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-10 h-10 rounded-xl bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] flex items-center justify-center shrink-0" aria-hidden="true">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
+                            </svg>
+                        </span>
+                        <div class="min-w-0">
+                            <h1 id="logout-confirm-title" class="text-lg font-bold text-[#111827] leading-snug">
+                                Keluar dari Akun?
+                            </h1>
+                            <p class="text-xs text-[#6B7280] mt-0.5 truncate">
+                                {{ Auth::user()->name }} &bull; {{ Auth::user()->isAdmin() ? 'Admin Pengelola' : 'Teknisi Lapangan' }}
+                            </p>
+                        </div>
+                    </div>
+                    <form method="dialog">
+                        <button type="submit"
+                                value="cancel"
+                                aria-label="Tutup dialog"
+                                class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+
+                <p class="text-sm text-[#374151] leading-relaxed">
+                    Anda akan keluar dari sesi saat ini dan perlu masuk kembali untuk mengakses halaman petugas.
+                </p>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#E7E5DC]">
+                    <form method="dialog">
+                        <button type="submit"
+                                value="cancel"
+                                autofocus
+                                class="w-full min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-sm cursor-pointer transition-colors">
+                            Batal
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit"
+                                class="w-full min-h-[46px] px-4 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white font-bold text-sm cursor-pointer transition-colors">
+                            Ya, Keluar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </dialog>
+    @endauth
+
     <script>
-        function syncFontScaleButton() {
-            const isLarge = document.documentElement.classList.contains('font-large');
-
-            const btn = document.getElementById('fontScaleToggle');
-            const badge = document.getElementById('fontScaleBadge');
-            const label = document.getElementById('fontScaleLabel');
-            if (btn && badge && label) {
-                btn.setAttribute('aria-pressed', isLarge ? 'true' : 'false');
-                badge.textContent = isLarge ? 'A' : 'A+';
-                label.textContent = isLarge ? 'Huruf Normal' : 'Huruf Besar';
-
-                const normalClasses = ['bg-white/10', 'hover:bg-white/20', 'text-white', 'border-white/30'];
-                const activeClasses = ['bg-[#FEF7E6]', 'hover:bg-[#FDEBC2]', 'text-[#925E12]', 'border-[#C68B2C]'];
-                normalClasses.forEach((cls) => btn.classList.toggle(cls, !isLarge));
-                activeClasses.forEach((cls) => btn.classList.toggle(cls, isLarge));
-
-                badge.classList.toggle('bg-[#C68B2C]', !isLarge);
-                badge.classList.toggle('bg-[#164236]', isLarge);
-            }
-
-            const mBtn = document.getElementById('mobileFontScaleToggle');
-            const mBadge = document.getElementById('mobileFontScaleBadge');
-            const mLabel = document.getElementById('mobileFontScaleLabel');
-            const mStatus = document.getElementById('mobileFontScaleStatus');
-            if (mBtn && mBadge && mLabel && mStatus) {
-                mBtn.setAttribute('aria-pressed', isLarge ? 'true' : 'false');
-                mBadge.textContent = isLarge ? 'A' : 'A+';
-                mLabel.textContent = isLarge ? 'Huruf Normal' : 'Huruf Besar';
-                mStatus.textContent = isLarge ? 'Aktif' : 'Normal';
-
-                mBtn.classList.toggle('bg-[#FEF7E6]', isLarge);
-                mBtn.classList.toggle('border-[#C68B2C]', isLarge);
-                mBtn.classList.toggle('bg-white', !isLarge);
-                mBtn.classList.toggle('border-[#D6D3C9]', !isLarge);
-
-                mBadge.classList.toggle('bg-[#164236]', isLarge);
-                mBadge.classList.toggle('bg-[#C68B2C]', !isLarge);
-
-                mStatus.classList.toggle('bg-[#164236]', isLarge);
-                mStatus.classList.toggle('text-white', isLarge);
-                mStatus.classList.toggle('bg-[#F6F5F0]', !isLarge);
-                mStatus.classList.toggle('text-[#374151]', !isLarge);
-            }
-        }
-
-        function toggleGlobalFontScale() {
-            const root = document.documentElement;
-            const willBeLarge = !root.classList.contains('font-large');
-            root.classList.toggle('font-large', willBeLarge);
-            localStorage.setItem('servisac_font_scale', willBeLarge ? 'large' : 'normal');
-            syncFontScaleButton();
-        }
-
-        syncFontScaleButton();
-
         // Sinkronisasi aria-expanded & fallback popover menu header mobile
         const mobileMenuTrigger = document.getElementById('mobile-header-menu-trigger');
         const mobileMenuPopover = document.getElementById('mobile-header-menu');
@@ -315,6 +284,44 @@
                     if (e.key === 'Escape') {
                         mobileMenuPopover.classList.remove('is-open-fallback');
                         mobileMenuTrigger.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        }
+
+        // Dialog konfirmasi keluar akun agar tidak tertekan tidak sengaja
+        const logoutDialog = document.getElementById('logout-confirm-dialog');
+        if (logoutDialog) {
+            document.querySelectorAll('[data-open-logout-dialog]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (mobileMenuPopover) {
+                        if (typeof mobileMenuPopover.hidePopover === 'function' && mobileMenuPopover.matches(':popover-open')) {
+                            mobileMenuPopover.hidePopover();
+                        } else {
+                            mobileMenuPopover.classList.remove('is-open-fallback');
+                            mobileMenuTrigger?.setAttribute('aria-expanded', 'false');
+                        }
+                    }
+                    logoutDialog.showModal();
+                });
+            });
+
+            logoutDialog.addEventListener('close', () => {
+                logoutDialog.returnValue = '';
+            });
+
+            if (!('closedBy' in HTMLDialogElement.prototype)) {
+                const isOutsideDialog = (e) => {
+                    const r = logoutDialog.getBoundingClientRect();
+                    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+                };
+                let pressedOutsideLogoutDialog = false;
+                logoutDialog.addEventListener('pointerdown', (e) => {
+                    pressedOutsideLogoutDialog = isOutsideDialog(e);
+                });
+                logoutDialog.addEventListener('pointerup', (e) => {
+                    if (pressedOutsideLogoutDialog && isOutsideDialog(e)) {
+                        logoutDialog.close();
                     }
                 });
             }
@@ -370,10 +377,12 @@
         document.addEventListener('invalid', (e) => {
             const el = e.target;
             if (!el.classList?.contains('wa-phone-input')) return;
-            el.setCustomValidity('Nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit), contoh: 081234567890.');
+            el.setCustomValidity('Nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit), contoh: 081284561920.');
             syncPhoneAria(el);
         }, true);
     </script>
+
+    @stack('scripts')
 
 </body>
 </html>

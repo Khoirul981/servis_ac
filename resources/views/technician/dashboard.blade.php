@@ -1,10 +1,10 @@
 @extends('layouts.app', ['title' => 'Dashboard Tugas Teknisi - Herlink'])
 
 @section('content')
-<div class="max-w-xl mx-auto space-y-5 py-2">
+<div class="max-w-xl mx-auto space-y-4 py-1 sm:py-2">
 
     <!-- Header Profil Teknisi -->
-    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="bg-white rounded-2xl border border-[#D6D3C9] p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="space-y-1">
             <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C] text-xs font-bold uppercase tracking-wider">
                 Daftar Tugas Hari Ini
@@ -37,7 +37,7 @@
                 $mapsUrl = "https://www.google.com/maps/search/?api=1&query={$mapsQuery}";
             @endphp
 
-            <div class="bg-white rounded-2xl border-2 {{ $order->status === 'dikerjakan' ? 'border-[#164236] ring-1 ring-[#164236]/20' : 'border-[#D6D3C9]' }} p-5 shadow-sm space-y-4">
+            <div class="bg-white rounded-2xl border {{ $order->status === 'dikerjakan' ? 'border-[#164236]/50 border-t-4 border-t-[#164236]' : 'border-[#D6D3C9]' }} p-4 sm:p-5 shadow-sm space-y-4">
 
                 <!-- Status & No Pesanan -->
                 <div class="flex items-start justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
@@ -60,27 +60,19 @@
                 <div class="space-y-3">
                     <p class="text-sm sm:text-base text-[#374151] leading-relaxed">{{ $order->masjid->address }}</p>
 
-                    <div class="p-3.5 rounded-xl bg-[#F6F5F0] border border-[#D6D3C9] space-y-1.5 text-sm sm:text-base">
-                        <div>Pengurus: <strong class="text-[#111827]">{{ $order->masjid->pic_name }} ({{ $order->masjid->pic_phone }})</strong></div>
-                        <div>
-                            Jadwal:
-                            <strong class="text-[#111827]">
-                                @if($order->service_date)
-                                    {{ $order->service_date->locale('id')->translatedFormat('l, d F Y') }} &bull;
-                                @endif
-                                {{ $order->service_time ?? 'Fleksibel' }}
-                            </strong>
-                        </div>
-                        <div>Pekerjaan: <strong class="text-[#111827]">{{ $order->ac_count }} Unit AC &bull; {{ $order->dkm_complaint }}</strong></div>
-                    </div>
+                    @include('technician.partials.order-info-card', [
+                        'order' => $order,
+                        'showItems' => true,
+                        'showPrices' => false,
+                    ])
                 </div>
 
-                <!-- Dua Tombol Utilitas Berdampingan (Minimal 52px) -->
+                <!-- Dua Tombol Utilitas Berdampingan -->
                 <div class="grid grid-cols-2 gap-2.5">
                     <a href="{{ $mapsUrl }}"
                        target="_blank"
                        rel="noopener noreferrer"
-                       class="min-h-[52px] px-3 py-2.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-colors text-decoration-none">
+                       class="min-h-[48px] px-3 py-2 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-colors text-decoration-none">
                         <svg class="w-5 h-5 text-[#164236] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"></path>
                             <circle cx="12" cy="11" r="2.5"></circle>
@@ -91,9 +83,9 @@
                     <a href="{{ $waUrl }}"
                        target="_blank"
                        rel="noopener noreferrer"
-                       class="min-h-[52px] px-3 py-2.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-colors text-decoration-none">
-                        <svg class="w-5 h-5 text-[#164236] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M22 16.92v3a2 2 0 01-2.18 2 19.8 19.8 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.8 19.8 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.12.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0122 16.92z"></path>
+                       class="min-h-[48px] px-3 py-2 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#DCFCE7]/50 hover:border-[#86EFAC] text-[#111827] text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-colors text-decoration-none">
+                        <svg class="w-5 h-5 text-[#15803D] shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m5.81 13.97c-.24.68-1.42 1.3-1.95 1.38-.51.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.76-2.18 1.04-2.48c.27-.3.6-.37.8-.37l.58.01c.19 0 .44-.07.69.53.26.62.87 2.13.95 2.28.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.61.18.3.79 1.3 1.69 2.11 1.16 1.04 2.14 1.36 2.44 1.51.3.15.48.13.66-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.08.13.08.73-.16 1.41Z" />
                         </svg>
                         <span>WhatsApp DKM</span>
                     </a>
@@ -101,7 +93,7 @@
 
                 <!-- Tombol Aksi Lembar Kerja (Minimal 54px, Hijau Zamrud #164236) -->
                 <a href="{{ route('technician.order.show', $order->id) }}"
-                   class="w-full min-h-[54px] py-3.5 px-5 bg-[#164236] hover:bg-[#103128] text-white font-bold text-base rounded-xl shadow-xs flex items-center justify-center transition-colors text-decoration-none cursor-pointer">
+                   class="btn-cta-sheen w-full min-h-[54px] py-3.5 px-5 bg-[#164236] hover:bg-[#103128] text-white font-bold text-base rounded-xl shadow-xs flex items-center justify-center transition-colors text-decoration-none cursor-pointer">
                     {{ $order->status === 'dikerjakan' ? 'Lanjutkan Pengerjaan Servis' : 'Buka Lembar Kerja Servis' }}
                 </a>
 
@@ -157,7 +149,10 @@
                                     <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
                                     </svg>
-                                    <span>Upload Bukti Pembayaran &rarr;</span>
+                                    <span>Upload Bukti Pembayaran</span>
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                                    </svg>
                                 </a>
                             @elseif($isWaitingVerification)
                                 <a href="{{ route('technician.order.payment', $order->id) }}"

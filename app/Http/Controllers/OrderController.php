@@ -5,11 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Masjid;
 use App\Models\Order;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
+use Throwable;
 
 class OrderController extends Controller
 {
@@ -25,8 +30,9 @@ class OrderController extends Controller
 
         $pkOptions = \App\Services\AcPricingService::getPkOptions();
         $pricingCategories = \App\Services\AcPricingService::getCategories();
+        $turnstileSiteKey = $this->turnstileSiteKey();
 
-        return view('order.create', compact('masjids', 'pkOptions', 'pricingCategories'));
+        return view('order.create', compact('masjids', 'pkOptions', 'pricingCategories', 'turnstileSiteKey'));
     }
 
     /**
@@ -60,16 +66,29 @@ class OrderController extends Controller
             return redirect()->route('home');
         }
 
-        // 2. Perlindungan Anti-Spam (Rate Limiter: maks 3 order per nomor WA dalam 1 jam)
-        $cleanPhone = preg_replace('/[^0-9]/', '', (string) $request->input('pic_phone'));
-        $rateLimitKey = 'order-submission:' . ($cleanPhone ?: $request->ip());
+        // 2. Perlindungan Anti-Spam (maks 3/nomor WA dan 5/IP per jam)
+        $cleanPhone = preg_replace('/[^0-9]/', '', (string) $request->input('pic_phone')) ?? '';
+        if (str_starts_with($cleanPhone, '628')) {
+            $cleanPhone = '08' . substr($cleanPhone, 3);
+        }
 
+        $rateLimitKey = 'order-submission:' . ($cleanPhone ?: $request->ip());
         if (RateLimiter::tooManyAttempts($rateLimitKey, 3)) {
             $seconds = RateLimiter::availableIn($rateLimitKey);
             $minutes = ceil($seconds / 60);
 
             return back()->withInput()->withErrors([
                 'pic_phone' => "Terlalu banyak permintaan pemesanan dari nomor ini. Mohon tunggu {$minutes} menit lagi sebelum memesan kembali.",
+            ]);
+        }
+
+        $ipRateLimitKey = 'order-submission-ip:' . $request->ip();
+        if (RateLimiter::tooManyAttempts($ipRateLimitKey, 5)) {
+            $seconds = RateLimiter::availableIn($ipRateLimitKey);
+            $minutes = ceil($seconds / 60);
+
+            return back()->withInput()->withErrors([
+                'pic_phone' => "Terlalu banyak permintaan pemesanan dari perangkat ini. Mohon tunggu {$minutes} menit lagi sebelum memesan kembali.",
             ]);
         }
 
@@ -93,17 +112,89 @@ class OrderController extends Controller
             'service_time' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ], [
-            'pic_phone.regex' => 'Format nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit). Contoh: 081234567890.',
+            'pic_phone.regex' => 'Format nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit). Contoh: 081284561920.',
             'pic_name.required' => 'Nama pengurus / kontak wajib diisi.',
             'address.required' => 'Alamat masjid wajib diisi.',
         ]);
 
-        // Standarisasi nomor HP ke awalan 08
-        if (str_starts_with($cleanPhone, '628')) {
-            $cleanPhone = '08' . substr($cleanPhone, 3);
+        // 3b. Filter Pola Nomor WhatsApp Asal-asalan / Fiktif
+        if ($this->isSuspiciousFakePhone($cleanPhone)) {
+            return back()->withInput()->withErrors([
+                'pic_phone' => 'Nomor WhatsApp tampak tidak valid (pola angka berulang/berurutan). Mohon masukkan nomor WhatsApp aktif Anda yang sebenarnya.',
+            ]);
         }
 
-        // 4. Proses Simpan / Ambil Data Masjid
+        // 3c. Verifikasi Cloudflare Turnstile (Aktif otomatis jika key di .env terisi)
+        if ($this->turnstileSiteKey() !== null) {
+            $turnstileToken = trim((string) $request->input('cf-turnstile-response', ''));
+
+            if ($turnstileToken === '') {
+                return back()->withInput()->withErrors([
+                    'cf-turnstile-response' => 'Verifikasi keamanan wajib diselesaikan sebelum mengirim pesanan.',
+                ]);
+            }
+
+            try {
+                $turnstileResponse = Http::asForm()->timeout(8)->post(
+                    'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+                    [
+                        'secret' => (string) config('services.turnstile.secret_key'),
+                        'response' => $turnstileToken,
+                        'remoteip' => $request->ip(),
+                    ]
+                );
+
+                if (! $turnstileResponse->successful() || ! (bool) $turnstileResponse->json('success', false)) {
+                    return back()->withInput()->withErrors([
+                        'cf-turnstile-response' => 'Verifikasi keamanan otomatis gagal. Silakan muat ulang halaman dan coba kirim kembali.',
+                    ]);
+                }
+            } catch (Throwable $e) {
+                Log::warning('Cloudflare Turnstile verification error', ['message' => $e->getMessage()]);
+
+                return back()->withInput()->withErrors([
+                    'cf-turnstile-response' => 'Layanan verifikasi keamanan sedang tidak dapat dihubungi. Silakan coba kirim ulang beberapa saat lagi.',
+                ]);
+            }
+        }
+
+        // 3d. Cegah Pesanan Aktif Ganda pada Masjid & Tanggal yang Sama (sebelum buat/ubah Masjid)
+        $targetServiceDate = ! empty($validated['service_date'])
+            ? Carbon::parse((string) $validated['service_date'])->toDateString()
+            : now()->addDay()->toDateString();
+
+        $activeStatuses = [
+            Order::STATUS_PESANAN_BARU,
+            Order::STATUS_DIJADWALKAN,
+            Order::STATUS_DIKERJAKAN,
+        ];
+
+        if ($validated['is_new_masjid'] === '0') {
+            $duplicateOrder = Order::where('masjid_id', $validated['masjid_id'])
+                ->whereIn('status', $activeStatuses)
+                ->whereDate('service_date', $targetServiceDate)
+                ->first();
+        } else {
+            $normalizedNewName = mb_strtolower(trim((string) $validated['new_masjid_name']));
+            $duplicateOrder = Order::whereIn('status', $activeStatuses)
+                ->whereDate('service_date', $targetServiceDate)
+                ->whereHas('masjid', function ($query) use ($cleanPhone, $normalizedNewName): void {
+                    $query->where('pic_phone', $cleanPhone)
+                        ->whereRaw('LOWER(TRIM(name)) = ?', [$normalizedNewName]);
+                })
+                ->first();
+        }
+
+        if ($duplicateOrder) {
+            $tglIndo = Carbon::parse($targetServiceDate)->locale('id')->translatedFormat('l, d F Y');
+
+            return back()->withInput()->withErrors([
+                'service_date' => "Masjid ini sudah memiliki pesanan servis aktif ({$duplicateOrder->order_number}) untuk tanggal {$tglIndo}. Silakan cek pada tab 'Cek Status Pesanan' atau pilih tanggal kunjungan lain.",
+            ]);
+        }
+
+        // 4. Proses Simpan / Ambil Data Masjid (Lindungi data master masjid yang sudah terdaftar)
+        $submitterDifferences = [];
         if ($validated['is_new_masjid'] === '1') {
             $masjid = Masjid::create([
                 'name' => trim($validated['new_masjid_name']),
@@ -115,12 +206,23 @@ class OrderController extends Controller
             /** @var Masjid $masjid */
             $masjid = Masjid::findOrFail($validated['masjid_id']);
 
-            // Perbarui alamat atau kontak jika ada perubahan
-            $masjid->update([
-                'address' => trim($validated['address']),
-                'pic_name' => trim($validated['pic_name']),
-                'pic_phone' => $cleanPhone,
-            ]);
+            $submittedAddress = trim($validated['address']);
+            $submittedPicName = trim($validated['pic_name']);
+
+            if ($submittedAddress !== '' && $submittedAddress !== $masjid->address) {
+                $submitterDifferences[] = "Alamat input: {$submittedAddress}";
+            }
+            if ($submittedPicName !== '' && $submittedPicName !== $masjid->pic_name) {
+                $submitterDifferences[] = "Pengurus input: {$submittedPicName}";
+            }
+
+            $existingPhone = preg_replace('/[^0-9]/', '', (string) $masjid->pic_phone) ?? '';
+            if (str_starts_with($existingPhone, '628')) {
+                $existingPhone = '08' . substr($existingPhone, 3);
+            }
+            if ($cleanPhone !== '' && $cleanPhone !== $existingPhone) {
+                $submitterDifferences[] = "WA input: {$cleanPhone}";
+            }
         }
 
         // 5. Hitung Estimasi Biaya Awal & Rincian Multi-Item
@@ -181,33 +283,46 @@ class OrderController extends Controller
             ];
         }
 
-        // 6. Generate Nomor Pesanan Unik: SO-YYYYMMDD-XXX
-        $todayPrefix = 'SO-' . now()->format('Ymd') . '-';
-        $todayCount = Order::where('order_number', 'like', "{$todayPrefix}%")->count();
-        $orderNumber = $todayPrefix . str_pad((string) ($todayCount + 1), 3, '0', STR_PAD_LEFT);
+        // 6. Generate Nomor Pesanan Unik (berdasarkan nomor urut tertinggi + retry jika bentrok) & Simpan Order
+        $additionalNotes = ! empty($validated['notes']) ? trim((string) $validated['notes']) : '';
+        if (! empty($submitterDifferences)) {
+            $diffNote = '[Catatan pemesan: ' . implode(' | ', $submitterDifferences) . ']';
+            $additionalNotes = trim($additionalNotes . ' ' . $diffNote);
+        }
 
-        // 7. Simpan Order
-        $order = Order::create([
-            'order_number' => $orderNumber,
-            'masjid_id' => $masjid->id,
-            'technician_id' => null,
-            'status' => Order::STATUS_PESANAN_BARU,
-            'service_date' => $validated['service_date'] ?? now()->addDay()->toDateString(),
-            'service_time' => $validated['service_time'] ?? 'Pagi (09:00 WIB)',
-            'ac_count' => $totalAcCount,
-            'base_amount' => $baseAmount,
-            'additional_amount' => 0,
-            'additional_notes' => $validated['notes'] ?? null,
-            'dkm_complaint' => $dkmComplaint,
-        ]);
+        $order = null;
+        $maxAttempts = 5;
+        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+            try {
+                $order = Order::create([
+                    'order_number' => $this->generateNextOrderNumber(),
+                    'masjid_id' => $masjid->id,
+                    'technician_id' => null,
+                    'status' => Order::STATUS_PESANAN_BARU,
+                    'service_date' => $targetServiceDate,
+                    'service_time' => $validated['service_time'] ?? 'Pagi (09:00 WIB)',
+                    'ac_count' => $totalAcCount,
+                    'base_amount' => $baseAmount,
+                    'additional_amount' => 0,
+                    'additional_notes' => $additionalNotes !== '' ? $additionalNotes : null,
+                    'dkm_complaint' => $dkmComplaint,
+                ]);
+                break;
+            } catch (UniqueConstraintViolationException $e) {
+                if ($attempt === $maxAttempts) {
+                    throw $e;
+                }
+            }
+        }
 
         // Simpan setiap item rincian servis
         foreach ($serviceItems as $sItem) {
             $order->serviceItems()->create($sItem);
         }
 
-        // Catat hit rate limiter (berlaku 1 jam = 3600 detik)
+        // Catat hit rate limiter per nomor dan per IP (berlaku 1 jam = 3600 detik)
         RateLimiter::hit($rateLimitKey, 3600);
+        RateLimiter::hit($ipRateLimitKey, 3600);
 
         return redirect()->route('order.status', ['order_number' => $order->order_number]);
     }
@@ -298,7 +413,7 @@ class OrderController extends Controller
             ->firstOrFail();
 
         $metodeText = match ($order->payment_method) {
-            'transfer' => 'Transfer Bank',
+            'transfer' => 'Transf',
             'qris' => 'QRIS',
             'cash' => 'Tunai (Dititipkan via Teknisi)',
             default => 'Lunas',
@@ -328,5 +443,80 @@ class OrderController extends Controller
         $signatureData = AdminController::getReceiptSignatureData();
 
         return view('admin.receipt', compact('order', 'whatsappUrl', 'metodeText', 'orderUrl', 'signatureData'));
+    }
+
+    /**
+     * Ambil Site Key Cloudflare Turnstile jika Site Key dan Secret Key sama-sama terisi di konfigurasi.
+     */
+    private function turnstileSiteKey(): ?string
+    {
+        $siteKey = config('services.turnstile.site_key');
+        $secretKey = config('services.turnstile.secret_key');
+
+        if (filled($siteKey) && filled($secretKey)) {
+            return (string) $siteKey;
+        }
+
+        return null;
+    }
+
+    /**
+     * Deteksi pola nomor WhatsApp asal-asalan/fiktif (berulang terus atau berurutan panjang).
+     */
+    private function isSuspiciousFakePhone(string $cleanPhone): bool
+    {
+        if (str_starts_with($cleanPhone, '080')) {
+            return true;
+        }
+
+        $subscriber = substr($cleanPhone, 2);
+        if ($subscriber === '' || strlen($subscriber) < 8) {
+            return true;
+        }
+
+        if (preg_match('/^(\d)\1+$/', $subscriber) === 1) {
+            return true;
+        }
+
+        if (preg_match('/(\d)\1{6,}/', $subscriber) === 1) {
+            return true;
+        }
+
+        if (preg_match('/^(\d{2})\1{3,}\d?$/', $subscriber) === 1) {
+            return true;
+        }
+
+        $ascending = '01234567890123456789';
+        $descending = '98765432109876543210';
+        $limit = strlen($subscriber) - 7;
+
+        for ($i = 0; $i <= $limit; $i++) {
+            $window = substr($subscriber, $i, 7);
+            if (str_contains($ascending, $window) || str_contains($descending, $window)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Buat nomor pesanan unik SO-YYYYMMDD-XXX berdasarkan nomor urut tertinggi hari ini.
+     */
+    private function generateNextOrderNumber(): string
+    {
+        $todayPrefix = 'SO-' . now()->format('Ymd') . '-';
+        $prefixLength = strlen($todayPrefix);
+
+        $maxSequence = Order::where('order_number', 'like', "{$todayPrefix}%")
+            ->pluck('order_number')
+            ->map(function (string $orderNumber) use ($prefixLength): int {
+                $suffix = substr($orderNumber, $prefixLength);
+
+                return ctype_digit($suffix) ? (int) $suffix : 0;
+            })
+            ->max() ?? 0;
+
+        return $todayPrefix . str_pad((string) ($maxSequence + 1), 3, '0', STR_PAD_LEFT);
     }
 }

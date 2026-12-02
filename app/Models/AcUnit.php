@@ -13,6 +13,22 @@ class AcUnit extends Model
     use HasFactory;
 
     /**
+     * Daftar pilihan kapasitas / PK standar unit AC.
+     *
+     * @var array<string, string>
+     */
+    public const CAPACITY_OPTIONS = [
+        '0.5 PK' => '0.5 PK (1/2 PK)',
+        '0.75 PK' => '0.75 PK (3/4 PK)',
+        '1 PK' => '1 PK',
+        '1.5 PK' => '1.5 PK',
+        '2 PK' => '2 PK',
+        '2.5 PK' => '2.5 PK',
+        '3 PK' => '3 PK',
+        '5 PK' => '5 PK (Standing / Cassette)',
+    ];
+
+    /**
      * Get the masjid that owns the AC unit.
      *
      * @return BelongsTo<Masjid, $this>

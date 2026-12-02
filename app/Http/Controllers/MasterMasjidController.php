@@ -6,6 +6,7 @@ use App\Models\AcUnit;
 use App\Models\Masjid;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class MasterMasjidController extends Controller
@@ -130,12 +131,13 @@ class MasterMasjidController extends Controller
 
         $validated = $request->validate([
             'room_name' => ['required', 'string', 'max:100'],
-            'ac_type' => ['required', 'string', 'max:50'],
+            'ac_type' => ['required', 'string', Rule::in(array_keys(AcUnit::CAPACITY_OPTIONS))],
             'brand' => ['nullable', 'string', 'max:50'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:999'],
         ], [
             'room_name.required' => 'Nama ruangan / lokasi penempatan AC wajib diisi.',
             'ac_type.required' => 'Tipe / PK AC wajib diisi.',
+            'ac_type.in' => 'Pilihan tipe / kapasitas PK AC tidak valid.',
             'quantity.min' => 'Jumlah unit minimal 1.',
         ]);
 
@@ -159,12 +161,13 @@ class MasterMasjidController extends Controller
 
         $validated = $request->validate([
             'room_name' => ['required', 'string', 'max:100'],
-            'ac_type' => ['required', 'string', 'max:50'],
+            'ac_type' => ['required', 'string', Rule::in(array_keys(AcUnit::CAPACITY_OPTIONS))],
             'brand' => ['nullable', 'string', 'max:50'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:999'],
         ], [
             'room_name.required' => 'Nama ruangan / lokasi penempatan AC wajib diisi.',
             'ac_type.required' => 'Tipe / PK AC wajib diisi.',
+            'ac_type.in' => 'Pilihan tipe / kapasitas PK AC tidak valid.',
             'quantity.min' => 'Jumlah unit minimal 1.',
         ]);
 

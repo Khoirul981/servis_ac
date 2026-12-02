@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Masjid;
 use App\Models\Order;
 use App\Models\OrderPhoto;
+use App\Models\OrderServiceItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -163,7 +164,7 @@ class TechnicianTest extends TestCase
     }
 
     /**
-     * Test tombol 4: teknisi berhasil menyelesaikan pekerjaan jika foto bukti sudah ada.
+     * Test tombol 4: teknisi berhasil menyelesaikan pekerjaan jika minimal 1 foto Sebelum dan 1 foto Sesudah sudah ada.
      * Status berubah menjadi pekerjaan_selesai dan dialihkan ke halaman pelaporan pembayaran terpisah.
      */
     public function test_technician_can_complete_work_when_photo_is_present(): void
@@ -177,10 +178,15 @@ class TechnicianTest extends TestCase
             'status' => Order::STATUS_DIKERJAKAN,
         ]);
 
-        // Buat 1 foto bukti
+        // Buat 1 foto sebelum & 1 foto sesudah
         OrderPhoto::create([
             'order_id' => $order->id,
-            'photo_url' => 'order_photos/fake.jpg',
+            'photo_url' => 'order_photos/fake_before.jpg',
+            'photo_type' => 'sebelum',
+        ]);
+        OrderPhoto::create([
+            'order_id' => $order->id,
+            'photo_url' => 'order_photos/fake_after.jpg',
             'photo_type' => 'sesudah',
         ]);
 
@@ -197,6 +203,50 @@ class TechnicianTest extends TestCase
 
         // Tanggal servis terakhir masjid terupdate
         $this->assertEquals(now()->toDateString(), $masjid->fresh()->last_service_date->toDateString());
+    }
+
+    /**
+     * Test tombol 4: teknisi TIDAK DAPAT menyelesaikan pekerjaan jika hanya ada foto Sebelum atau hanya foto Sesudah saja.
+     */
+    public function test_technician_cannot_complete_work_if_before_or_after_photo_is_missing(): void
+    {
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+
+        // Kasus 1: Hanya ada foto sebelum (tanpa sesudah)
+        $orderOnlyBefore = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIKERJAKAN,
+        ]);
+        OrderPhoto::create([
+            'order_id' => $orderOnlyBefore->id,
+            'photo_url' => 'order_photos/only_before.jpg',
+            'photo_type' => 'sebelum',
+        ]);
+
+        $resOnlyBefore = $this->actingAs($tech)->post('/teknisi/order/' . $orderOnlyBefore->id . '/selesai');
+        $resOnlyBefore->assertSessionHas('error');
+        $this->assertDatabaseHas('orders', [
+            'id' => $orderOnlyBefore->id,
+            'status' => Order::STATUS_DIKERJAKAN,
+        ]);
+
+        // Kasus 2: Hanya ada foto sesudah (tanpa sebelum)
+        $orderOnlyAfter = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIKERJAKAN,
+        ]);
+        OrderPhoto::create([
+            'order_id' => $orderOnlyAfter->id,
+            'photo_url' => 'order_photos/only_after.jpg',
+            'photo_type' => 'sesudah',
+        ]);
+
+        $resOnlyAfter = $this->actingAs($tech)->post('/teknisi/order/' . $orderOnlyAfter->id . '/selesai');
+        $resOnlyAfter->assertSessionHas('error');
+        $this->assertDatabaseHas('orders', [
+            'id' => $orderOnlyAfter->id,
+            'status' => Order::STATUS_DIKERJAKAN,
+        ]);
     }
 
     /**
@@ -530,5 +580,112 @@ class TechnicianTest extends TestCase
         $this->assertDatabaseMissing('ac_units', [
             'id' => $acUnit->id,
         ]);
+    }
+
+    /**
+     * Test dashboard dan lembar kerja teknisi menampilkan kartu info pesanan secara konsisten dan mudah dibaca.
+     */
+    public function test_technician_dashboard_and_worksheet_display_consistent_order_info(): void
+    {
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $masjid = Masjid::factory()->create([
+            'name' => 'Masjid Al-Furqon',
+            'pic_name' => 'Bapak Abdul',
+            'pic_phone' => '0881010303653',
+        ]);
+
+        $order = Order::factory()->create([
+            'masjid_id' => $masjid->id,
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+            'ac_count' => 8,
+            'base_amount' => 710000,
+            'dkm_complaint' => '6x 2 PK (Cuci Rutin [JAMAAH]), 2x 5 PK (Cuci Rutin [IMAM])',
+        ]);
+
+        OrderServiceItem::create([
+            'order_id' => $order->id,
+            'room_name' => 'JAMAAH',
+            'ac_type' => '2 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 6,
+            'price_per_unit' => 75000,
+            'subtotal' => 450000,
+        ]);
+
+        OrderServiceItem::create([
+            'order_id' => $order->id,
+            'room_name' => 'IMAM',
+            'ac_type' => '5 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 2,
+            'price_per_unit' => 130000,
+            'subtotal' => 260000,
+        ]);
+
+        foreach (['/teknisi', '/teknisi/order/' . $order->id] as $url) {
+            $response = $this->actingAs($tech)->get($url);
+            $response->assertStatus(200);
+            $response->assertSee('Pengurus DKM');
+            $response->assertSee('Jadwal Kunjungan');
+            $response->assertSee('Pekerjaan Servis');
+            $response->assertSee('6x 2 PK');
+            $response->assertSee('Ruang: JAMAAH');
+            $response->assertSee('2x 5 PK');
+            $response->assertSee('Ruang: IMAM');
+        }
+    }
+
+    /**
+     * Test teknisi tidak dapat mengirim laporan pembayaran jika foto bukti pembayaran belum dilampirkan.
+     */
+    public function test_technician_cannot_submit_payment_report_without_photo_proof(): void
+    {
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+
+        $order = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_PEKERJAAN_SELESAI,
+            'payment_proof' => null,
+        ]);
+
+        foreach (['transfer', 'cash'] as $method) {
+            $response = $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/lapor-bayar', [
+                'payment_method' => $method,
+            ]);
+
+            $response->assertSessionHasErrors('payment_proof');
+            $this->assertEquals(Order::STATUS_PEKERJAAN_SELESAI, $order->fresh()->status);
+            $this->assertNull($order->fresh()->payment_proof);
+        }
+    }
+
+    /**
+     * Test teknisi dapat memperbarui metode pembayaran tanpa mengunggah ulang foto jika foto bukti sudah ada.
+     */
+    public function test_technician_can_update_payment_method_when_proof_already_exists(): void
+    {
+        Storage::fake('public');
+
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+
+        $order = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_MENUNGGU_VERIFIKASI,
+            'payment_method' => 'transfer',
+            'payment_proof' => 'payment_proofs/bukti_lama.jpg',
+        ]);
+
+        $response = $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/lapor-bayar', [
+            'payment_method' => 'qris',
+        ]);
+
+        $response->assertRedirect('/teknisi/order/' . $order->id . '/pembayaran');
+        $response->assertSessionHas('success');
+
+        $freshOrder = $order->fresh();
+        $this->assertEquals(Order::STATUS_MENUNGGU_VERIFIKASI, $freshOrder->status);
+        $this->assertEquals('qris', $freshOrder->payment_method);
+        $this->assertEquals('payment_proofs/bukti_lama.jpg', $freshOrder->payment_proof);
     }
 }

@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TechnicianController extends Controller
@@ -22,7 +23,7 @@ class TechnicianController extends Controller
         $technicianId = Auth::id();
 
         // Tugas aktif hari ini (dijadwalkan atau sedang dikerjakan)
-        $activeOrders = Order::with('masjid')
+        $activeOrders = Order::with(['masjid', 'serviceItems'])
             ->where('technician_id', $technicianId)
             ->whereIn('status', [Order::STATUS_DIJADWALKAN, Order::STATUS_DIKERJAKAN])
             ->orderByRaw("CASE WHEN status = 'dikerjakan' THEN 1 WHEN status = 'dijadwalkan' THEN 2 ELSE 3 END")
@@ -30,7 +31,7 @@ class TechnicianController extends Controller
             ->get();
 
         // Tugas yang sudah selesai dikerjakan teknisi (pekerjaan selesai, menunggu verifikasi, menunggu bayar atau selesai)
-        $completedOrders = Order::with('masjid')
+        $completedOrders = Order::with(['masjid', 'serviceItems'])
             ->where('technician_id', $technicianId)
             ->whereIn('status', [
                 Order::STATUS_PEKERJAAN_SELESAI,
@@ -372,7 +373,7 @@ class TechnicianController extends Controller
 
     /**
      * Tombol 4: Konfirmasi Selesai Pekerjaan Servis (dikerjakan -> pekerjaan_selesai).
-     * Wajib ada minimal 1 foto bukti terunggah di Langkah 2.
+     * Wajib ada minimal 1 foto Sebelum DAN minimal 1 foto Sesudah terunggah di Langkah 2.
      * Setelah ini, data pengerjaan fisik TERKUNCI dan teknisi dialihkan ke halaman pelaporan pembayaran terpisah.
      */
     public function completeWork(Request $request, int $id): RedirectResponse
@@ -387,9 +388,20 @@ class TechnicianController extends Controller
             return redirect()->route('technician.order.payment', $order->id);
         }
 
-        // Validasi: Wajib ada minimal 1 foto bukti servis sebelum bisa diselesaikan
-        if ($order->photos->isEmpty()) {
-            return back()->with('error', 'Pekerjaan belum bisa diselesaikan: Mohon unggah minimal 1 foto bukti sebelum atau sesudah servis!');
+        // Validasi: Wajib ada minimal 1 foto Sebelum dan 1 foto Sesudah sebelum bisa diselesaikan
+        $hasBeforePhoto = $order->photos->where('photo_type', 'sebelum')->isNotEmpty();
+        $hasAfterPhoto = $order->photos->where('photo_type', 'sesudah')->isNotEmpty();
+
+        if (! $hasBeforePhoto || ! $hasAfterPhoto) {
+            $missing = [];
+            if (! $hasBeforePhoto) {
+                $missing[] = 'minimal 1 foto Sebelum servis';
+            }
+            if (! $hasAfterPhoto) {
+                $missing[] = 'minimal 1 foto Sesudah servis';
+            }
+
+            return back()->with('error', 'Pekerjaan belum bisa diselesaikan: Mohon unggah ' . implode(' dan ', $missing) . ' di Langkah 2!');
         }
 
         $order->update([
@@ -430,12 +442,15 @@ class TechnicianController extends Controller
             abort(403);
         }
 
+        $proofRule = empty($order->payment_proof) ? 'required' : 'nullable';
+
         $validated = $request->validate([
             'payment_method' => ['required', 'in:transfer,qris,cash'],
-            'payment_proof' => ['nullable', 'image', 'max:5120'],
+            'payment_proof' => [$proofRule, 'image', 'max:5120'],
         ], [
             'payment_method.required' => 'Pilih metode pembayaran yang digunakan pengurus DKM.',
             'payment_method.in' => 'Metode pembayaran tidak valid.',
+            'payment_proof.required' => 'Foto bukti pembayaran wajib dilampirkan sebelum mengirim ke Admin.',
             'payment_proof.image' => 'File bukti transfer/pembayaran harus berupa gambar foto.',
             'payment_proof.max' => 'Ukuran foto bukti transfer maksimal 5 MB.',
         ]);
@@ -471,12 +486,13 @@ class TechnicianController extends Controller
 
         $validated = $request->validate([
             'room_name' => ['required', 'string', 'max:100'],
-            'ac_type' => ['required', 'string', 'max:50'],
+            'ac_type' => ['required', 'string', Rule::in(array_keys(AcUnit::CAPACITY_OPTIONS))],
             'brand' => ['nullable', 'string', 'max:50'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:999'],
         ], [
             'room_name.required' => 'Nama ruangan / lokasi penempatan AC wajib diisi.',
             'ac_type.required' => 'Tipe / PK AC wajib diisi.',
+            'ac_type.in' => 'Pilihan tipe / kapasitas PK AC tidak valid.',
             'quantity.min' => 'Jumlah unit minimal 1.',
         ]);
 
@@ -506,12 +522,13 @@ class TechnicianController extends Controller
 
         $validated = $request->validate([
             'room_name' => ['required', 'string', 'max:100'],
-            'ac_type' => ['required', 'string', 'max:50'],
+            'ac_type' => ['required', 'string', Rule::in(array_keys(AcUnit::CAPACITY_OPTIONS))],
             'brand' => ['nullable', 'string', 'max:50'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:999'],
         ], [
             'room_name.required' => 'Nama ruangan / lokasi penempatan AC wajib diisi.',
             'ac_type.required' => 'Tipe / PK AC wajib diisi.',
+            'ac_type.in' => 'Pilihan tipe / kapasitas PK AC tidak valid.',
             'quantity.min' => 'Jumlah unit minimal 1.',
         ]);
 

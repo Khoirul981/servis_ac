@@ -6,6 +6,7 @@ use App\Models\Masjid;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
@@ -23,6 +24,9 @@ class OrderTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Pemesanan Servis AC Masjid');
         $response->assertSee('Cuci Rutin');
+        $response->assertSee('id="order-confirm-dialog"', false);
+        $response->assertSee('Kirim Pesanan Servis Sekarang?');
+        $response->assertSee('Ya, Kirim Pesanan');
     }
 
     /**
@@ -34,7 +38,7 @@ class OrderTest extends TestCase
             'name' => 'Masjid Al-Barokah',
             'address' => 'Jl. Mawar No. 10',
             'pic_name' => 'Pak Haji Agus',
-            'pic_phone' => '081234567890',
+            'pic_phone' => '081284561920',
         ]);
 
         $response = $this->post('/pesan', [
@@ -42,7 +46,7 @@ class OrderTest extends TestCase
             'masjid_id' => $masjid->id,
             'address' => 'Jl. Mawar No. 10 (Samping Kantor Pos)',
             'pic_name' => 'Pak Haji Agus',
-            'pic_phone' => '081234567890',
+            'pic_phone' => '081284561920',
             'dkm_complaint' => 'Cuci Rutin',
             'ac_count' => 2,
             'service_date' => now()->addDay()->toDateString(),
@@ -117,25 +121,26 @@ class OrderTest extends TestCase
      */
     public function test_order_rate_limiter_blocks_excessive_submissions(): void
     {
-        RateLimiter::clear('order-submission:089999999999');
+        RateLimiter::clear('order-submission:085784561920');
+        RateLimiter::clear('order-submission-ip:127.0.0.1');
 
         $payload = [
             'is_new_masjid' => '1',
             'new_masjid_name' => 'Musholla Rate Limit',
             'address' => 'Jl. Melati',
             'pic_name' => 'Pak Test',
-            'pic_phone' => '089999999999',
+            'pic_phone' => '085784561920',
             'dkm_complaint' => 'Cuci Rutin',
             'ac_count' => 1,
         ];
 
-        // 3 submit pertama berhasil
-        $this->post('/pesan', $payload)->assertRedirect();
-        $this->post('/pesan', $payload)->assertRedirect();
-        $this->post('/pesan', $payload)->assertRedirect();
+        // 3 submit pertama berhasil (tanggal berbeda agar tidak tertahan filter duplikat)
+        $this->post('/pesan', array_merge($payload, ['service_date' => now()->addDay()->toDateString()]))->assertRedirect();
+        $this->post('/pesan', array_merge($payload, ['service_date' => now()->addDays(2)->toDateString()]))->assertRedirect();
+        $this->post('/pesan', array_merge($payload, ['service_date' => now()->addDays(3)->toDateString()]))->assertRedirect();
 
-        // Submit ke-4 diblokir
-        $response = $this->post('/pesan', $payload);
+        // Submit ke-4 diblokir oleh rate limiter
+        $response = $this->post('/pesan', array_merge($payload, ['service_date' => now()->addDays(4)->toDateString()]));
         $response->assertSessionHasErrors('pic_phone');
     }
 
@@ -333,7 +338,7 @@ class OrderTest extends TestCase
             'name' => 'Masjid Al-Ittihad',
             'address' => 'Jl. Tebet Barat Dalam',
             'pic_name' => 'Pak Bambang',
-            'pic_phone' => '081234567899',
+            'pic_phone' => '081287451299',
         ]);
 
         $payload = [
@@ -341,7 +346,7 @@ class OrderTest extends TestCase
             'masjid_id' => $masjid->id,
             'address' => 'Jl. Tebet Barat Dalam',
             'pic_name' => 'Pak Bambang',
-            'pic_phone' => '081234567899',
+            'pic_phone' => '081287451299',
             'service_items' => [
                 [
                     'ac_type' => '2 PK',
@@ -451,5 +456,393 @@ class OrderTest extends TestCase
 
             $response->assertSessionHasErrors('pic_phone');
         }
+    }
+
+    /**
+     * Test label total biaya dan catatan kaki pada halaman status konsisten mengikuti tahap pesanan.
+     */
+    public function test_order_status_cost_label_and_disclaimer_match_order_stage(): void
+    {
+        $orderBaru = Order::factory()->create([
+            'order_number' => 'SO-20261129-101',
+            'status' => Order::STATUS_PESANAN_BARU,
+            'base_amount' => 330000,
+            'additional_amount' => 0,
+        ]);
+
+        $resBaru = $this->get('/pesan/status/' . $orderBaru->order_number);
+        $resBaru->assertStatus(200);
+        $resBaru->assertSee('BIAYA AWAL (BELUM PASTI):');
+        $resBaru->assertSee('merupakan biaya awal dan belum pasti');
+        $resBaru->assertDontSee('TOTAL AKHIR PEMBAYARAN:');
+
+        $orderDikerjakan = Order::factory()->create([
+            'order_number' => 'SO-20261129-102',
+            'status' => Order::STATUS_DIKERJAKAN,
+            'base_amount' => 330000,
+            'additional_amount' => 300000,
+        ]);
+
+        $resDikerjakan = $this->get('/pesan/status/' . $orderDikerjakan->order_number);
+        $resDikerjakan->assertStatus(200);
+        $resDikerjakan->assertSee('TOTAL SEMENTARA:');
+        $resDikerjakan->assertSee('masih bersifat sementara');
+        $resDikerjakan->assertDontSee('TOTAL AKHIR PEMBAYARAN:');
+        $resDikerjakan->assertDontSee('merupakan biaya awal dan belum pasti');
+
+        $orderSelesaiKerja = Order::factory()->create([
+            'order_number' => 'SO-20261129-103',
+            'status' => Order::STATUS_PEKERJAAN_SELESAI,
+            'base_amount' => 330000,
+            'additional_amount' => 300000,
+        ]);
+
+        $resSelesaiKerja = $this->get('/pesan/status/' . $orderSelesaiKerja->order_number);
+        $resSelesaiKerja->assertStatus(200);
+        $resSelesaiKerja->assertSee('Biaya Jasa Servis:');
+        $resSelesaiKerja->assertSee('TOTAL AKHIR PEMBAYARAN:');
+        $resSelesaiKerja->assertSee('sudah final sesuai hasil pengerjaan teknisi');
+        $resSelesaiKerja->assertDontSee('merupakan biaya awal dan belum pasti');
+
+        $orderLunas = Order::factory()->create([
+            'order_number' => 'SO-20261129-104',
+            'status' => Order::STATUS_SELESAI,
+            'base_amount' => 330000,
+            'additional_amount' => 0,
+            'paid_at' => now(),
+        ]);
+
+        $resLunas = $this->get('/pesan/status/' . $orderLunas->order_number);
+        $resLunas->assertStatus(200);
+        $resLunas->assertSee('TOTAL AKHIR PEMBAYARAN:');
+        $resLunas->assertSee('telah diverifikasi lunas');
+        $resLunas->assertDontSee('BIAYA AWAL (BELUM PASTI):');
+        $resLunas->assertDontSee('merupakan biaya awal dan belum pasti');
+    }
+
+    /**
+     * Test data master masjid terdaftar tidak tertimpa jika pemesan publik mengisi data berbeda.
+     */
+    public function test_existing_masjid_master_data_is_not_overwritten_by_public_order(): void
+    {
+        $masjid = Masjid::factory()->create([
+            'name' => 'Masjid Jami Al-Falah Asli',
+            'address' => 'Jl. Raya Bekasi Timur No. 1',
+            'pic_name' => 'Pak H. Mansur',
+            'pic_phone' => '081211112222',
+        ]);
+
+        $response = $this->post('/pesan', [
+            'is_new_masjid' => '0',
+            'masjid_id' => $masjid->id,
+            'address' => 'Alamat Palsu Iseng',
+            'pic_name' => 'Oknum Fiktif',
+            'pic_phone' => '089988776655',
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 2,
+        ]);
+
+        $response->assertRedirect();
+
+        // Data master masjid asli tetap aman dan tidak tertimpa
+        $this->assertDatabaseHas('masjids', [
+            'id' => $masjid->id,
+            'address' => 'Jl. Raya Bekasi Timur No. 1',
+            'pic_name' => 'Pak H. Mansur',
+            'pic_phone' => '081211112222',
+        ]);
+
+        // Perbedaan input disimpan di catatan order agar admin tetap bisa memeriksa
+        $order = Order::latest()->first();
+        $this->assertNotNull($order);
+        $this->assertStringContainsString('Catatan pemesan:', (string) $order->additional_notes);
+        $this->assertStringContainsString('Oknum Fiktif', (string) $order->additional_notes);
+    }
+
+    /**
+     * Test rate limiter per IP memblokir spam meski pelaku mengganti nomor WhatsApp.
+     */
+    public function test_order_ip_rate_limiter_blocks_spam_with_different_phone_numbers(): void
+    {
+        RateLimiter::clear('order-submission-ip:127.0.0.1');
+
+        for ($i = 1; $i <= 5; $i++) {
+            $phone = '08123456000' . $i;
+            RateLimiter::clear('order-submission:' . $phone);
+
+            $this->post('/pesan', [
+                'is_new_masjid' => '1',
+                'new_masjid_name' => 'Masjid Test IP ' . $i,
+                'address' => 'Jl. Test IP No. ' . $i,
+                'pic_name' => 'Pemesan ' . $i,
+                'pic_phone' => $phone,
+                'dkm_complaint' => 'Cuci Rutin',
+                'ac_count' => 1,
+            ])->assertRedirect();
+        }
+
+        // Pengiriman ke-6 dari IP yang sama dengan nomor baru harus ditolak
+        $blockedResponse = $this->post('/pesan', [
+            'is_new_masjid' => '1',
+            'new_masjid_name' => 'Masjid Test IP 6',
+            'address' => 'Jl. Test IP No. 6',
+            'pic_name' => 'Pemesan 6',
+            'pic_phone' => '081234560006',
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+        ]);
+
+        $blockedResponse->assertSessionHasErrors('pic_phone');
+    }
+
+    /**
+     * Test pemesanan menolak pola nomor WhatsApp asal-asalan/fiktif dan menerima nomor realistis.
+     */
+    public function test_order_rejects_suspicious_fake_whatsapp_number_patterns(): void
+    {
+        RateLimiter::clear('order-submission-ip:127.0.0.1');
+
+        $fakePhones = [
+            '081111111111',
+            '089999999999',
+            '081234567890',
+            '089876543210',
+            '081212121212',
+            '080123456789',
+            '081200000000',
+        ];
+
+        foreach ($fakePhones as $phone) {
+            RateLimiter::clear('order-submission:' . $phone);
+
+            $response = $this->post('/pesan', [
+                'is_new_masjid' => '1',
+                'new_masjid_name' => 'Masjid Uji Nomor Palsu',
+                'address' => 'Jl. Raya Bekasi No. 12',
+                'pic_name' => 'Pak Uji',
+                'pic_phone' => $phone,
+                'dkm_complaint' => 'Cuci Rutin',
+                'ac_count' => 1,
+            ]);
+
+            $response->assertSessionHasErrors('pic_phone');
+        }
+
+        // Nomor realistis tetap diterima
+        RateLimiter::clear('order-submission:081284561920');
+        $validResponse = $this->post('/pesan', [
+            'is_new_masjid' => '1',
+            'new_masjid_name' => 'Masjid Al-Hidayah Asli',
+            'address' => 'Jl. Kemakmuran No. 15',
+            'pic_name' => 'Pak Hendra',
+            'pic_phone' => '081284561920',
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+        ]);
+
+        $validResponse->assertRedirect();
+        $this->assertDatabaseHas('masjids', [
+            'name' => 'Masjid Al-Hidayah Asli',
+            'pic_phone' => '081284561920',
+        ]);
+    }
+
+    /**
+     * Test pencegahan pesanan aktif ganda untuk masjid dan tanggal yang sama.
+     */
+    public function test_order_prevents_duplicate_active_order_for_same_masjid_and_date(): void
+    {
+        RateLimiter::clear('order-submission-ip:127.0.0.1');
+        RateLimiter::clear('order-submission:081374829105');
+
+        $masjid = Masjid::factory()->create([
+            'name' => 'Masjid Al-Amanah Duplikat',
+            'pic_phone' => '081374829105',
+        ]);
+
+        $dateX = now()->addDays(2)->toDateString();
+        $dateY = now()->addDays(4)->toDateString();
+
+        $existingOrder = Order::factory()->create([
+            'masjid_id' => $masjid->id,
+            'order_number' => 'SO-20261202-010',
+            'status' => Order::STATUS_PESANAN_BARU,
+            'service_date' => $dateX,
+        ]);
+
+        // 1. Pesanan ganda pada masjid & tanggal yang sama ditolak
+        $duplicateResponse = $this->post('/pesan', [
+            'is_new_masjid' => '0',
+            'masjid_id' => $masjid->id,
+            'address' => $masjid->address,
+            'pic_name' => $masjid->pic_name,
+            'pic_phone' => '081374829105',
+            'service_date' => $dateX,
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+        ]);
+
+        $duplicateResponse->assertSessionHasErrors('service_date');
+        $this->assertStringContainsString($existingOrder->order_number, session('errors')->first('service_date'));
+
+        // 2. Masjid yang sama pada tanggal berbeda tetap berhasil
+        $differentDateResponse = $this->post('/pesan', [
+            'is_new_masjid' => '0',
+            'masjid_id' => $masjid->id,
+            'address' => $masjid->address,
+            'pic_name' => $masjid->pic_name,
+            'pic_phone' => '081374829105',
+            'service_date' => $dateY,
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+        ]);
+        $differentDateResponse->assertRedirect();
+
+        // 3. Jika order sebelumnya sudah batal atau selesai, masjid dapat memesan lagi di tanggal yang sama
+        $existingOrder->update(['status' => Order::STATUS_BATAL]);
+        $afterCancelResponse = $this->post('/pesan', [
+            'is_new_masjid' => '0',
+            'masjid_id' => $masjid->id,
+            'address' => $masjid->address,
+            'pic_name' => $masjid->pic_name,
+            'pic_phone' => '081374829105',
+            'service_date' => $dateX,
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+        ]);
+        $afterCancelResponse->assertRedirect();
+
+        // 4. Pendaftaran masjid baru dengan nama + nomor WA sama di tanggal yang sama juga ditolak tanpa membuat baris masjid duplikat
+        RateLimiter::clear('order-submission-ip:127.0.0.1');
+        RateLimiter::clear('order-submission:085291847362');
+
+        $newMasjidPayload = [
+            'is_new_masjid' => '1',
+            'new_masjid_name' => 'Musholla Ar-Rahman Baru',
+            'address' => 'Jl. Kemuning No. 7',
+            'pic_name' => 'Pak Slamet',
+            'pic_phone' => '085291847362',
+            'service_date' => $dateX,
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+        ];
+
+        $this->post('/pesan', $newMasjidPayload)->assertRedirect();
+        $masjidCountBefore = Masjid::where('name', 'Musholla Ar-Rahman Baru')->count();
+
+        $duplicateNewResponse = $this->post('/pesan', $newMasjidPayload);
+        $duplicateNewResponse->assertSessionHasErrors('service_date');
+        $this->assertEquals($masjidCountBefore, Masjid::where('name', 'Musholla Ar-Rahman Baru')->count());
+    }
+
+    /**
+     * Test Cloudflare Turnstile otomatis nonaktif saat key kosong dan wajib terverifikasi saat key dikonfigurasi.
+     */
+    public function test_cloudflare_turnstile_is_skipped_when_unconfigured_and_enforced_when_configured(): void
+    {
+        RateLimiter::clear('order-submission-ip:127.0.0.1');
+        RateLimiter::clear('order-submission:081948275163');
+
+        // 1. Saat key belum dikonfigurasi: widget tidak dirender dan submit tetap berhasil
+        config()->set('services.turnstile.site_key', null);
+        config()->set('services.turnstile.secret_key', null);
+
+        $pageWithoutKey = $this->get('/');
+        $pageWithoutKey->assertStatus(200);
+        $pageWithoutKey->assertDontSee('class="cf-turnstile"', false);
+        $pageWithoutKey->assertDontSee('challenges.cloudflare.com/turnstile/v0/api.js', false);
+
+        $this->post('/pesan', [
+            'is_new_masjid' => '1',
+            'new_masjid_name' => 'Masjid Tanpa Turnstile',
+            'address' => 'Jl. Cempaka No. 1',
+            'pic_name' => 'Pak Ridwan',
+            'pic_phone' => '081948275163',
+            'service_date' => now()->addDays(2)->toDateString(),
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+        ])->assertRedirect();
+
+        // 2. Saat key dikonfigurasi: widget tampil & token wajib valid
+        config()->set('services.turnstile.site_key', 'test-site-key-123');
+        config()->set('services.turnstile.secret_key', 'test-secret-key-456');
+
+        $pageWithKey = $this->get('/');
+        $pageWithKey->assertStatus(200);
+        $pageWithKey->assertSee('class="cf-turnstile"', false);
+        $pageWithKey->assertSee('challenges.cloudflare.com/turnstile/v0/api.js', false);
+        $pageWithKey->assertSee('test-site-key-123');
+
+        $basePayload = [
+            'is_new_masjid' => '1',
+            'new_masjid_name' => 'Masjid Dengan Turnstile',
+            'address' => 'Jl. Cempaka No. 2',
+            'pic_name' => 'Pak Ridwan',
+            'pic_phone' => '081948275163',
+            'service_date' => now()->addDays(3)->toDateString(),
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+        ];
+
+        // 2a. Token kosong -> gagal
+        $missingTokenRes = $this->post('/pesan', $basePayload);
+        $missingTokenRes->assertSessionHasErrors('cf-turnstile-response');
+
+        // 2b & 2c. Token ditolak Cloudflare -> gagal, lalu token valid -> berhasil membuat order
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::sequence()
+                ->push(['success' => false], 200)
+                ->push(['success' => true], 200),
+        ]);
+
+        $failedTokenRes = $this->post('/pesan', array_merge($basePayload, [
+            'cf-turnstile-response' => 'invalid-token',
+        ]));
+        $failedTokenRes->assertSessionHasErrors('cf-turnstile-response');
+
+        $validTokenRes = $this->post('/pesan', array_merge($basePayload, [
+            'cf-turnstile-response' => 'valid-token',
+        ]));
+        $validTokenRes->assertSessionHasNoErrors();
+        $validTokenRes->assertRedirect();
+        $this->assertDatabaseHas('masjids', ['name' => 'Masjid Dengan Turnstile']);
+    }
+
+    /**
+     * Test pembuatan nomor pesanan tidak bentrok jika pesanan sebelumnya di hari yang sama sudah dihapus permanen.
+     */
+    public function test_order_number_generation_does_not_collide_after_earlier_order_is_deleted(): void
+    {
+        RateLimiter::clear('order-submission-ip:127.0.0.1');
+        RateLimiter::clear('order-submission:081384726195');
+
+        $todayPrefix = 'SO-' . now()->format('Ymd') . '-';
+
+        $firstOrder = Order::factory()->create([
+            'order_number' => $todayPrefix . '001',
+        ]);
+        Order::factory()->create([
+            'order_number' => $todayPrefix . '002',
+        ]);
+
+        // Hapus order pertama sehingga count() menjadi 1, namun nomor 002 masih ada
+        $firstOrder->delete();
+
+        $response = $this->post('/pesan', [
+            'is_new_masjid' => '1',
+            'new_masjid_name' => 'Masjid Anti Bentrok Nomor',
+            'address' => 'Jl. Ahmad Yani No. 25',
+            'pic_name' => 'Pak H. Yusuf',
+            'pic_phone' => '081384726195',
+            'service_date' => now()->addDay()->toDateString(),
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect('/pesan/status/' . $todayPrefix . '003');
+        $this->assertDatabaseHas('orders', [
+            'order_number' => $todayPrefix . '003',
+        ]);
     }
 }

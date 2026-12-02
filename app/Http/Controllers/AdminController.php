@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderPhoto;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class AdminController extends Controller
     public function dashboard(Request $request): View
     {
         $activeTab = $request->query('tab', Order::STATUS_PESANAN_BARU);
+        $search = trim((string) $request->query('search', ''));
 
         // Counter untuk masing-masing tab
         $counts = [
@@ -36,7 +38,18 @@ class AdminController extends Controller
         ];
 
         // Query pesanan sesuai tab aktif
-        $ordersQuery = Order::with(['masjid', 'technician', 'photos', 'spareparts', 'serviceItems']);
+        $ordersQuery = Order::with([
+            'masjid' => function ($query): void {
+                $query->withCount([
+                    'orders as completed_orders_count' => fn (Builder $q) => $q->where('status', Order::STATUS_SELESAI),
+                    'orders as cancelled_orders_count' => fn (Builder $q) => $q->where('status', Order::STATUS_BATAL),
+                ]);
+            },
+            'technician',
+            'photos',
+            'spareparts',
+            'serviceItems',
+        ]);
 
         match ($activeTab) {
             'berjalan' => $ordersQuery->whereIn('status', [Order::STATUS_DIJADWALKAN, Order::STATUS_DIKERJAKAN])
@@ -55,12 +68,36 @@ class AdminController extends Controller
                 ->latest('created_at'),
         };
 
+        $ordersQuery->when($search !== '', function (Builder $query) use ($search): void {
+            $like = "%{$search}%";
+
+            $query->where(function (Builder $subQuery) use ($like): void {
+                $subQuery->where('order_number', 'like', $like)
+                    ->orWhere('dkm_complaint', 'like', $like)
+                    ->orWhere('additional_notes', 'like', $like)
+                    ->orWhereHas('masjid', function (Builder $masjidQuery) use ($like): void {
+                        $masjidQuery->where('name', 'like', $like)
+                            ->orWhere('address', 'like', $like)
+                            ->orWhere('pic_name', 'like', $like)
+                            ->orWhere('pic_phone', 'like', $like);
+                    })
+                    ->orWhereHas('technician', function (Builder $techQuery) use ($like): void {
+                        $techQuery->where('name', 'like', $like);
+                    })
+                    ->orWhereHas('serviceItems', function (Builder $itemQuery) use ($like): void {
+                        $itemQuery->where('room_name', 'like', $like)
+                            ->orWhere('ac_type', 'like', $like)
+                            ->orWhere('service_category', 'like', $like);
+                    });
+            });
+        });
+
         $orders = $ordersQuery->paginate(15)->withQueryString();
 
         // Daftar teknisi aktif untuk dropdown penugasan
         $technicians = User::where('role', User::ROLE_TECHNICIAN)->orderBy('name')->get();
 
-        return view('admin.dashboard', compact('orders', 'counts', 'activeTab', 'technicians'));
+        return view('admin.dashboard', compact('orders', 'counts', 'activeTab', 'technicians', 'search'));
     }
 
     /**
@@ -186,18 +223,68 @@ class AdminController extends Controller
     }
 
     /**
-     * Batalkan Pesanan.
+     * Batalkan Pesanan (dari status pesanan_baru atau dijadwalkan).
      */
     public function cancelOrder(Request $request, int $id): RedirectResponse
     {
         $order = Order::findOrFail($id);
 
+        if (! in_array($order->status, [Order::STATUS_PESANAN_BARU, Order::STATUS_DIJADWALKAN], true)) {
+            return back()->with('error', "Pesanan {$order->order_number} tidak dapat dibatalkan karena sudah dalam pengerjaan atau selesai.");
+        }
+
+        $validated = $request->validate([
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $reason = trim((string) ($validated['reason'] ?? ''));
+        if ($reason === '') {
+            $reason = 'Atas permintaan pemesan';
+        }
+
         $order->update([
             'status' => Order::STATUS_BATAL,
-            'additional_notes' => trim(($order->additional_notes ?? '') . ' [Dibatalkan oleh Admin: ' . $request->input('reason', 'Atas permintaan pemesan') . ']'),
+            'technician_id' => null,
+            'additional_notes' => trim(($order->additional_notes ?? '') . ' [Dibatalkan oleh Admin: ' . $reason . ']'),
         ]);
 
         return back()->with('success', "Pesanan {$order->order_number} telah dibatalkan.");
+    }
+
+    /**
+     * Hapus Permanen Pesanan yang Sudah Dibatalkan (Order Fiktif/Spam), dengan opsi hapus data masjid fiktif.
+     */
+    public function destroyOrder(Request $request, int $id): RedirectResponse
+    {
+        $order = Order::with(['photos', 'masjid'])->findOrFail($id);
+
+        if ($order->status !== Order::STATUS_BATAL) {
+            return back()->with('error', "Hanya pesanan berstatus Dibatalkan yang dapat dihapus permanen.");
+        }
+
+        $orderNumber = $order->order_number;
+        $masjid = $order->masjid;
+
+        foreach ($order->photos as $photo) {
+            if ($photo->photo_url && Storage::disk('public')->exists($photo->photo_url)) {
+                Storage::disk('public')->delete($photo->photo_url);
+            }
+        }
+
+        if ($order->payment_proof && Storage::disk('public')->exists($order->payment_proof)) {
+            Storage::disk('public')->delete($order->payment_proof);
+        }
+
+        $order->delete();
+
+        $masjidDeletedNote = '';
+        if ($request->boolean('delete_masjid') && $masjid && $masjid->orders()->count() === 0) {
+            $masjidName = $masjid->name;
+            $masjid->delete();
+            $masjidDeletedNote = " Data masjid {$masjidName} yang tidak memiliki riwayat lain juga dihapus.";
+        }
+
+        return back()->with('success', "Pesanan fiktif/dibatalkan {$orderNumber} berhasil dihapus permanen.{$masjidDeletedNote}");
     }
 
     /**

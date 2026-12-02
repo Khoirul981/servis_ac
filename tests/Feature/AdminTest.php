@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AcUnit;
 use App\Models\Masjid;
 use App\Models\Order;
+use App\Models\OrderServiceItem;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -217,6 +218,18 @@ class AdminTest extends TestCase
             'payment_proof' => 'payment_proofs/bukti_dkm.jpg',
         ]);
 
+        Order::factory()->create([
+            'status' => Order::STATUS_MENUNGGU_VERIFIKASI,
+            'payment_method' => 'qris',
+            'payment_proof' => 'payment_proofs/bukti_qris.jpg',
+        ]);
+
+        Order::factory()->create([
+            'status' => Order::STATUS_MENUNGGU_VERIFIKASI,
+            'payment_method' => 'cash',
+            'payment_proof' => 'payment_proofs/bukti_cash.jpg',
+        ]);
+
         $orderPekerjaanSelesai = Order::factory()->create([
             'status' => Order::STATUS_PEKERJAAN_SELESAI,
             'payment_proof' => null,
@@ -226,6 +239,8 @@ class AdminTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Bukti Transfer Tersedia');
+        $response->assertSee('Bukti QRIS Tersedia');
+        $response->assertSee('Bukti Tunai Tersedia');
         $response->assertSee('Bukti Siap Diverifikasi');
         $response->assertSee('Verifikasi Bukti');
         $response->assertSee('Nunggu Bukti Teknisi');
@@ -389,10 +404,30 @@ class AdminTest extends TestCase
             'brand' => 'Daikin',
         ]);
 
+        // Detail page renders header actions and field labels for adding new AC unit
+        $responseShow = $this->actingAs($admin)->get('/admin/masjids/' . $masjid->id);
+        $responseShow->assertStatus(200);
+        $responseShow->assertSee('Edit Profil Masjid');
+        $responseShow->assertSee('Hapus Masjid');
+        $responseShow->assertSee('Nama Ruangan / Posisi AC');
+        $responseShow->assertSee('Tipe / Kapasitas PK');
+        $responseShow->assertSee('Merk AC');
+        $responseShow->assertSee('Jumlah Unit');
+        $responseShow->assertSee('0.5 PK (1/2 PK)');
+        $responseShow->assertSee('5 PK (Standing / Cassette)');
+
+        // Reject invalid capacity option outside CAPACITY_OPTIONS
+        $responseInvalid = $this->actingAs($admin)->post('/admin/masjids/' . $masjid->id . '/ac', [
+            'room_name' => 'Ruang Invalid',
+            'ac_type' => '99 PK',
+            'quantity' => 1,
+        ]);
+        $responseInvalid->assertSessionHasErrors('ac_type');
+
         // Update AC Unit
         $responseUpdate = $this->actingAs($admin)->put('/admin/ac/' . $unit->id, [
             'room_name' => 'Ruang Imam Baru',
-            'ac_type' => '2 PK Inverter',
+            'ac_type' => '2.5 PK',
             'brand' => 'Panasonic',
             'quantity' => 4,
         ]);
@@ -400,7 +435,7 @@ class AdminTest extends TestCase
         $this->assertDatabaseHas('ac_units', [
             'id' => $unit->id,
             'room_name' => 'Ruang Imam Baru',
-            'ac_type' => '2 PK Inverter',
+            'ac_type' => '2.5 PK',
             'brand' => 'Panasonic',
             'quantity' => 4,
         ]);
@@ -639,5 +674,297 @@ class AdminTest extends TestCase
             'service_time' => $originalSlot,
         ]);
         $this->assertEquals($originalDate, $order->fresh()->service_date?->toDateString());
+    }
+
+    /**
+     * Test meja operasional admin menampilkan hari dan tanggal kunjungan serta rincian item layanan terstruktur.
+     */
+    public function test_admin_operations_board_displays_service_date_and_structured_items(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $masjid = Masjid::factory()->create(['name' => 'Masjid Al-Furqon Bekasi']);
+        $serviceDate = now()->addDays(2)->startOfDay();
+        $expectedDateLabel = $serviceDate->locale('id')->translatedFormat('l, d F Y');
+
+        $order = Order::factory()->create([
+            'masjid_id' => $masjid->id,
+            'status' => Order::STATUS_PESANAN_BARU,
+            'service_date' => $serviceDate->toDateString(),
+            'service_time' => 'Pagi (08:30 - 11:30 WIB)',
+            'ac_count' => 8,
+            'base_amount' => 710000,
+            'dkm_complaint' => '6x 2 PK (Cuci Rutin [JAMAAH]), 2x 5 PK (Cuci Rutin [IMAM])',
+        ]);
+
+        OrderServiceItem::create([
+            'order_id' => $order->id,
+            'room_name' => 'JAMAAH',
+            'ac_type' => '2 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 6,
+            'price_per_unit' => 75000,
+            'subtotal' => 450000,
+        ]);
+
+        OrderServiceItem::create([
+            'order_id' => $order->id,
+            'room_name' => 'IMAM',
+            'ac_type' => '5 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 2,
+            'price_per_unit' => 130000,
+            'subtotal' => 260000,
+        ]);
+
+        $response = $this->actingAs($admin)->get('/admin?tab=pesanan_baru');
+
+        $response->assertStatus(200);
+        $response->assertSee($expectedDateLabel);
+        $response->assertSee('6x 2 PK');
+        $response->assertSee('Ruang: JAMAAH');
+        $response->assertSee('2x 5 PK');
+        $response->assertSee('Ruang: IMAM');
+    }
+
+    /**
+     * Test admin dapat mencari pesanan pada setiap tab flow di meja operasional.
+     */
+    public function test_admin_can_search_orders_across_each_operations_board_tab(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $techAhmad = User::factory()->create(['name' => 'Teknisi Ahmad', 'role' => User::ROLE_TECHNICIAN]);
+        $techBudi = User::factory()->create(['name' => 'Teknisi Budi', 'role' => User::ROLE_TECHNICIAN]);
+
+        // 1. Tab Pesanan Baru
+        $masjidBaruA = Masjid::factory()->create(['name' => 'Masjid Al-Ikhlas Baru']);
+        $masjidBaruB = Masjid::factory()->create(['name' => 'Masjid An-Nur Baru']);
+        Order::factory()->create([
+            'masjid_id' => $masjidBaruA->id,
+            'order_number' => 'ORD-BARU-101',
+            'status' => Order::STATUS_PESANAN_BARU,
+        ]);
+        Order::factory()->create([
+            'masjid_id' => $masjidBaruB->id,
+            'order_number' => 'ORD-BARU-202',
+            'status' => Order::STATUS_PESANAN_BARU,
+        ]);
+
+        $resBaru = $this->actingAs($admin)->get('/admin?tab=pesanan_baru&search=Al-Ikhlas');
+        $resBaru->assertStatus(200);
+        $resBaru->assertSee('Masjid Al-Ikhlas Baru');
+        $resBaru->assertDontSee('Masjid An-Nur Baru');
+        $resBaru->assertSee('Reset');
+        $resBaru->assertSee('name="tab" value="pesanan_baru"', false);
+
+        // 2. Tab Sedang Berjalan (cari berdasarkan nama teknisi)
+        $masjidJalanA = Masjid::factory()->create(['name' => 'Masjid Istiqomah Berjalan']);
+        $masjidJalanB = Masjid::factory()->create(['name' => 'Masjid Baiturrahman Berjalan']);
+        Order::factory()->create([
+            'masjid_id' => $masjidJalanA->id,
+            'technician_id' => $techAhmad->id,
+            'order_number' => 'ORD-JALAN-101',
+            'status' => Order::STATUS_DIKERJAKAN,
+        ]);
+        Order::factory()->create([
+            'masjid_id' => $masjidJalanB->id,
+            'technician_id' => $techBudi->id,
+            'order_number' => 'ORD-JALAN-202',
+            'status' => Order::STATUS_DIJADWALKAN,
+        ]);
+
+        $resJalan = $this->actingAs($admin)->get('/admin?tab=berjalan&search=Teknisi+Ahmad');
+        $resJalan->assertStatus(200);
+        $resJalan->assertSee('ORD-JALAN-101');
+        $resJalan->assertDontSee('ORD-JALAN-202');
+
+        // 3. Tab Verifikasi Bukti Foto (cari berdasarkan nomor order)
+        $masjidVerifA = Masjid::factory()->create(['name' => 'Masjid Taqwa Verif']);
+        $masjidVerifB = Masjid::factory()->create(['name' => 'Masjid Muhajirin Verif']);
+        Order::factory()->create([
+            'masjid_id' => $masjidVerifA->id,
+            'technician_id' => $techAhmad->id,
+            'order_number' => 'ORD-VERIF-777',
+            'status' => Order::STATUS_MENUNGGU_VERIFIKASI,
+        ]);
+        Order::factory()->create([
+            'masjid_id' => $masjidVerifB->id,
+            'technician_id' => $techBudi->id,
+            'order_number' => 'ORD-VERIF-888',
+            'status' => Order::STATUS_PEKERJAAN_SELESAI,
+        ]);
+
+        $resVerif = $this->actingAs($admin)->get('/admin?tab=verifikasi_bukti&search=ORD-VERIF-777');
+        $resVerif->assertStatus(200);
+        $resVerif->assertSee('Masjid Taqwa Verif');
+        $resVerif->assertDontSee('Masjid Muhajirin Verif');
+
+        // 4. Tab Selesai & Lunas (cari berdasarkan ruangan item layanan)
+        $masjidSelesaiA = Masjid::factory()->create(['name' => 'Masjid Al-Hidayah Lunas']);
+        $masjidSelesaiB = Masjid::factory()->create(['name' => 'Masjid Darussalam Lunas']);
+        $orderSelesaiA = Order::factory()->create([
+            'masjid_id' => $masjidSelesaiA->id,
+            'technician_id' => $techAhmad->id,
+            'order_number' => 'ORD-LUNAS-101',
+            'status' => Order::STATUS_SELESAI,
+            'paid_at' => now(),
+        ]);
+        OrderServiceItem::create([
+            'order_id' => $orderSelesaiA->id,
+            'room_name' => 'Ruang Mihrab Khusus',
+            'ac_type' => '2 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 2,
+            'price_per_unit' => 75000,
+            'subtotal' => 150000,
+        ]);
+        Order::factory()->create([
+            'masjid_id' => $masjidSelesaiB->id,
+            'technician_id' => $techBudi->id,
+            'order_number' => 'ORD-LUNAS-202',
+            'status' => Order::STATUS_SELESAI,
+            'paid_at' => now()->subHour(),
+        ]);
+
+        $resSelesai = $this->actingAs($admin)->get('/admin?tab=selesai&search=Mihrab+Khusus');
+        $resSelesai->assertStatus(200);
+        $resSelesai->assertSee('Masjid Al-Hidayah Lunas');
+        $resSelesai->assertDontSee('Masjid Darussalam Lunas');
+
+        // 5. Hasil kosong menampilkan pesan pencarian tidak ditemukan
+        $resEmpty = $this->actingAs($admin)->get('/admin?tab=selesai&search=TidakAdaSamaSekali999');
+        $resEmpty->assertStatus(200);
+        $resEmpty->assertSee('Tidak ditemukan pesanan untuk pencarian');
+    }
+
+    /**
+     * Test admin dapat membatalkan pesanan dijadwalkan dengan alasan dan melepas jadwal teknisi.
+     */
+    public function test_admin_can_cancel_scheduled_order_with_reason(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $masjid = Masjid::factory()->create([
+            'name' => 'Masjid Uji Batal Fiktif',
+            'pic_phone' => '081900001111',
+        ]);
+
+        $order = Order::factory()->create([
+            'masjid_id' => $masjid->id,
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+        ]);
+
+        // Dashboard menampilkan tombol Konfirmasi WA pada pesanan baru & dijadwalkan
+        $this->actingAs($admin)->get('/admin?tab=berjalan')
+            ->assertStatus(200)
+            ->assertSee('Konfirmasi WA');
+
+        $response = $this->actingAs($admin)->post('/admin/order/' . $order->id . '/cancel', [
+            'reason' => 'Order fiktif nomor tidak aktif',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'status' => Order::STATUS_BATAL,
+            'technician_id' => null,
+        ]);
+        $this->assertStringContainsString('Order fiktif nomor tidak aktif', (string) $order->fresh()->additional_notes);
+    }
+
+    /**
+     * Test admin dapat menghapus permanen order berstatus batal beserta masjid fiktifnya, namun ditolak untuk order aktif.
+     */
+    public function test_admin_can_permanently_delete_cancelled_order_and_orphan_fake_masjid_but_not_active_order(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $fakeMasjid = Masjid::factory()->create(['name' => 'Masjid Palsu Fiktif']);
+        $cancelledOrder = Order::factory()->create([
+            'masjid_id' => $fakeMasjid->id,
+            'status' => Order::STATUS_BATAL,
+        ]);
+
+        $activeOrder = Order::factory()->create([
+            'status' => Order::STATUS_PESANAN_BARU,
+        ]);
+
+        // Tidak boleh menghapus order yang masih aktif
+        $rejectRes = $this->actingAs($admin)->delete('/admin/order/' . $activeOrder->id);
+        $rejectRes->assertRedirect();
+        $rejectRes->assertSessionHas('error');
+        $this->assertDatabaseHas('orders', ['id' => $activeOrder->id]);
+
+        // Order berstatus batal + masjid fiktif tanpa riwayat lain dapat dihapus permanen
+        $deleteRes = $this->actingAs($admin)->delete('/admin/order/' . $cancelledOrder->id, [
+            'delete_masjid' => '1',
+        ]);
+        $deleteRes->assertRedirect();
+        $deleteRes->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('orders', ['id' => $cancelledOrder->id]);
+        $this->assertDatabaseMissing('masjids', ['id' => $fakeMasjid->id]);
+    }
+
+    /**
+     * Test meja operasional admin menampilkan lencana kepercayaan otomatis dan perbedaan data pemesan.
+     */
+    public function test_admin_dashboard_displays_trust_badges_for_repeat_new_cancelled_and_mismatched_orders(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        // 1. Masjid Langganan (2 riwayat selesai)
+        $trustedMasjid = Masjid::factory()->create(['name' => 'Masjid Langganan Terpercaya']);
+        Order::factory()->count(2)->create([
+            'masjid_id' => $trustedMasjid->id,
+            'status' => Order::STATUS_SELESAI,
+            'paid_at' => now()->subDays(10),
+        ]);
+        Order::factory()->create([
+            'masjid_id' => $trustedMasjid->id,
+            'status' => Order::STATUS_PESANAN_BARU,
+        ]);
+
+        // 2. Masjid Baru (belum pernah ada riwayat sebelumnya)
+        $newMasjid = Masjid::factory()->create(['name' => 'Masjid Baru Pertama']);
+        Order::factory()->create([
+            'masjid_id' => $newMasjid->id,
+            'status' => Order::STATUS_PESANAN_BARU,
+        ]);
+
+        // 3. Masjid Pernah Batal (1 riwayat batal, 0 selesai)
+        $cancelledHistoryMasjid = Masjid::factory()->create(['name' => 'Masjid Riwayat Batal']);
+        Order::factory()->create([
+            'masjid_id' => $cancelledHistoryMasjid->id,
+            'status' => Order::STATUS_BATAL,
+        ]);
+        Order::factory()->create([
+            'masjid_id' => $cancelledHistoryMasjid->id,
+            'status' => Order::STATUS_PESANAN_BARU,
+        ]);
+
+        // 4. Masjid punya riwayat selesai, tapi order terbaru memiliki data pemesan berbeda
+        $mismatchedMasjid = Masjid::factory()->create(['name' => 'Masjid Data Berbeda']);
+        Order::factory()->create([
+            'masjid_id' => $mismatchedMasjid->id,
+            'status' => Order::STATUS_SELESAI,
+            'paid_at' => now()->subDays(5),
+        ]);
+        Order::factory()->create([
+            'masjid_id' => $mismatchedMasjid->id,
+            'status' => Order::STATUS_PESANAN_BARU,
+            'additional_notes' => '[Catatan pemesan: WA input: 085784561920]',
+        ]);
+
+        $response = $this->actingAs($admin)->get('/admin?tab=pesanan_baru');
+
+        $response->assertStatus(200);
+        $response->assertSee('Masjid Langganan (2x)');
+        $response->assertSee('Masjid Baru • Perlu Cek');
+        $response->assertSee('Pernah Batal (1x) • Cek WA');
+        $response->assertSee('Data Berbeda • Cek WA');
+        $response->assertSee('[Catatan pemesan: WA input: 085784561920]');
     }
 }

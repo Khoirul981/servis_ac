@@ -32,6 +32,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/order/{id}/assign', [AdminController::class, 'assignTechnician'])->name('order.assign');
     Route::post('/order/{id}/pay', [AdminController::class, 'confirmPayment'])->name('order.pay');
     Route::post('/order/{id}/cancel', [AdminController::class, 'cancelOrder'])->name('order.cancel');
+    Route::delete('/order/{id}', [AdminController::class, 'destroyOrder'])->name('order.destroy');
     Route::get('/order/{id}/receipt', [AdminController::class, 'receipt'])->name('order.receipt');
     Route::post('/receipt-signature', [AdminController::class, 'updateReceiptSignature'])->name('receipt.signature.update');
     Route::delete('/receipt-signature', [AdminController::class, 'destroyReceiptSignature'])->name('receipt.signature.destroy');
