@@ -28,11 +28,9 @@ class OrderController extends Controller
             ->orderBy('name')
             ->get();
 
-        $pkOptions = \App\Services\AcPricingService::getPkOptions();
-        $pricingCategories = \App\Services\AcPricingService::getCategories();
         $turnstileSiteKey = $this->turnstileSiteKey();
 
-        return view('order.create', compact('masjids', 'pkOptions', 'pricingCategories', 'turnstileSiteKey'));
+        return view('order.create', compact('masjids', 'turnstileSiteKey'));
     }
 
     /**

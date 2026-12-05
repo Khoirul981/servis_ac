@@ -5,25 +5,6 @@ namespace App\Services;
 class AcPricingService
 {
     /**
-     * Dapatkan seluruh pilihan kapasitas PK yang tersedia.
-     *
-     * @return array<string, string>
-     */
-    public static function getPkOptions(): array
-    {
-        return config('ac_pricing.pk_options', [
-            '0.5 PK' => '0.5 PK (1/2 PK)',
-            '0.75 PK' => '0.75 PK (3/4 PK)',
-            '1 PK' => '1 PK',
-            '1.5 PK' => '1.5 PK',
-            '2 PK' => '2 PK',
-            '2.5 PK' => '2.5 PK',
-            '3 PK' => '3 PK',
-            '5 PK' => '5 PK (Standing / Cassette)',
-        ]);
-    }
-
-    /**
      * Dapatkan seluruh kategori keluhan / jenis servis.
      *
      * @return array<string, array{name: string, desc: string, rates: array<string, int>, default_rate: int}>

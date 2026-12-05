@@ -114,14 +114,6 @@ class Order extends Model
     }
 
     /**
-     * Label status pembayaran (Belum Dibayar vs Sudah Dibayar).
-     */
-    public function paymentStatusLabel(): string
-    {
-        return $this->isPaid() ? 'Sudah Dibayar' : 'Belum Dibayar';
-    }
-
-    /**
      * Label metode pembayaran dalam Bahasa Indonesia.
      */
     public function paymentMethodLabel(): string
@@ -132,20 +124,6 @@ class Order extends Model
             'cash' => 'Tunai (Cash)',
             default => $this->payment_method ? ucfirst($this->payment_method) : '-',
         };
-    }
-
-    /**
-     * URL foto bukti pembayaran/transfer jika ada.
-     */
-    public function paymentProofUrl(): ?string
-    {
-        if (! $this->payment_proof) {
-            return null;
-        }
-
-        return str_starts_with($this->payment_proof, 'http')
-            ? $this->payment_proof
-            : asset('storage/' . $this->payment_proof);
     }
 
     /**

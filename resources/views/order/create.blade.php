@@ -457,29 +457,60 @@
     <!-- ========================================================================= -->
     <div x-show="activeMode === 'pesan'" class="space-y-4">
 
-        <!-- Indikator 3 Langkah Jelas -->
-        <div class="bg-white border-2 border-[#D6D3C9] rounded-2xl p-1.5 sm:p-2.5 shadow-xs">
-            <div class="grid grid-cols-3 gap-1.5 sm:gap-2 text-center">
-                <button type="button" @click="goToStep(1)"
-                        :class="wizardStep === 1 ? 'bg-[#FEF7E6] text-[#925E12] border-2 border-[#C68B2C] font-bold shadow-xs' : (wizardStep > 1 ? 'bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC] font-bold' : 'bg-[#F6F5F0] text-[#374151] font-semibold')"
-                        class="min-h-[46px] sm:min-h-[54px] px-1.5 py-1.5 sm:p-2 rounded-xl text-sm transition-colors cursor-pointer">
-                    <span class="block text-[11px] sm:text-xs uppercase tracking-wide opacity-90">Langkah 1</span>
-                    <span>Masjid</span>
+        <!-- Indikator 3 Langkah Jelas (Stepper Bulatan Angka) -->
+        <nav aria-label="Tahapan pemesanan" class="bg-white border-2 border-[#D6D3C9] rounded-2xl px-3 py-3 sm:px-5 sm:py-3.5 shadow-xs">
+            <div class="flex items-start justify-between gap-1">
+                <button type="button"
+                        @click="goToStep(1)"
+                        :aria-current="wizardStep === 1 ? 'step' : false"
+                        class="group min-w-[68px] sm:min-w-[84px] flex flex-col items-center text-center cursor-pointer focus:outline-none">
+                    <span :class="wizardStep === 1 ? 'bg-[#164236] text-[#FEF7E6] border-2 border-[#C68B2C] ring-4 ring-[#FEF7E6] shadow-xs' : (wizardStep > 1 ? 'bg-[#DCFCE7] text-[#15803D] border-2 border-[#15803D]' : 'bg-[#F6F5F0] text-[#6B7280] border-2 border-[#D6D3C9] group-hover:border-[#A8A29E] group-hover:text-[#111827]')"
+                          class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm sm:text-base font-extrabold transition-all group-focus-visible:ring-2 group-focus-visible:ring-[#C68B2C]">
+                        <span x-show="wizardStep <= 1">1</span>
+                        <svg x-show="wizardStep > 1" x-cloak class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                        </svg>
+                    </span>
+                    <span :class="wizardStep === 1 ? 'text-[#164236] font-bold' : (wizardStep > 1 ? 'text-[#15803D] font-bold' : 'text-[#6B7280] font-semibold group-hover:text-[#111827]')"
+                          class="mt-1.5 text-xs sm:text-sm leading-tight transition-colors">Masjid</span>
                 </button>
-                <button type="button" @click="goToStep(2)"
-                        :class="wizardStep === 2 ? 'bg-[#FEF7E6] text-[#925E12] border-2 border-[#C68B2C] font-bold shadow-xs' : (wizardStep > 2 ? 'bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC] font-bold' : 'bg-[#F6F5F0] text-[#374151] font-semibold')"
-                        class="min-h-[46px] sm:min-h-[54px] px-1.5 py-1.5 sm:p-2 rounded-xl text-sm transition-colors cursor-pointer">
-                    <span class="block text-[11px] sm:text-xs uppercase tracking-wide opacity-90">Langkah 2</span>
-                    <span>Pilih AC</span>
+
+                <div aria-hidden="true"
+                     :class="wizardStep > 1 ? 'bg-[#15803D]' : 'bg-[#E7E5DC]'"
+                     class="flex-1 h-[3px] rounded-full mt-[17px] sm:mt-[19px] transition-colors"></div>
+
+                <button type="button"
+                        @click="goToStep(2)"
+                        :aria-current="wizardStep === 2 ? 'step' : false"
+                        class="group min-w-[68px] sm:min-w-[84px] flex flex-col items-center text-center cursor-pointer focus:outline-none">
+                    <span :class="wizardStep === 2 ? 'bg-[#164236] text-[#FEF7E6] border-2 border-[#C68B2C] ring-4 ring-[#FEF7E6] shadow-xs' : (wizardStep > 2 ? 'bg-[#DCFCE7] text-[#15803D] border-2 border-[#15803D]' : 'bg-[#F6F5F0] text-[#6B7280] border-2 border-[#D6D3C9] group-hover:border-[#A8A29E] group-hover:text-[#111827]')"
+                          class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm sm:text-base font-extrabold transition-all group-focus-visible:ring-2 group-focus-visible:ring-[#C68B2C]">
+                        <span x-show="wizardStep <= 2">2</span>
+                        <svg x-show="wizardStep > 2" x-cloak class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                        </svg>
+                    </span>
+                    <span :class="wizardStep === 2 ? 'text-[#164236] font-bold' : (wizardStep > 2 ? 'text-[#15803D] font-bold' : 'text-[#6B7280] font-semibold group-hover:text-[#111827]')"
+                          class="mt-1.5 text-xs sm:text-sm leading-tight transition-colors">Pilih AC</span>
                 </button>
-                <button type="button" @click="goToStep(3)"
-                        :class="wizardStep === 3 ? 'bg-[#FEF7E6] text-[#925E12] border-2 border-[#C68B2C] font-bold shadow-xs' : 'bg-[#F6F5F0] text-[#374151] font-semibold'"
-                        class="min-h-[46px] sm:min-h-[54px] px-1.5 py-1.5 sm:p-2 rounded-xl text-sm transition-colors cursor-pointer">
-                    <span class="block text-[11px] sm:text-xs uppercase tracking-wide opacity-90">Langkah 3</span>
-                    <span>Jadwal</span>
+
+                <div aria-hidden="true"
+                     :class="wizardStep > 2 ? 'bg-[#15803D]' : 'bg-[#E7E5DC]'"
+                     class="flex-1 h-[3px] rounded-full mt-[17px] sm:mt-[19px] transition-colors"></div>
+
+                <button type="button"
+                        @click="goToStep(3)"
+                        :aria-current="wizardStep === 3 ? 'step' : false"
+                        class="group min-w-[68px] sm:min-w-[84px] flex flex-col items-center text-center cursor-pointer focus:outline-none">
+                    <span :class="wizardStep === 3 ? 'bg-[#164236] text-[#FEF7E6] border-2 border-[#C68B2C] ring-4 ring-[#FEF7E6] shadow-xs' : 'bg-[#F6F5F0] text-[#6B7280] border-2 border-[#D6D3C9] group-hover:border-[#A8A29E] group-hover:text-[#111827]'"
+                          class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm sm:text-base font-extrabold transition-all group-focus-visible:ring-2 group-focus-visible:ring-[#C68B2C]">
+                        3
+                    </span>
+                    <span :class="wizardStep === 3 ? 'text-[#164236] font-bold' : 'text-[#6B7280] font-semibold group-hover:text-[#111827]'"
+                          class="mt-1.5 text-xs sm:text-sm leading-tight transition-colors">Jadwal</span>
                 </button>
             </div>
-        </div>
+        </nav>
 
         <!-- Ringkasan Error Validasi Server (Jika Ada) -->
         @if ($errors->any() && !$errors->has('track_order_number'))
@@ -524,20 +555,61 @@
                 </div>
 
                 <!-- 2 Kartu Pilihan Besar: Sudah Pernah Servis vs Masjid Baru -->
-                <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
+                <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
                     <button type="button"
                             @click="isNewMasjid = '0'; stepError = '';"
-                            :class="isNewMasjid === '0' ? 'border-[#C68B2C] bg-[#FEF7E6] text-[#164236] ring-1 ring-[#C68B2C]/35' : 'border-[#D6D3C9] bg-white text-[#111827] hover:bg-[#FEF7E6]/60'"
-                            class="min-h-[60px] sm:min-h-[68px] p-3 sm:p-3.5 rounded-xl border-2 text-left cursor-pointer transition-colors">
-                        <span class="block font-bold text-sm sm:text-base">Sudah Pernah Servis</span>
-                        <span class="block text-xs sm:text-sm mt-0.5 text-[#374151]">Cari masjid terdaftar</span>
+                            :aria-pressed="isNewMasjid === '0'"
+                            :class="isNewMasjid === '0' ? 'border-[#164236] bg-[#EBF2EE] ring-2 ring-[#164236]/15 shadow-xs' : 'border-[#D6D3C9] bg-[#FAF9F6] hover:border-[#164236]/55 hover:bg-[#EBF2EE]/45'"
+                            class="min-h-[86px] sm:min-h-[96px] p-3 sm:p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all flex flex-col justify-between">
+                        <div class="flex items-center justify-between gap-2 w-full">
+                            <span :class="isNewMasjid === '0' ? 'bg-[#164236] text-white' : 'bg-[#EBF2EE] text-[#164236] border border-[#164236]/20'"
+                                  class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                                  aria-hidden="true">
+                                <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                </svg>
+                            </span>
+                            <span :class="isNewMasjid === '0' ? 'bg-[#164236] text-white' : 'bg-white border-2 border-[#A8A29E]'"
+                                  class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors"
+                                  aria-hidden="true">
+                                <svg x-show="isNewMasjid === '0'" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-2.5">
+                            <span :class="isNewMasjid === '0' ? 'text-[#164236]' : 'text-[#111827]'"
+                                  class="block font-bold text-sm sm:text-base leading-snug">Sudah Pernah Servis</span>
+                            <span class="block text-xs sm:text-sm mt-0.5 leading-snug text-[#374151]">Cari masjid terdaftar</span>
+                        </div>
                     </button>
+
                     <button type="button"
                             @click="isNewMasjid = '1'; selectedMasjidId = ''; masjidQuery = ''; selectedMasjidUnits = []; stepError = '';"
-                            :class="isNewMasjid === '1' ? 'border-[#C68B2C] bg-[#FEF7E6] text-[#164236] ring-1 ring-[#C68B2C]/35' : 'border-[#D6D3C9] bg-white text-[#111827] hover:bg-[#FEF7E6]/60'"
-                            class="min-h-[60px] sm:min-h-[68px] p-3 sm:p-3.5 rounded-xl border-2 text-left cursor-pointer transition-colors">
-                        <span class="block font-bold text-sm sm:text-base">Daftarkan Baru</span>
-                        <span class="block text-xs sm:text-sm mt-0.5 text-[#374151]">Masjid belum terdaftar</span>
+                            :aria-pressed="isNewMasjid === '1'"
+                            :class="isNewMasjid === '1' ? 'border-solid border-[#C68B2C] bg-[#FEF7E6] ring-2 ring-[#C68B2C]/20 shadow-xs' : 'border-dashed border-[#C68B2C]/65 bg-white hover:border-[#C68B2C] hover:bg-[#FEF7E6]/50'"
+                            class="min-h-[86px] sm:min-h-[96px] p-3 sm:p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all flex flex-col justify-between">
+                        <div class="flex items-center justify-between gap-2 w-full">
+                            <span :class="isNewMasjid === '1' ? 'bg-[#C68B2C] text-white' : 'bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]/35'"
+                                  class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                                  aria-hidden="true">
+                                <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                                </svg>
+                            </span>
+                            <span :class="isNewMasjid === '1' ? 'bg-[#C68B2C] text-white' : 'bg-white border-2 border-[#C68B2C]/55'"
+                                  class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors"
+                                  aria-hidden="true">
+                                <svg x-show="isNewMasjid === '1'" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-2.5">
+                            <span :class="isNewMasjid === '1' ? 'text-[#925E12]' : 'text-[#111827]'"
+                                  class="block font-bold text-sm sm:text-base leading-snug">Daftarkan Baru</span>
+                            <span class="block text-xs sm:text-sm mt-0.5 leading-snug text-[#374151]">Masjid belum terdaftar</span>
+                        </div>
                     </button>
                 </div>
 
