@@ -10,6 +10,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -298,7 +299,7 @@ class OrderController extends Controller
                     'technician_id' => null,
                     'status' => Order::STATUS_PESANAN_BARU,
                     'service_date' => $targetServiceDate,
-                    'service_time' => $validated['service_time'] ?? 'Pagi (09:00 WIB)',
+                    'service_time' => $validated['service_time'] ?? 'Pagi (08:30 - 11:30 WIB)',
                     'ac_count' => $totalAcCount,
                     'base_amount' => $baseAmount,
                     'additional_amount' => 0,
@@ -382,21 +383,21 @@ class OrderController extends Controller
             : 'Mohon info jadwal kedatangan teknisinya ya. Terima kasih!';
 
         // Susun teks konfirmasi WhatsApp
-        $waMessage = "Assalamualaikum Admin Herlink,%0A%0A" .
-            "Saya telah memesan servis AC melalui website (Pesanan Berhasil Dikirim):%0A" .
-            "📌 *No. Pesanan*: {$order->order_number}%0A" .
-            "🕌 *Masjid*: {$order->masjid->name}%0A" .
-            "📍 *Alamat*: {$order->masjid->address}%0A" .
-            "👤 *Pengurus/PIC*: {$order->masjid->pic_name} ({$order->masjid->pic_phone})%0A" .
-            "❄️ *Jumlah AC*: {$order->ac_count} Unit%0A" .
-            "🔧 *Keluhan*: {$order->dkm_complaint}%0A" .
-            "💰 *Biaya Awal*: Rp " . number_format($order->base_amount, 0, ',', '.') . "%0A" .
-            "💳 *Status Pembayaran*: " . ($order->isPaid() ? 'SUDAH DIBAYAR' : 'BELUM DIBAYAR') . "%0A%0A" .
-            "🔗 *Lihat Data Pesanan Anda Berhasil Dikirim*:%0A" .
-            "{$orderUrl}%0A%0A" .
+        $waMessage = "Assalamualaikum Admin Herlink,\n\n" .
+            "Saya telah memesan servis AC melalui website (Pesanan Berhasil Dikirim):\n" .
+            "- *No. Pesanan*: {$order->order_number}\n" .
+            "- *Masjid*: {$order->masjid->name}\n" .
+            "- *Alamat*: {$order->masjid->address}\n" .
+            "- *Pengurus/PIC*: {$order->masjid->pic_name} ({$order->masjid->pic_phone})\n" .
+            "- *Jumlah AC*: {$order->ac_count} Unit\n" .
+            "- *Layanan*: {$order->dkm_complaint}\n" .
+            "- *Biaya Awal*: Rp " . number_format($order->base_amount, 0, ',', '.') . "\n" .
+            "- *Status Pembayaran*: " . ($order->isPaid() ? 'SUDAH DIBAYAR' : 'BELUM DIBAYAR') . "\n\n" .
+            "*Lihat Data Pesanan Anda*:\n" .
+            "{$orderUrl}\n\n" .
             $waClosing;
 
-        $whatsappUrl = "https://wa.me/{$cleanAdminPhone}?text={$waMessage}";
+        $whatsappUrl = "https://wa.me/{$cleanAdminPhone}?text=" . rawurlencode($waMessage);
 
         return view('order.status', compact('order', 'whatsappUrl', 'adminPhone', 'orderUrl'));
     }
@@ -411,7 +412,7 @@ class OrderController extends Controller
             ->firstOrFail();
 
         $metodeText = match ($order->payment_method) {
-            'transfer' => 'Transf',
+            'transfer' => 'Transfer Bank',
             'qris' => 'QRIS',
             'cash' => 'Tunai (Dititipkan via Teknisi)',
             default => 'Lunas',
@@ -427,20 +428,34 @@ class OrderController extends Controller
 
         $tglBayar = $order->paid_at ? $order->paid_at->translatedFormat('d F Y, H:i') . ' WIB' : now()->translatedFormat('d F Y');
 
-        $waText = "Assalamualaikum Wr. Wb. Pak {$order->masjid->pic_name},%0A%0A" .
-            "Bukti pelunasan resmi servis AC di *{$order->masjid->name}*:%0A" .
-            "📌 *No. Kuitansi*: {$order->order_number}%0A" .
-            "💰 *TOTAL DIBAYAR*: Rp " . number_format($order->grandTotal(), 0, ',', '.') . "%0A" .
-            "💳 *Metode*: {$metodeText}%0A" .
-            "📅 *Waktu*: {$tglBayar}%0A" .
-            "✅ *Status*: SUDAH DIBAYAR%0A%0A" .
-            "🔗 *Lihat Data Pesanan Anda Berhasil Dikirim*:%0A" .
+        $salutation = $order->masjid?->picSalutation() ?? 'Pengurus';
+        $waText = "Assalamualaikum Wr. Wb. {$salutation},\n\n" .
+            "Bukti pelunasan resmi servis AC di *{$order->masjid->name}*:\n" .
+            "- *No. Kuitansi*: {$order->order_number}\n" .
+            "- *TOTAL DIBAYAR*: Rp " . number_format($order->grandTotal(), 0, ',', '.') . "\n" .
+            "- *Metode*: {$metodeText}\n" .
+            "- *Waktu*: {$tglBayar}\n" .
+            "- *Status*: SUDAH DIBAYAR\n\n" .
+            "*Lihat Data Pesanan Anda*:\n" .
             "{$orderUrl}";
 
-        $whatsappUrl = "https://wa.me/{$cleanPhone}?text={$waText}";
+        $whatsappUrl = "https://wa.me/{$cleanPhone}?text=" . rawurlencode($waText);
         $signatureData = AdminController::getReceiptSignatureData();
+        $pdfDownloadUrl = route('order.public_receipt.pdf', ['order_number' => $order->order_number]);
 
-        return view('admin.receipt', compact('order', 'whatsappUrl', 'metodeText', 'orderUrl', 'signatureData'));
+        return view('admin.receipt', compact('order', 'whatsappUrl', 'metodeText', 'orderUrl', 'signatureData', 'pdfDownloadUrl'));
+    }
+
+    /**
+     * Unduh langsung berkas PDF Kuitansi Resmi untuk DKM/Pemesan.
+     */
+    public function publicReceiptPdf(string $order_number): Response
+    {
+        $order = Order::with(['masjid', 'technician', 'photos', 'spareparts', 'serviceItems'])
+            ->where('order_number', $order_number)
+            ->firstOrFail();
+
+        return AdminController::buildReceiptPdfResponse($order);
     }
 
     /**

@@ -60,6 +60,7 @@
             'order' => $order,
             'showItems' => true,
             'showPrices' => true,
+            'editableItems' => $order->status === \App\Models\Order::STATUS_DIKERJAKAN,
         ])
 
         <!-- Dua Tombol Navigasi Cepat -->
@@ -660,7 +661,7 @@
                     </div>
 
                     <p class="p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] text-sm font-semibold text-[#991B1B] leading-relaxed">
-                        Data foto bukti dan suku cadang akan dikunci permanen dan tidak bisa diedit lagi (kecuali data unit AC masjid yang masih bisa dikelola).
+                        Data layanan, foto bukti, dan suku cadang akan dikunci permanen dan tidak bisa diedit lagi (kecuali data unit AC masjid yang masih bisa dikelola).
                     </p>
 
                     <div class="p-3.5 rounded-xl bg-[#F6F5F0] border border-[#D6D3C9] text-sm space-y-1.5">
@@ -935,12 +936,192 @@
         </div>
     </div>
 
+    <!-- ========================================================================= -->
+    <!-- MODAL TAMBAH ITEM LAYANAN OLEH TEKNISI -->
+    <!-- ========================================================================= -->
+    <div x-show="showAddServiceItemModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div @click.away="showAddServiceItemModal = false" class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between pb-3 border-b border-[#E7E5DC]">
+                <h3 class="text-lg font-bold text-[#111827]">Tambah Item Layanan</h3>
+                <button type="button" @click="showAddServiceItemModal = false" aria-label="Tutup modal" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form action="{{ route('technician.order.service-item.store', $order->id) }}" method="POST" class="space-y-4">
+                @csrf
+                <div class="space-y-1.5">
+                    <label class="block text-sm font-bold text-[#111827]">Nama Ruangan / Area <span class="text-[#6B7280] font-normal">(Opsional)</span></label>
+                    <input type="text" name="room_name" x-model="addServiceItemRoom" placeholder="Contoh: Ruang Imam, Lantai 1 Makmum" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-bold text-[#111827]">Kapasitas PK <span class="text-red-600">*</span></label>
+                        <select name="ac_type" x-model="addServiceItemType" required class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
+                            @foreach(\App\Models\AcUnit::CAPACITY_OPTIONS as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-bold text-[#111827]">Jumlah Unit <span class="text-red-600">*</span></label>
+                        <input type="number" name="quantity" x-model.number="addServiceItemQty" min="1" max="50" required class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white font-mono font-bold">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-sm font-bold text-[#111827]">Kategori Layanan <span class="text-red-600">*</span></label>
+                    <select name="service_category" x-model="addServiceItemCategory" required class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
+                        @foreach(\App\Services\AcPricingService::getCategories() as $categoryKey => $categoryMeta)
+                            <option value="{{ $categoryKey }}">{{ $categoryMeta['name'] ?? $categoryKey }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="rounded-xl bg-[#F6F5F0] border border-[#D6D3C9] p-3 flex items-center justify-between gap-3">
+                    <div class="text-xs text-[#374151]">
+                        <span>Tarif Resmi per Unit</span>
+                        <span class="block font-bold text-[#111827]" x-text="formatRupiah(getServiceRate(addServiceItemCategory, addServiceItemType))"></span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-[#374151] block">Estimasi Subtotal</span>
+                        <span class="text-sm font-bold text-[#164236]" x-text="formatRupiah(getServiceRate(addServiceItemCategory, addServiceItemType) * Math.max(1, addServiceItemQty || 1))"></span>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                    <button type="button" @click="showAddServiceItemModal = false" class="min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn-cta-sheen min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
+                        Simpan Item Layanan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL SESUAIKAN ITEM LAYANAN OLEH TEKNISI -->
+    <!-- ========================================================================= -->
+    <div x-show="showEditServiceItemModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div @click.away="showEditServiceItemModal = false" class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl">
+            <div class="flex items-center justify-between pb-3 border-b border-[#E7E5DC]">
+                <h3 class="text-lg font-bold text-[#111827]">Sesuaikan Item Layanan</h3>
+                <button type="button" @click="showEditServiceItemModal = false" aria-label="Tutup modal" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form :action="'/teknisi/order/service-item/' + editServiceItemId" method="POST" class="space-y-4">
+                @csrf
+                @method('PUT')
+                <div class="space-y-1.5">
+                    <label class="block text-sm font-bold text-[#111827]">Nama Ruangan / Area <span class="text-[#6B7280] font-normal">(Opsional)</span></label>
+                    <input type="text" name="room_name" x-model="editServiceItemRoom" placeholder="Contoh: Ruang Imam, Lantai 1 Makmum" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-bold text-[#111827]">Kapasitas PK <span class="text-red-600">*</span></label>
+                        <select name="ac_type" x-model="editServiceItemType" required class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
+                            @foreach(\App\Models\AcUnit::CAPACITY_OPTIONS as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-bold text-[#111827]">Jumlah Unit <span class="text-red-600">*</span></label>
+                        <input type="number" name="quantity" x-model.number="editServiceItemQty" min="1" max="50" required class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white font-mono font-bold">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-sm font-bold text-[#111827]">Kategori Layanan <span class="text-red-600">*</span></label>
+                    <select name="service_category" x-model="editServiceItemCategory" required class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
+                        @foreach(\App\Services\AcPricingService::getCategories() as $categoryKey => $categoryMeta)
+                            <option value="{{ $categoryKey }}">{{ $categoryMeta['name'] ?? $categoryKey }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="rounded-xl bg-[#F6F5F0] border border-[#D6D3C9] p-3 flex items-center justify-between gap-3">
+                    <div class="text-xs text-[#374151]">
+                        <span>Tarif Resmi per Unit</span>
+                        <span class="block font-bold text-[#111827]" x-text="formatRupiah(getServiceRate(editServiceItemCategory, editServiceItemType))"></span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-[#374151] block">Subtotal Baru</span>
+                        <span class="text-sm font-bold text-[#164236]" x-text="formatRupiah(getServiceRate(editServiceItemCategory, editServiceItemType) * Math.max(1, editServiceItemQty || 1))"></span>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                    <button type="button" @click="showEditServiceItemModal = false" class="min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn-cta-sheen min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </div>
 
 <!-- Script Kompresi & Pratinjau Foto di Browser (Client-side HTML5 Canvas) -->
 <script>
+@php
+    $servicePricingMatrix = [];
+    foreach (array_keys(\App\Services\AcPricingService::getCategories()) as $category) {
+        foreach (array_keys(\App\Models\AcUnit::CAPACITY_OPTIONS) as $pk) {
+            $servicePricingMatrix[$category][$pk] = \App\Services\AcPricingService::getRate($category, $pk);
+        }
+    }
+@endphp
+
 function technicianWork() {
     return {
+        servicePricingMatrix: @json($servicePricingMatrix),
+        showAddServiceItemModal: false,
+        addServiceItemRoom: '',
+        addServiceItemType: '1 PK',
+        addServiceItemCategory: 'Cuci Rutin',
+        addServiceItemQty: 1,
+        showEditServiceItemModal: false,
+        editServiceItemId: null,
+        editServiceItemRoom: '',
+        editServiceItemType: '1 PK',
+        editServiceItemCategory: 'Cuci Rutin',
+        editServiceItemQty: 1,
+        openAddServiceItem() {
+            this.addServiceItemRoom = '';
+            this.addServiceItemType = '1 PK';
+            this.addServiceItemCategory = 'Cuci Rutin';
+            this.addServiceItemQty = 1;
+            this.showAddServiceItemModal = true;
+        },
+        openEditServiceItem(id, room, type, category, qty) {
+            this.editServiceItemId = id;
+            this.editServiceItemRoom = room || '';
+            this.editServiceItemType = type || '1 PK';
+            this.editServiceItemCategory = category || 'Cuci Rutin';
+            this.editServiceItemQty = Math.max(1, parseInt(qty, 10) || 1);
+            this.showEditServiceItemModal = true;
+        },
+        getServiceRate(category, acType) {
+            const catRates = this.servicePricingMatrix[category] || {};
+            return Number(catRates[acType] || 0);
+        },
+        formatRupiah(amount) {
+            return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+        },
         showAddAcModal: false,
         showEditAcModal: false,
         editAcId: null,

@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Order;
 use App\Models\OrderPhoto;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
@@ -49,6 +52,7 @@ class AdminController extends Controller
             'photos',
             'spareparts',
             'serviceItems',
+            'activityLogs' => fn ($query) => $query->latest('id'),
         ]);
 
         match ($activeTab) {
@@ -143,12 +147,24 @@ class AdminController extends Controller
             return back()->withInput()->with('error', "Jadwal Bentrok! {$techName} sudah memiliki jadwal tugas servis di {$masjidName} pada tanggal {$tglIndo} sesi {$serviceTime}. Silakan pilih sesi jam lain atau teknisi yang tersedia.");
         }
 
+        $wasScheduled = $order->status === Order::STATUS_DIJADWALKAN;
+
         $order->update([
             'technician_id' => $technicianId,
             'service_date' => $serviceDate,
             'service_time' => $serviceTime,
             'status' => Order::STATUS_DIJADWALKAN,
         ]);
+
+        $order->load(['technician', 'masjid']);
+        $tglIndo = Carbon::parse($serviceDate)->translatedFormat('d F Y');
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_STATUS,
+            action: 'order.assigned',
+            title: $wasScheduled ? 'Memperbarui jadwal & teknisi' : 'Menugaskan teknisi & menetapkan jadwal kunjungan',
+            description: 'Teknisi: ' . ($order->technician?->name ?? '-') . " • Jadwal: {$tglIndo}, {$serviceTime}.",
+            order: $order,
+        );
 
         return back()->with('success', "Pesanan {$order->order_number} berhasil dijadwalkan dan ditugaskan ke {$order->technician->name}.");
     }
@@ -218,6 +234,15 @@ class AdminController extends Controller
             'paid_at' => now(),
         ]);
 
+        $metodeLabel = self::resolvePaymentMethodLabel($order->payment_method);
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_PAYMENT,
+            action: 'payment.confirmed',
+            title: 'Memverifikasi pembayaran LUNAS & menerbitkan kuitansi resmi',
+            description: "Metode: {$metodeLabel} • Total dibayar: Rp " . number_format($order->grandTotal(), 0, ',', '.') . '.',
+            order: $order,
+        );
+
         return redirect()->route('admin.order.receipt', $order->id)
             ->with('success', "Pembayaran untuk {$order->order_number} berhasil diverifikasi LUNAS. Kuitansi resmi siap dikirim.");
     }
@@ -248,6 +273,14 @@ class AdminController extends Controller
             'additional_notes' => trim(($order->additional_notes ?? '') . ' [Dibatalkan oleh Admin: ' . $reason . ']'),
         ]);
 
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_STATUS,
+            action: 'order.cancelled',
+            title: 'Membatalkan pesanan',
+            description: "Alasan: {$reason}.",
+            order: $order,
+        );
+
         return back()->with('success', "Pesanan {$order->order_number} telah dibatalkan.");
     }
 
@@ -264,6 +297,7 @@ class AdminController extends Controller
 
         $orderNumber = $order->order_number;
         $masjid = $order->masjid;
+        $masjidName = $masjid?->name ?? 'Pesanan Dihapus';
 
         foreach ($order->photos as $photo) {
             if ($photo->photo_url && Storage::disk('public')->exists($photo->photo_url)) {
@@ -279,10 +313,19 @@ class AdminController extends Controller
 
         $masjidDeletedNote = '';
         if ($request->boolean('delete_masjid') && $masjid && $masjid->orders()->count() === 0) {
-            $masjidName = $masjid->name;
+            $deletedMasjidName = $masjid->name;
             $masjid->delete();
-            $masjidDeletedNote = " Data masjid {$masjidName} yang tidak memiliki riwayat lain juga dihapus.";
+            $masjidDeletedNote = " Data masjid {$deletedMasjidName} yang tidak memiliki riwayat lain juga dihapus.";
         }
+
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_STATUS,
+            action: 'order.deleted',
+            title: 'Menghapus permanen pesanan dibatalkan / fiktif',
+            description: trim("Nomor {$orderNumber} ({$masjidName}) dihapus permanen.{$masjidDeletedNote}"),
+            subjectLabel: $masjidName,
+            orderNumberOverride: $orderNumber,
+        );
 
         return back()->with('success', "Pesanan fiktif/dibatalkan {$orderNumber} berhasil dihapus permanen.{$masjidDeletedNote}");
     }
@@ -300,49 +343,134 @@ class AdminController extends Controller
             $cleanPhone = '628' . substr($cleanPhone, 2);
         }
 
-        $metodeText = match ($order->payment_method) {
+        $metodeText = self::resolvePaymentMethodLabel($order->payment_method);
+
+        $tglBayar = $order->paid_at ? $order->paid_at->translatedFormat('d F Y, H:i') . ' WIB' : now()->translatedFormat('d F Y');
+        $orderUrl = route('order.status', ['order_number' => $order->order_number]);
+
+        $salutation = $order->masjid?->picSalutation() ?? 'Pengurus';
+        $waText = "Assalamualaikum Wr. Wb. {$salutation},\n\n" .
+            "Terima kasih atas kepercayaannya merawat AC di *{$order->masjid->name}*. Berikut bukti pelunasan resmi servis AC:\n\n" .
+            "*KUITANSI RESMI HERLINK*\n" .
+            "-------------------------------------\n" .
+            "- *No. Kuitansi*: {$order->order_number}\n" .
+            "- *Masjid*: {$order->masjid->name}\n" .
+            "- *Teknisi*: " . ($order->technician->name ?? 'Tim Servis') . "\n" .
+            "- *Layanan*: {$order->ac_count} Unit AC ({$order->dkm_complaint})\n" .
+            "- *Biaya Servis*: Rp " . number_format($order->base_amount, 0, ',', '.') . "\n";
+
+        if ($order->additional_amount > 0) {
+            $waText .= "- *Tambahan Sparepart*: Rp " . number_format($order->additional_amount, 0, ',', '.') . " ({$order->additional_notes})\n";
+        }
+
+        $waText .= "- *TOTAL DIBAYAR*: Rp " . number_format($order->grandTotal(), 0, ',', '.') . "\n" .
+            "- *Metode*: {$metodeText}\n" .
+            "- *Waktu Pelunasan*: {$tglBayar}\n" .
+            "- *Status*: LUNAS & SUDAH DIBAYAR\n" .
+            "-------------------------------------\n\n" .
+            "*Lihat Data Pesanan Anda*:\n" .
+            "{$orderUrl}\n\n" .
+            "Jazakumullahu khairan katsiran. Semoga AC masjid senantiasa sejuk dan membawa kenyamanan bagi para jamaah ibadah. Aamiin ya Rabbal 'Alamin.";
+
+        $whatsappUrl = "https://wa.me/{$cleanPhone}?text=" . rawurlencode($waText);
+        $signatureData = self::getReceiptSignatureData();
+        $pdfDownloadUrl = route('admin.order.receipt.pdf', $order->id);
+
+        return view('admin.receipt', compact('order', 'whatsappUrl', 'metodeText', 'orderUrl', 'signatureData', 'pdfDownloadUrl'));
+    }
+
+    /**
+     * Unduh langsung berkas PDF Kuitansi Resmi untuk Admin.
+     */
+    public function receiptPdf(int $id): Response
+    {
+        $order = Order::with(['masjid', 'technician', 'photos', 'spareparts', 'serviceItems'])->findOrFail($id);
+
+        return self::buildReceiptPdfResponse($order);
+    }
+
+    /**
+     * Bangun response unduhan PDF kuitansi 1 halaman A4 yang identik untuk Admin dan DKM.
+     */
+    public static function buildReceiptPdfResponse(Order $order): Response
+    {
+        $order->loadMissing(['masjid', 'technician', 'spareparts', 'serviceItems']);
+
+        $metodeText = self::resolvePaymentMethodLabel($order->payment_method);
+        $signatureData = self::getReceiptSignatureData();
+        $logoDataUri = self::encodeImageToDataUri(public_path('images/posyantek.png'));
+        $signatureDataUri = self::encodeImageToDataUri($signatureData['signature_file_path']);
+
+        $pdf = Pdf::loadView('admin.receipt-pdf', compact(
+            'order',
+            'metodeText',
+            'signatureData',
+            'logoDataUri',
+            'signatureDataUri'
+        ))->setPaper('a4', 'portrait');
+
+        return $pdf->download('Kuitansi-' . $order->order_number . '.pdf');
+    }
+
+    /**
+     * Terjemahkan kode metode pembayaran menjadi label yang mudah dibaca pada kuitansi.
+     */
+    public static function resolvePaymentMethodLabel(?string $paymentMethod): string
+    {
+        return match ($paymentMethod) {
             'transfer' => 'Transfer Bank',
             'qris' => 'QRIS',
             'cash' => 'Tunai (Dititipkan via Teknisi)',
             default => 'Lunas',
         };
+    }
 
-        $tglBayar = $order->paid_at ? $order->paid_at->translatedFormat('d F Y, H:i') . ' WIB' : now()->translatedFormat('d F Y');
-        $orderUrl = route('order.status', ['order_number' => $order->order_number]);
-
-        $waText = "Assalamualaikum Wr. Wb. Pak {$order->masjid->pic_name},%0A%0A" .
-            "Terima kasih atas kepercayaannya merawat AC di *{$order->masjid->name}*. Berikut bukti pelunasan resmi servis AC:%0A%0A" .
-            "🧾 *KUITANSI RESMI HERLINK*%0A" .
-            "-------------------------------------%0A" .
-            "📌 *No. Kuitansi*: {$order->order_number}%0A" .
-            "🕌 *Masjid*: {$order->masjid->name}%0A" .
-            "👨‍🔧 *Teknisi*: " . ($order->technician->name ?? 'Tim Servis') . "%0A" .
-            "❄️ *Layanan*: {$order->ac_count} Unit AC ({$order->dkm_complaint})%0A" .
-            "💵 *Biaya Servis*: Rp " . number_format($order->base_amount, 0, ',', '.') . "%0A";
-
-        if ($order->additional_amount > 0) {
-            $waText .= "⚙️ *Tambahan Sparepart*: Rp " . number_format($order->additional_amount, 0, ',', '.') . " ({$order->additional_notes})%0A";
+    /**
+     * Ubah berkas gambar lokal menjadi data URI base64 agar ter-render keandalan penuh oleh DomPDF.
+     */
+    private static function encodeImageToDataUri(?string $absolutePath): ?string
+    {
+        if (! is_string($absolutePath) || $absolutePath === '' || ! is_file($absolutePath)) {
+            return null;
         }
 
-        $waText .= "💰 *TOTAL DIBAYAR*: Rp " . number_format($order->grandTotal(), 0, ',', '.') . "%0A" .
-            "💳 *Metode*: {$metodeText}%0A" .
-            "📅 *Waktu Pelunasan*: {$tglBayar}%0A" .
-            "✅ *Status*: LUNAS & SUDAH DIBAYAR%0A" .
-            "-------------------------------------%0A%0A" .
-            "🔗 *Lihat Data Pesanan Anda Berhasil Dikirim*:%0A" .
-            "{$orderUrl}%0A%0A" .
-            "Jazakumullahu khairan katsiran. Semoga AC masjid senantiasa sejuk dan membawa kenyamanan bagi para jamaah ibadah. Aamiin ya Rabbal 'Alamin.";
+        $extension = strtolower((string) pathinfo($absolutePath, PATHINFO_EXTENSION));
 
-        $whatsappUrl = "https://wa.me/{$cleanPhone}?text={$waText}";
-        $signatureData = self::getReceiptSignatureData();
+        if ($extension === 'webp' && function_exists('imagecreatefromwebp') && function_exists('imagepng')) {
+            $image = @imagecreatefromwebp($absolutePath);
+            if ($image !== false) {
+                ob_start();
+                imagealphablending($image, false);
+                imagesavealpha($image, true);
+                imagepng($image);
+                $pngData = ob_get_clean();
+                imagedestroy($image);
 
-        return view('admin.receipt', compact('order', 'whatsappUrl', 'metodeText', 'orderUrl', 'signatureData'));
+                if (is_string($pngData) && $pngData !== '') {
+                    return 'data:image/png;base64,' . base64_encode($pngData);
+                }
+            }
+        }
+
+        $contents = @file_get_contents($absolutePath);
+        if (! is_string($contents) || $contents === '') {
+            return null;
+        }
+
+        $mime = match ($extension) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'gif' => 'image/gif',
+            'svg' => 'image/svg+xml',
+            default => 'image/png',
+        };
+
+        return "data:{$mime};base64," . base64_encode($contents);
     }
 
     /**
      * Ambil pengaturan gambar tanda tangan & penanda tangan resmi kuitansi.
      *
-     * @return array{signature_url: ?string, has_uploaded_signature: bool, signer_role: string, signer_name: string}
+     * @return array{signature_url: ?string, signature_file_path: ?string, has_uploaded_signature: bool, signer_role: string, signer_name: string}
      */
     public static function getReceiptSignatureData(): array
     {
@@ -356,6 +484,7 @@ class AdminController extends Controller
 
             return [
                 'signature_url' => asset('storage/' . $signaturePath) . '?v=' . $version,
+                'signature_file_path' => Storage::disk('public')->path($signaturePath),
                 'has_uploaded_signature' => true,
                 'signer_role' => $signerRole,
                 'signer_name' => $signerName,
@@ -363,15 +492,19 @@ class AdminController extends Controller
         }
 
         $fallbackUrl = null;
+        $fallbackFilePath = null;
         foreach (['ttd-admin.png', 'ttd-admin.webp', 'ttd-admin.jpg', 'ttd-admin.jpeg'] as $candidate) {
-            if (file_exists(public_path('images/' . $candidate))) {
+            $candidatePath = public_path('images/' . $candidate);
+            if (file_exists($candidatePath)) {
                 $fallbackUrl = asset('images/' . $candidate);
+                $fallbackFilePath = $candidatePath;
                 break;
             }
         }
 
         return [
             'signature_url' => $fallbackUrl,
+            'signature_file_path' => $fallbackFilePath,
             'has_uploaded_signature' => false,
             'signer_role' => $signerRole,
             'signer_name' => $signerName,
@@ -412,6 +545,15 @@ class AdminController extends Controller
 
         self::writeReceiptSettings($settings);
 
+        $imageActionNote = $request->hasFile('signature') ? ' (gambar tanda tangan baru diunggah)' : '';
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'receipt_signature.updated',
+            title: 'Memperbarui tanda tangan & penanda tangan resmi kuitansi',
+            description: "Jabatan: {$settings['signer_role']} • Nama: {$settings['signer_name']}{$imageActionNote}.",
+            subjectLabel: 'Pengaturan Kuitansi',
+        );
+
         return back()->with('success', 'Pengaturan tanda tangan kuitansi berhasil disimpan.');
     }
 
@@ -429,6 +571,14 @@ class AdminController extends Controller
 
         $settings['signature_path'] = null;
         self::writeReceiptSettings($settings);
+
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'receipt_signature.deleted',
+            title: 'Menghapus gambar tanda tangan resmi kuitansi',
+            description: 'Kuitansi kembali menggunakan badge Terverifikasi Lunas atau aset fallback jika tersedia.',
+            subjectLabel: 'Pengaturan Kuitansi',
+        );
 
         return back()->with('success', 'Gambar tanda tangan berhasil dihapus.');
     }
@@ -491,6 +641,15 @@ class AdminController extends Controller
         }
 
         $photo->update($payload);
+        $photo->loadMissing('order.masjid');
+
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_STATUS,
+            action: 'photo.updated',
+            title: 'Admin memperbarui foto bukti servis',
+            description: 'Kategori: ' . ucfirst((string) $photo->photo_type) . ($photo->caption ? " • Keterangan: {$photo->caption}" : ''),
+            order: $photo->order,
+        );
 
         return back()->with('success', 'Data foto bukti berhasil diperbarui.');
     }
@@ -500,7 +659,9 @@ class AdminController extends Controller
      */
     public function destroyPhoto(int $photo_id): RedirectResponse
     {
-        $photo = OrderPhoto::findOrFail($photo_id);
+        $photo = OrderPhoto::with('order.masjid')->findOrFail($photo_id);
+        $order = $photo->order;
+        $photoType = (string) $photo->photo_type;
 
         if ($photo->photo_url && Storage::disk('public')->exists($photo->photo_url)) {
             Storage::disk('public')->delete($photo->photo_url);
@@ -508,6 +669,57 @@ class AdminController extends Controller
 
         $photo->delete();
 
+        if ($order !== null) {
+            ActivityLog::record(
+                category: ActivityLog::CATEGORY_STATUS,
+                action: 'photo.deleted',
+                title: 'Admin menghapus foto bukti servis',
+                description: 'Kategori foto yang dihapus: ' . ucfirst($photoType) . '.',
+                order: $order,
+            );
+        }
+
         return back()->with('success', 'Foto bukti servis berhasil dihapus.');
+    }
+
+    /**
+     * Halaman Log Aktivitas Global (Operasional Pesanan & Data Master).
+     */
+    public function activityLogs(Request $request): View
+    {
+        $search = trim((string) $request->query('search', ''));
+        $requestedCategory = (string) $request->query('category', 'all');
+        $allowedCategories = array_merge(['all'], array_keys(ActivityLog::CATEGORIES));
+        $category = in_array($requestedCategory, $allowedCategories, true) ? $requestedCategory : 'all';
+
+        $rawCounts = ActivityLog::query()
+            ->selectRaw('category, COUNT(*) as total')
+            ->groupBy('category')
+            ->pluck('total', 'category');
+
+        $categoryCounts = ['all' => (int) $rawCounts->sum()];
+        foreach (array_keys(ActivityLog::CATEGORIES) as $key) {
+            $categoryCounts[$key] = (int) ($rawCounts[$key] ?? 0);
+        }
+
+        $logs = ActivityLog::with('order:id,order_number,status')
+            ->when($category !== 'all', function (Builder $query) use ($category): void {
+                $query->where('category', $category);
+            })
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $like = "%{$search}%";
+                $query->where(function (Builder $subQuery) use ($like): void {
+                    $subQuery->where('order_number', 'like', $like)
+                        ->orWhere('subject_label', 'like', $like)
+                        ->orWhere('actor_name', 'like', $like)
+                        ->orWhere('title', 'like', $like)
+                        ->orWhere('description', 'like', $like);
+                });
+            })
+            ->latest('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.activity-logs.index', compact('logs', 'search', 'category', 'categoryCounts'));
     }
 }

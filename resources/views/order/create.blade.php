@@ -67,8 +67,7 @@
         serviceTimeOptions: [
             { value: 'Pagi (08:30 - 11:30 WIB)', label: 'Pagi (08:30 - 11:30 WIB)', hint: 'Pagi sebelum Dzuhur' },
             { value: 'Siang Ba\'da Dzuhur (13:00 - 15:00 WIB)', label: 'Siang Ba\'da Dzuhur (13:00 - 15:00 WIB)', hint: 'Setelah sholat Dzuhur' },
-            { value: 'Sore Ba\'da Ashar (16:00 - 17:30 WIB)', label: 'Sore Ba\'da Ashar (16:00 - 17:30 WIB)', hint: 'Setelah sholat Ashar' },
-            { value: 'Kapan Saja / Fleksibel', label: 'Kapan Saja / Fleksibel', hint: 'Mengikuti jadwal teknisi tersedia' }
+            { value: 'Sore Ba\'da Ashar (16:00 - 17:30 WIB)', label: 'Sore Ba\'da Ashar (16:00 - 17:30 WIB)', hint: 'Setelah sholat Ashar' }
         ],
 
         serviceRows: @js($initialServiceRows),
@@ -203,6 +202,26 @@
             this.selectedMasjidUnits = item.ac_units || [];
             this.showDropdown = false;
             this.stepError = '';
+        },
+
+        switchMasjidMode(mode) {
+            if (this.isNewMasjid === mode) {
+                return;
+            }
+            this.isNewMasjid = mode;
+            this.selectedMasjidId = '';
+            this.masjidQuery = '';
+            this.newMasjidName = '';
+            this.address = '';
+            this.picName = '';
+            this.picPhone = '';
+            this.selectedMasjidUnits = [];
+            this.showDropdown = false;
+            this.stepError = '';
+            this.serviceRows = this.serviceRows.map(row => ({
+                ...row,
+                ac_unit_id: null,
+            }));
         },
 
         searchMasjid() {
@@ -557,7 +576,7 @@
                 <!-- 2 Kartu Pilihan Besar: Sudah Pernah Servis vs Masjid Baru -->
                 <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
                     <button type="button"
-                            @click="isNewMasjid = '0'; stepError = '';"
+                            @click="switchMasjidMode('0')"
                             :aria-pressed="isNewMasjid === '0'"
                             :class="isNewMasjid === '0' ? 'border-[#164236] bg-[#EBF2EE] ring-2 ring-[#164236]/15 shadow-xs' : 'border-[#D6D3C9] bg-[#FAF9F6] hover:border-[#164236]/55 hover:bg-[#EBF2EE]/45'"
                             class="min-h-[86px] sm:min-h-[96px] p-3 sm:p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all flex flex-col justify-between">
@@ -585,7 +604,7 @@
                     </button>
 
                     <button type="button"
-                            @click="isNewMasjid = '1'; selectedMasjidId = ''; masjidQuery = ''; selectedMasjidUnits = []; stepError = '';"
+                            @click="switchMasjidMode('1')"
                             :aria-pressed="isNewMasjid === '1'"
                             :class="isNewMasjid === '1' ? 'border-solid border-[#C68B2C] bg-[#FEF7E6] ring-2 ring-[#C68B2C]/20 shadow-xs' : 'border-dashed border-[#C68B2C]/65 bg-white hover:border-[#C68B2C] hover:bg-[#FEF7E6]/50'"
                             class="min-h-[86px] sm:min-h-[96px] p-3 sm:p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all flex flex-col justify-between">

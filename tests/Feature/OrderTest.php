@@ -6,8 +6,10 @@ use App\Models\Masjid;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class OrderTest extends TestCase
@@ -27,6 +29,7 @@ class OrderTest extends TestCase
         $response->assertSee('id="order-confirm-dialog"', false);
         $response->assertSee('Kirim Pesanan Servis Sekarang?');
         $response->assertSee('Ya, Kirim Pesanan');
+        $response->assertDontSee('Kapan Saja / Fleksibel');
     }
 
     /**
@@ -173,6 +176,8 @@ class OrderTest extends TestCase
         $response->assertSee('SO-20261121-777');
         $response->assertSee('Masjid Raya Darussalam');
         $response->assertSee('https://wa.me/6281234567890', false);
+        $response->assertSee(rawurlencode('- *No. Pesanan*: SO-20261121-777'), false);
+        $response->assertDontSee('📌', false);
         $response->assertSee('BELUM DIBAYAR');
     }
 
@@ -262,27 +267,33 @@ class OrderTest extends TestCase
             'dkm_complaint' => 'Cuci Rutin',
         ]);
 
-        // Cek halaman kuitansi admin (ada tombol Kembali ke Meja Admin, Cetak, Kirim ke WhatsApp DKM, dan tidak ada tautan halaman pesanan di UI kuitansi)
+        // Cek halaman kuitansi admin (ada tombol Kembali ke Meja Admin, Unduh PDF, Kirim ke WhatsApp DKM, dan tidak ada tautan halaman pesanan di UI kuitansi)
         $receiptResponse = $this->actingAs($admin)->get('/admin/order/' . $order->id . '/receipt');
         $receiptResponse->assertStatus(200);
         $receiptResponse->assertSee('Kembali ke Meja Admin');
-        $receiptResponse->assertSee('Cetak Kuitansi');
+        $receiptResponse->assertSee('Unduh PDF');
+        $receiptResponse->assertSee('/admin/order/' . $order->id . '/receipt/pdf', false);
+        $receiptResponse->assertDontSee('Cetak Kuitansi');
         $receiptResponse->assertSee('Kirim ke WhatsApp DKM');
         $receiptResponse->assertDontSee('Halaman Pesanan (Status: Sudah Dibayar)');
         $receiptResponse->assertDontSee('Lihat Halaman Data Pesanan');
 
-        // Cek halaman kuitansi publik pemesan (hanya ada tombol Cetak Kuitansi, TIDAK ada tombol WA/Admin maupun link pesanan di kuitansi)
+        // Cek halaman kuitansi publik pemesan (hanya ada tombol Unduh PDF, TIDAK ada tombol WA/Admin maupun link pesanan di kuitansi)
         auth()->logout();
         $publicReceiptResponse = $this->get('/pesan/kuitansi/SO-20261121-009');
         $publicReceiptResponse->assertStatus(200);
-        $publicReceiptResponse->assertSee('Cetak Kuitansi');
+        $publicReceiptResponse->assertSee('Unduh PDF');
+        $publicReceiptResponse->assertSee('/pesan/kuitansi/SO-20261121-009/pdf', false);
+        $publicReceiptResponse->assertDontSee('Cetak Kuitansi');
         $publicReceiptResponse->assertDontSee('Kirim ke WhatsApp DKM');
         $publicReceiptResponse->assertDontSee('Kembali ke Meja Admin');
         $publicReceiptResponse->assertDontSee('/pesan/status/SO-20261121-009');
         $publicReceiptResponse->assertDontSee('Lihat Halaman Data Pesanan');
 
-        // Cek link pesanan tetap dipertahankan di pesan WhatsApp kuitansi admin
-        $receiptResponse->assertSee(route('order.status', ['order_number' => 'SO-20261121-009']), false);
+        // Cek link pesanan tetap dipertahankan di pesan WhatsApp kuitansi admin (ter-encode rapi tanpa emoji mentah)
+        $receiptResponse->assertSee(rawurlencode(route('order.status', ['order_number' => 'SO-20261121-009'])), false);
+        $receiptResponse->assertDontSee('📌', false);
+        $receiptResponse->assertDontSee('🕌', false);
     }
 
     /**
@@ -844,5 +855,78 @@ class OrderTest extends TestCase
         $this->assertDatabaseHas('orders', [
             'order_number' => $todayPrefix . '003',
         ]);
+    }
+
+    /**
+     * Test halaman /pesan merender handler switchMasjidMode untuk mereset data form saat berpindah tab masjid.
+     */
+    public function test_order_form_renders_switch_masjid_mode_reset_handler(): void
+    {
+        $response = $this->get('/pesan');
+
+        $response->assertStatus(200);
+        $response->assertSee("switchMasjidMode('0')", false);
+        $response->assertSee("switchMasjidMode('1')", false);
+        $response->assertSee('switchMasjidMode(mode)', false);
+        $response->assertSee("this.address = '';", false);
+        $response->assertSee("this.picName = '';", false);
+        $response->assertSee("this.picPhone = '';", false);
+    }
+
+    /**
+     * Test Admin dan DKM dapat langsung mengunduh kuitansi PDF (tanpa dialog print browser), termasuk saat ada tanda tangan.
+     */
+    public function test_admin_and_public_can_download_receipt_pdf_directly(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN, 'name' => 'Rifa Khoirul Syarif']);
+        $masjid = Masjid::factory()->create([
+            'name' => 'Masjid Al-Falah',
+            'pic_name' => 'Bapak Somad',
+            'pic_phone' => '085943779673',
+        ]);
+
+        $order = Order::create([
+            'order_number' => 'SO-20261205-001',
+            'masjid_id' => $masjid->id,
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_SELESAI,
+            'payment_method' => 'transfer',
+            'paid_at' => now(),
+            'ac_count' => 2,
+            'base_amount' => 150000,
+            'additional_amount' => 50000,
+            'additional_notes' => 'Kapasitor',
+            'dkm_complaint' => '2x 1 PK (Cuci Rutin)',
+        ]);
+
+        // Unggah tanda tangan resmi agar ikut teruji saat render PDF
+        $this->actingAs($admin)->post('/admin/receipt-signature', [
+            'signature' => UploadedFile::fake()->image('ttd-admin.png', 240, 100),
+            'signer_role' => 'Pengelola Servis AC',
+            'signer_name' => 'Syarif',
+        ])->assertRedirect();
+
+        // Guard akses endpoint PDF admin
+        auth()->logout();
+        $this->get('/admin/order/' . $order->id . '/receipt/pdf')->assertRedirect('/login');
+        $this->actingAs($tech)->get('/admin/order/' . $order->id . '/receipt/pdf')->assertRedirect('/teknisi');
+
+        // Unduh PDF oleh Admin
+        $adminPdf = $this->actingAs($admin)->get('/admin/order/' . $order->id . '/receipt/pdf');
+        $adminPdf->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $adminPdf->headers->get('content-type'));
+        $this->assertStringContainsString('Kuitansi-SO-20261205-001.pdf', (string) $adminPdf->headers->get('content-disposition'));
+        $this->assertTrue(str_starts_with((string) $adminPdf->getContent(), '%PDF-'));
+
+        // Unduh PDF publik oleh DKM
+        auth()->logout();
+        $publicPdf = $this->get('/pesan/kuitansi/SO-20261205-001/pdf');
+        $publicPdf->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $publicPdf->headers->get('content-type'));
+        $this->assertStringContainsString('Kuitansi-SO-20261205-001.pdf', (string) $publicPdf->headers->get('content-disposition'));
+        $this->assertTrue(str_starts_with((string) $publicPdf->getContent(), '%PDF-'));
     }
 }

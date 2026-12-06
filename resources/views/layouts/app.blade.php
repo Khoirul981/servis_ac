@@ -16,7 +16,7 @@
 
     <!-- Bilah Navigasi Atas (Header Hijau Zamrud + Garis Emas) -->
     <header class="emerald-lattice-bg bg-[#164236] text-white border-b-[3px] border-[#C68B2C] sticky top-0 z-40 shadow-sm">
-        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
             <div class="flex items-center gap-3 min-w-0 select-none">
                 <div class="w-11 h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
                     <img src="{{ asset('images/posyantek.png') }}" alt="Logo Forum Posyantek Kota Bekasi" class="w-full h-full object-contain rounded-full">
@@ -28,41 +28,47 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div class="flex items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 shrink-0">
                 @auth
                     @if(Auth::user()->isAdmin())
-                        <nav class="hidden md:flex items-center gap-1 bg-white/10 border border-white/20 p-1 rounded-xl text-sm font-medium">
+                        <nav aria-label="Navigasi admin" class="hidden md:flex items-center gap-1 bg-white/10 border border-white/20 p-1 rounded-xl text-xs lg:text-sm font-medium">
                             <a href="{{ route('admin.dashboard') }}"
-                               class="px-3 py-1.5 rounded-lg transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
-                                Meja Operasional
+                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
+                                Operasional
                             </a>
                             <a href="{{ route('admin.masjids.index') }}"
-                               class="px-3 py-1.5 rounded-lg transition-colors {{ request()->routeIs('admin.masjids.*') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
-                                Data Masjid &amp; AC
+                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.masjids.*') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
+                                Masjid &amp; AC
                             </a>
                             <a href="{{ route('admin.users.index') }}"
-                               class="px-3 py-1.5 rounded-lg transition-colors {{ request()->routeIs('admin.users.*') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
-                                Akun Petugas
+                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.users.*') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
+                                Petugas
+                            </a>
+                            <a href="{{ route('admin.activity-logs.index') }}"
+                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.activity-logs.*') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
+                                Log Aktivitas
                             </a>
                         </nav>
+
+                        <div class="hidden md:block w-px h-7 bg-white/20 shrink-0" aria-hidden="true"></div>
                     @endif
                 @endauth
 
                 <!-- Menu Aksi Tablet & Desktop (Inline Lengkap) -->
-                <div class="hidden sm:flex items-center gap-2 sm:gap-3">
+                <div class="hidden sm:flex items-center gap-3 lg:gap-4">
                     @auth
-                        <div class="text-right">
-                            <span class="block text-xs font-medium uppercase tracking-wider text-[#D8E7DF]">
+                        <div class="{{ Auth::user()->isAdmin() ? 'hidden lg:block' : '' }} text-right max-w-[170px]">
+                            <span class="block text-[11px] font-semibold uppercase tracking-wider text-[#D8E7DF]/90 leading-tight">
                                 {{ Auth::user()->isAdmin() ? 'Admin Pengelola' : 'Teknisi Lapangan' }}
                             </span>
-                            <span class="block text-sm font-bold text-white leading-none mt-0.5">
+                            <span class="block text-sm font-bold text-white leading-tight mt-1 truncate">
                                 {{ Auth::user()->name }}
                             </span>
                         </div>
 
                         <button type="button"
                                 data-open-logout-dialog
-                                class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#991B1B]/70 hover:bg-[#DC2626] border border-[#FCA5A5]/45 shadow-xs transition-all cursor-pointer whitespace-nowrap">
+                                class="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#991B1B]/70 hover:bg-[#DC2626] border border-[#FCA5A5]/45 shadow-xs transition-all cursor-pointer whitespace-nowrap">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
                             </svg>
@@ -139,11 +145,11 @@
 
         @auth
             @if(Auth::user()->isAdmin())
-                <nav aria-label="Navigasi admin" class="md:hidden bg-[#0F2F26] border-t border-white/15 px-3 py-2">
-                    <div class="grid grid-cols-3 gap-1.5 bg-white/10 border border-white/20 p-1 rounded-xl">
+                <nav aria-label="Navigasi admin" class="md:hidden bg-[#0F2F26] border-t border-white/15 px-2.5 py-2">
+                    <div class="grid grid-cols-4 gap-1 bg-white/10 border border-white/20 p-1 rounded-xl">
                         <a href="{{ route('admin.dashboard') }}"
                            @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif
-                           class="min-h-[44px] px-2 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-xs sm:text-sm transition-all whitespace-nowrap {{ request()->routeIs('admin.dashboard') ? 'bg-white text-[#164236] font-bold shadow-xs ring-1 ring-[#F2C96B]/80' : 'text-white/85 hover:text-white hover:bg-white/10 font-semibold' }}">
+                           class="min-h-[44px] px-1.5 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-xs transition-all whitespace-nowrap {{ request()->routeIs('admin.dashboard') ? 'bg-white text-[#164236] font-bold shadow-xs ring-1 ring-[#F2C96B]/80' : 'text-white/85 hover:text-white hover:bg-white/10 font-semibold' }}">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z" />
                             </svg>
@@ -151,19 +157,27 @@
                         </a>
                         <a href="{{ route('admin.masjids.index') }}"
                            @if(request()->routeIs('admin.masjids.*')) aria-current="page" @endif
-                           class="min-h-[44px] px-2 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-xs sm:text-sm transition-all whitespace-nowrap {{ request()->routeIs('admin.masjids.*') ? 'bg-white text-[#164236] font-bold shadow-xs ring-1 ring-[#F2C96B]/80' : 'text-white/85 hover:text-white hover:bg-white/10 font-semibold' }}">
+                           class="min-h-[44px] px-1.5 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-xs transition-all whitespace-nowrap {{ request()->routeIs('admin.masjids.*') ? 'bg-white text-[#164236] font-bold shadow-xs ring-1 ring-[#F2C96B]/80' : 'text-white/85 hover:text-white hover:bg-white/10 font-semibold' }}">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
                             </svg>
-                            <span>Masjid &amp; AC</span>
+                            <span>Masjid</span>
                         </a>
                         <a href="{{ route('admin.users.index') }}"
                            @if(request()->routeIs('admin.users.*')) aria-current="page" @endif
-                           class="min-h-[44px] px-2 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-xs sm:text-sm transition-all whitespace-nowrap {{ request()->routeIs('admin.users.*') ? 'bg-white text-[#164236] font-bold shadow-xs ring-1 ring-[#F2C96B]/80' : 'text-white/85 hover:text-white hover:bg-white/10 font-semibold' }}">
+                           class="min-h-[44px] px-1.5 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-xs transition-all whitespace-nowrap {{ request()->routeIs('admin.users.*') ? 'bg-white text-[#164236] font-bold shadow-xs ring-1 ring-[#F2C96B]/80' : 'text-white/85 hover:text-white hover:bg-white/10 font-semibold' }}">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
                             </svg>
                             <span>Petugas</span>
+                        </a>
+                        <a href="{{ route('admin.activity-logs.index') }}"
+                           @if(request()->routeIs('admin.activity-logs.*')) aria-current="page" @endif
+                           class="min-h-[44px] px-1.5 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-xs transition-all whitespace-nowrap {{ request()->routeIs('admin.activity-logs.*') ? 'bg-white text-[#164236] font-bold shadow-xs ring-1 ring-[#F2C96B]/80' : 'text-white/85 hover:text-white hover:bg-white/10 font-semibold' }}">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                            </svg>
+                            <span>Log</span>
                         </a>
                     </div>
                 </nav>

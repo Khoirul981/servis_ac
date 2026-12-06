@@ -28,10 +28,7 @@
 
         @forelse($activeOrders as $index => $order)
             @php
-                $cleanPhone = preg_replace('/[^0-9]/', '', $order->masjid->pic_phone);
-                if (str_starts_with($cleanPhone, '08')) { $cleanPhone = '628' . substr($cleanPhone, 2); }
-                $waText = urlencode("Assalamualaikum Pak {$order->masjid->pic_name}, saya " . Auth::user()->name . " dari tim Herlink terkait jadwal servis di {$order->masjid->name}.");
-                $waUrl = "https://wa.me/{$cleanPhone}?text={$waText}";
+                $waUrl = $order->waTechnicianUrl((string) Auth::user()->name);
 
                 $mapsQuery = urlencode($order->masjid->name . ', ' . $order->masjid->address);
                 $mapsUrl = "https://www.google.com/maps/search/?api=1&query={$mapsQuery}";

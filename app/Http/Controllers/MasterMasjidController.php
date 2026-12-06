@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcUnit;
+use App\Models\ActivityLog;
 use App\Models\Masjid;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,6 +63,14 @@ class MasterMasjidController extends Controller
             'pic_phone' => $cleanPhone,
         ]);
 
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'masjid.created',
+            title: 'Menambahkan data masjid baru',
+            description: "PIC: {$masjid->pic_name} ({$masjid->pic_phone}) • Alamat: {$masjid->address}.",
+            subjectLabel: "Master Masjid • {$masjid->name}",
+        );
+
         return back()->with('success', "Data masjid {$masjid->name} berhasil ditambahkan.");
     }
 
@@ -107,6 +116,14 @@ class MasterMasjidController extends Controller
             'pic_phone' => $cleanPhone,
         ]);
 
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'masjid.updated',
+            title: 'Memperbarui profil & kontak masjid',
+            description: "PIC: {$masjid->pic_name} ({$masjid->pic_phone}) • Alamat: {$masjid->address}.",
+            subjectLabel: "Master Masjid • {$masjid->name}",
+        );
+
         return back()->with('success', "Data masjid {$masjid->name} berhasil diperbarui.");
     }
 
@@ -117,7 +134,16 @@ class MasterMasjidController extends Controller
     {
         $masjid = Masjid::findOrFail($id);
         $name = $masjid->name;
+        $address = $masjid->address;
         $masjid->delete();
+
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'masjid.deleted',
+            title: 'Menghapus data masjid dari master',
+            description: "Masjid {$name} ({$address}) dihapus oleh Admin.",
+            subjectLabel: "Master Masjid • {$name}",
+        );
 
         return redirect()->route('admin.masjids.index')->with('success', "Data masjid {$name} berhasil dihapus.");
     }
@@ -141,13 +167,22 @@ class MasterMasjidController extends Controller
             'quantity.min' => 'Jumlah unit minimal 1.',
         ]);
 
-        AcUnit::create([
+        $unit = AcUnit::create([
             'masjid_id' => $masjid->id,
             'room_name' => trim($validated['room_name']),
             'ac_type' => trim($validated['ac_type']),
             'brand' => ! empty($validated['brand']) ? trim($validated['brand']) : null,
             'quantity' => (int) ($validated['quantity'] ?? 1),
         ]);
+
+        $brandText = $unit->brand ? " • Merk {$unit->brand}" : '';
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'ac_unit.created',
+            title: 'Menambahkan unit AC pada data master masjid',
+            description: "{$unit->room_name} • {$unit->ac_type}{$brandText} ({$unit->quantity} Unit).",
+            subjectLabel: "Master Unit AC • {$masjid->name}",
+        );
 
         return back()->with('success', 'Unit AC baru berhasil ditambahkan.');
     }
@@ -157,7 +192,7 @@ class MasterMasjidController extends Controller
      */
     public function updateAcUnit(Request $request, int $id): RedirectResponse
     {
-        $unit = AcUnit::findOrFail($id);
+        $unit = AcUnit::with('masjid')->findOrFail($id);
 
         $validated = $request->validate([
             'room_name' => ['required', 'string', 'max:100'],
@@ -178,6 +213,16 @@ class MasterMasjidController extends Controller
             'quantity' => (int) ($validated['quantity'] ?? $unit->quantity ?? 1),
         ]);
 
+        $masjidName = $unit->masjid?->name ?? 'Masjid';
+        $brandText = $unit->brand ? " • Merk {$unit->brand}" : '';
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'ac_unit.updated',
+            title: 'Memperbarui data unit AC pada master masjid',
+            description: "{$unit->room_name} • {$unit->ac_type}{$brandText} ({$unit->quantity} Unit).",
+            subjectLabel: "Master Unit AC • {$masjidName}",
+        );
+
         return back()->with('success', 'Data unit AC berhasil diperbarui.');
     }
 
@@ -186,8 +231,18 @@ class MasterMasjidController extends Controller
      */
     public function destroyAcUnit(int $id): RedirectResponse
     {
-        $unit = AcUnit::findOrFail($id);
+        $unit = AcUnit::with('masjid')->findOrFail($id);
+        $masjidName = $unit->masjid?->name ?? 'Masjid';
+        $unitSummary = "{$unit->room_name} • {$unit->ac_type} ({$unit->quantity} Unit)";
         $unit->delete();
+
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'ac_unit.deleted',
+            title: 'Menghapus unit AC dari master masjid',
+            description: $unitSummary,
+            subjectLabel: "Master Unit AC • {$masjidName}",
+        );
 
         return back()->with('success', 'Data unit AC berhasil dihapus.');
     }

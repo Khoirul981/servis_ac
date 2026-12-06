@@ -1,18 +1,22 @@
 @extends('layouts.app', ['title' => 'Meja Operasional Admin - Herlink'])
 
 @section('content')
-<div class="space-y-5" @keydown.escape.window="if (activeLightboxUrl) { closeLightbox(); } else { showAssignModal = false; showPayModal = false; showPhotosModal = false; showCancelModal = false; showDeleteCancelledModal = false; }" x-data="{
+<div class="space-y-5" @keydown.escape.window="if (activeLightboxUrl) { closeLightbox(); } else { showAssignModal = false; showPayModal = false; showPhotosModal = false; showCancelModal = false; showDeleteCancelledModal = false; showHistoryModal = false; }" x-data="{
     showAssignModal: false,
     showPayModal: false,
     showPhotosModal: false,
     showCancelModal: false,
     showDeleteCancelledModal: false,
+    showHistoryModal: false,
     editingPayMethod: false,
     cancelReason: 'Order fiktif / nomor tidak dapat dikonfirmasi',
     deleteFakeMasjid: false,
     selectedOrder: null,
     activePhotos: [],
     activeOrderNumber: '',
+    activeHistoryLogs: [],
+    activeHistoryOrderNumber: '',
+    activeHistoryMasjidName: '',
     activeLightboxUrl: '',
     lightboxCaption: '',
     assignDate: '',
@@ -25,6 +29,47 @@
         'Pagi (08:30 - 11:30 WIB)': { index: 0, duration: 180, label: 'Pagi' },
         'Siang Ba\u0027da Dzuhur (13:00 - 15:00 WIB)': { index: 1, duration: 120, label: 'Siang Ba\u0027da Dzuhur' },
         'Sore Ba\u0027da Ashar (16:00 - 17:30 WIB)': { index: 2, duration: 90, label: 'Sore Ba\u0027da Ashar' },
+    },
+    serviceTimeOptions: [
+        'Pagi (08:30 - 11:30 WIB)',
+        'Siang Ba\u0027da Dzuhur (13:00 - 15:00 WIB)',
+        'Sore Ba\u0027da Ashar (16:00 - 17:30 WIB)',
+    ],
+
+    get isFlexibleRequest() {
+        return (this.selectedOrder?.service_time || '').toLowerCase().includes('fleksibel');
+    },
+
+    normalizeDateYmd(value) {
+        if (!value) return '';
+        const str = String(value).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+            return str;
+        }
+        const parsed = new Date(str);
+        if (!Number.isNaN(parsed.getTime())) {
+            const y = parsed.getFullYear();
+            const m = String(parsed.getMonth() + 1).padStart(2, '0');
+            const d = String(parsed.getDate()).padStart(2, '0');
+            return y + '-' + m + '-' + d;
+        }
+        return str.split('T')[0];
+    },
+
+    formatOrderDateIndo(dateStr) {
+        const ymd = this.normalizeDateYmd(dateStr);
+        if (!ymd) return 'Belum ditentukan DKM';
+        const parts = ymd.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) {
+            return ymd;
+        }
+        const localDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        return new Intl.DateTimeFormat('id-ID', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        }).format(localDate);
     },
 
     formatDuration(minutes) {
@@ -50,11 +95,18 @@
     },
 
     async openAssign(order) {
+        const targetDate = this.normalizeDateYmd(order.service_date) || '{{ now()->toDateString() }}';
+        const isFlex = (order.service_time || '').toLowerCase().includes('fleksibel');
+        const targetTime = isFlex ? '' : (order.service_time || 'Pagi (08:30 - 11:30 WIB)');
         this.selectedOrder = order;
-        this.assignDate = order.service_date ? order.service_date.split('T')[0] : '{{ now()->toDateString() }}';
-        this.assignTime = order.service_time || 'Pagi (08:30 - 11:30 WIB)';
+        this.assignDate = targetDate;
+        this.assignTime = targetTime;
         this.assignTechId = order.technician_id || '';
         this.showAssignModal = true;
+        this.$nextTick(() => {
+            this.assignDate = targetDate;
+            this.assignTime = targetTime;
+        });
         await this.checkTechSchedules();
     },
 
@@ -171,6 +223,12 @@
         this.activePhotos = photos;
         this.activeOrderNumber = orderNumber;
         this.showPhotosModal = true;
+    },
+    openHistory(logs, orderNumber, masjidName) {
+        this.activeHistoryLogs = Array.isArray(logs) ? logs : [];
+        this.activeHistoryOrderNumber = orderNumber || '';
+        this.activeHistoryMasjidName = masjidName || '';
+        this.showHistoryModal = true;
     },
     openCancel(order) {
         this.selectedOrder = order;
@@ -557,7 +615,11 @@
                 </div>
 
                 <!-- Tombol Aksi Mobile -->
-                <div class="pt-2.5 border-t border-[#E7E5DC]">
+                @php
+                    $mobileHistoryPayload = $order->activityLogs->map(fn (\App\Models\ActivityLog $log): array => $log->toModalArray())->values();
+                    $mobileHasServiceAdjustment = $order->activityLogs->contains('category', \App\Models\ActivityLog::CATEGORY_SERVICE);
+                @endphp
+                <div class="pt-2.5 border-t border-[#E7E5DC] space-y-2">
                     @if($order->status === 'pesanan_baru')
                         <div class="w-full space-y-2">
                             <button type="button"
@@ -635,6 +697,20 @@
                             </button>
                         </div>
                     @endif
+
+                    <button type="button"
+                            @click="openHistory({{ Js::from($mobileHistoryPayload) }}, {{ Js::from($order->order_number) }}, {{ Js::from($order->masjid->name ?? '') }})"
+                            class="w-full min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors {{ $mobileHasServiceAdjustment ? 'border-[#C68B2C]/70 bg-[#FEF7E6] hover:bg-[#FDEBC2] text-[#925E12]' : 'border-[#D6D3C9] bg-[#FAF9F6] hover:bg-[#FEF7E6] text-[#374151] hover:text-[#925E12]' }}">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                        </svg>
+                        <span>Riwayat Pesanan</span>
+                        @if($mobileHistoryPayload->isNotEmpty())
+                            <span class="px-1.5 py-0.5 rounded-md bg-white border border-current/25 text-xs font-extrabold leading-none">
+                                {{ $mobileHistoryPayload->count() }}
+                            </span>
+                        @endif
+                    </button>
                 </div>
             </div>
         @empty
@@ -682,6 +758,8 @@
                                 \App\Models\Order::STATUS_DIJADWALKAN,
                             ], true);
                             $trustBadge = $showTrustBadge ? $order->trustBadge() : null;
+                            $desktopHistoryPayload = $order->activityLogs->map(fn (\App\Models\ActivityLog $log): array => $log->toModalArray())->values();
+                            $desktopHasServiceAdjustment = $order->activityLogs->contains('category', \App\Models\ActivityLog::CATEGORY_SERVICE);
                         @endphp
                         <tr class="hover:bg-[#FAF9F6] transition-colors align-top">
 
@@ -847,9 +925,9 @@
 
                             <!-- Tombol Aksi -->
                             <td class="py-4 px-4 text-right">
-                                <div class="flex flex-col items-end gap-1.5">
+                                <div class="w-[198px] ml-auto flex flex-col items-stretch gap-1.5">
                                     @if($order->status === 'pesanan_baru')
-                                        <div class="w-[198px] ml-auto space-y-1.5">
+                                        <div class="w-full space-y-1.5">
                                             <button type="button"
                                                     @click="openAssign({{ Js::from($order) }})"
                                                     class="btn-cta-sheen w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap">
@@ -873,7 +951,7 @@
                                             </div>
                                         </div>
                                     @elseif($order->status === 'dijadwalkan')
-                                        <div class="w-[198px] ml-auto space-y-1.5">
+                                        <div class="w-full space-y-1.5">
                                             <button type="button"
                                                     @click="openAssign({{ Js::from($order) }})"
                                                     class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap">
@@ -897,31 +975,45 @@
                                             </div>
                                         </div>
                                     @elseif($order->status === 'dikerjakan')
-                                        <span class="inline-flex items-center px-3 py-1.5 rounded-xl bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] font-bold text-xs whitespace-nowrap">
+                                        <span class="w-full inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] font-bold text-xs whitespace-nowrap text-center">
                                             Sedang Dikerjakan di Lokasi
                                         </span>
                                     @elseif(in_array($order->status, ['menunggu_verifikasi', 'menunggu_bayar']))
                                         <button type="button"
                                                 @click="openPay({{ Js::from($order) }})"
-                                                class="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">
+                                                class="w-full min-h-[38px] px-3.5 py-1.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap">
                                             Verifikasi Bukti
                                         </button>
                                     @elseif($order->status === 'pekerjaan_selesai')
-                                        <span class="text-xs sm:text-sm text-[#925E12] font-semibold">
+                                        <span class="w-full min-h-[38px] inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]/50 text-xs font-bold whitespace-nowrap text-center">
                                             Menunggu Teknisi
                                         </span>
                                     @elseif($order->status === 'selesai')
                                         <a href="{{ route('admin.order.receipt', $order->id) }}"
-                                           class="min-h-[38px] inline-flex items-center px-3.5 py-1.5 rounded-xl border border-[#164236]/40 bg-[#EBF2EE] hover:bg-[#164236] hover:text-white text-[#164236] font-bold text-xs sm:text-sm transition-colors text-decoration-none whitespace-nowrap">
+                                           class="w-full min-h-[38px] inline-flex items-center justify-center px-3.5 py-1.5 rounded-xl border border-[#164236]/40 bg-[#EBF2EE] hover:bg-[#164236] hover:text-white text-[#164236] font-bold text-xs sm:text-sm transition-colors text-decoration-none whitespace-nowrap">
                                             Kuitansi
                                         </a>
                                     @elseif($order->status === 'batal')
                                         <button type="button"
                                                 @click="openDeleteCancelled({{ Js::from($order) }})"
-                                                class="min-h-[38px] px-3 py-1.5 rounded-xl border border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs transition-colors cursor-pointer whitespace-nowrap">
+                                                class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs inline-flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap">
                                             Hapus Fiktif
                                         </button>
                                     @endif
+
+                                    <button type="button"
+                                            @click="openHistory({{ Js::from($desktopHistoryPayload) }}, {{ Js::from($order->order_number) }}, {{ Js::from($order->masjid->name ?? '') }})"
+                                            class="w-full min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap {{ $desktopHasServiceAdjustment ? 'border-[#C68B2C]/70 bg-[#FEF7E6] hover:bg-[#FDEBC2] text-[#925E12]' : 'border-[#D6D3C9] bg-[#FAF9F6] hover:bg-[#FEF7E6] text-[#374151] hover:text-[#925E12]' }}">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                        </svg>
+                                        <span>Riwayat</span>
+                                        @if($desktopHistoryPayload->isNotEmpty())
+                                            <span class="px-1.5 py-0.5 rounded bg-white border border-current/25 text-[11px] font-extrabold leading-none">
+                                                {{ $desktopHistoryPayload->count() }}
+                                            </span>
+                                        @endif
+                                    </button>
                                 </div>
                             </td>
 
@@ -1001,6 +1093,11 @@
                             <span class="text-[#374151] block text-xs" x-text="selectedOrder.ac_count + ' Unit AC • ' + selectedOrder.dkm_complaint"></span>
                         </template>
 
+                        <div class="pt-2 border-t border-[#E7E5DC] flex flex-col gap-0.5 text-xs">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#374151]">Jadwal Kunjungan Pilihan DKM</span>
+                            <span class="font-bold text-[#111827]" x-text="formatOrderDateIndo(selectedOrder.service_date) + ' • ' + (selectedOrder.service_time || 'Fleksibel')"></span>
+                        </div>
+
                         <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#EBF2EE] text-[#164236] border border-[#164236]/20 text-xs font-bold"
                               x-text="'Estimasi pengerjaan: ' + formatDuration(selectedOrderMinutes) + ' (\u00B140 menit/unit)'"></span>
                     </div>
@@ -1018,10 +1115,17 @@
                     <div class="space-y-1.5">
                         <label class="block text-sm font-bold text-[#111827]">Sesi Jam Kedatangan:</label>
                         <select name="service_time" required x-model="assignTime" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
+                            <option value="" disabled x-show="isFlexibleRequest || !assignTime">-- Pilih Sesi Jam Pasti --</option>
                             <option value="Pagi (08:30 - 11:30 WIB)">Pagi (08:30 - 11:30 WIB)</option>
                             <option value="Siang Ba'da Dzuhur (13:00 - 15:00 WIB)">Siang Ba'da Dzuhur (13:00 - 15:00 WIB)</option>
                             <option value="Sore Ba'da Ashar (16:00 - 17:30 WIB)">Sore Ba'da Ashar (16:00 - 17:30 WIB)</option>
+                            <template x-if="selectedOrder?.service_time && !isFlexibleRequest && !serviceTimeOptions.includes(selectedOrder.service_time)">
+                                <option :value="selectedOrder.service_time" x-text="selectedOrder.service_time"></option>
+                            </template>
                         </select>
+                        <p x-show="isFlexibleRequest" x-cloak class="px-3 py-2 rounded-xl bg-[#FEF7E6] border border-[#C68B2C]/55 text-xs font-semibold text-[#925E12] leading-relaxed">
+                            DKM memilih waktu fleksibel. Silakan tentukan sesi jam kedatangan pasti (Pagi, Siang, atau Sore) sesuai ketersediaan teknisi.
+                        </p>
                     </div>
 
                     <!-- Pilih Teknisi -->
@@ -1068,7 +1172,7 @@
                                     </li>
                                 </template>
                             </ul>
-                            <p class="text-xs font-medium">
+                            <p x-show="assignTime" class="text-xs font-medium">
                                 Sesi <strong x-text="assignTime"></strong> masih aman dan tersedia untuk ditugaskan.
                             </p>
                         </div>
@@ -1486,6 +1590,76 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
                     </svg>
                 </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL RIWAYAT PERUBAHAN PESANAN                                           -->
+    <!-- ========================================================================= -->
+    <div x-show="showHistoryModal"
+         x-cloak
+         @click.self="showHistoryModal = false"
+         class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-[#164236] text-white border-b-2 border-[#C68B2C] flex items-center justify-between gap-3 shrink-0">
+                <div class="min-w-0">
+                    <span class="block text-xs font-bold uppercase tracking-wider text-[#F2C96B]">Riwayat Perubahan Pesanan</span>
+                    <h3 class="text-base sm:text-lg font-bold truncate" x-text="activeHistoryOrderNumber + (activeHistoryMasjidName ? ' • ' + activeHistoryMasjidName : '')"></h3>
+                </div>
+                <button type="button"
+                        @click="showHistoryModal = false"
+                        aria-label="Tutup modal riwayat"
+                        class="w-9 h-9 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-3 bg-[#FAF9F6]">
+                <template x-if="activeHistoryLogs.length === 0">
+                    <div class="bg-white rounded-xl border border-[#D6D3C9] p-6 text-center text-sm text-[#374151]">
+                        Belum ada catatan perubahan aktivitas oleh petugas untuk pesanan ini.
+                    </div>
+                </template>
+
+                <template x-for="log in activeHistoryLogs" :key="log.id">
+                    <div class="bg-white rounded-xl border border-[#D6D3C9] p-3.5 sm:p-4 space-y-1.5 shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-md border" :class="log.badge_class" x-text="log.category_label"></span>
+                            <span class="text-xs text-[#6B7280] font-medium" x-text="log.time_label"></span>
+                        </div>
+                        <p class="text-sm font-bold text-[#111827]" x-text="log.title"></p>
+                        <p class="text-xs sm:text-sm text-[#374151] leading-relaxed" x-show="log.description" x-text="log.description"></p>
+
+                        <template x-if="log.meta && (log.meta.before || log.meta.after || log.meta.impact)">
+                            <div class="mt-2 p-2.5 rounded-xl bg-[#FEF7E6]/80 border border-[#C68B2C]/45 space-y-1 text-xs">
+                                <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2" x-show="log.meta.before || log.meta.after">
+                                    <span class="line-through text-[#991B1B] font-semibold" x-show="log.meta.before" x-text="log.meta.before"></span>
+                                    <span class="hidden sm:inline text-[#925E12] font-bold" x-show="log.meta.before && log.meta.after">&rarr;</span>
+                                    <span class="text-[#164236] font-bold" x-show="log.meta.after" x-text="log.meta.after"></span>
+                                </div>
+                                <div class="text-[#925E12] font-semibold" x-show="log.meta.impact" x-text="log.meta.impact"></div>
+                            </div>
+                        </template>
+
+                        <div class="pt-1 flex items-center gap-1.5 text-xs text-[#6B7280]">
+                            <span>Oleh:</span>
+                            <strong class="text-[#111827]" x-text="log.actor_name"></strong>
+                            <span class="px-1.5 py-0.5 rounded bg-[#F6F5F0] border border-[#D6D3C9] text-[#374151] font-semibold" x-text="log.role_label"></span>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <div class="px-5 py-3 bg-white border-t border-[#E7E5DC] flex items-center justify-between gap-3 shrink-0">
+                <span class="text-xs text-[#6B7280]">Hanya menampilkan jejak aktivitas untuk pesanan ini</span>
+                <button type="button"
+                        @click="showHistoryModal = false"
+                        class="min-h-[40px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-xs sm:text-sm font-bold cursor-pointer transition-colors">
+                    Tutup
+                </button>
             </div>
         </div>
     </div>

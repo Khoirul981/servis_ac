@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderPhoto;
 use App\Models\OrderServiceItem;
 use App\Models\User;
+use App\Services\AcPricingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -687,5 +688,184 @@ class TechnicianTest extends TestCase
         $this->assertEquals(Order::STATUS_MENUNGGU_VERIFIKASI, $freshOrder->status);
         $this->assertEquals('qris', $freshOrder->payment_method);
         $this->assertEquals('payment_proofs/bukti_lama.jpg', $freshOrder->payment_proof);
+    }
+
+    /**
+     * Test pesan WhatsApp teknisi ke DKM jelas dan tidak menggandakan kata sapaan (contoh: Pak Bapak).
+     */
+    public function test_technician_whatsapp_message_is_clear_and_avoids_duplicate_salutation(): void
+    {
+        $tech = User::factory()->create([
+            'role' => User::ROLE_TECHNICIAN,
+            'name' => 'Rifa Khoirul Syarif',
+        ]);
+
+        $masjidWithPrefix = Masjid::factory()->create([
+            'name' => 'Masjid Al-Falah',
+            'pic_name' => 'Bapak Somad',
+            'pic_phone' => '085943779673',
+        ]);
+        $masjidUstadz = Masjid::factory()->create(['pic_name' => 'Ust. Fauzi']);
+        $masjidPlain = Masjid::factory()->create(['pic_name' => 'H. Abdullah']);
+
+        $this->assertSame('Bapak Somad', $masjidWithPrefix->picSalutation());
+        $this->assertSame('Ust. Fauzi', $masjidUstadz->picSalutation());
+        $this->assertSame('Bapak H. Abdullah', $masjidPlain->picSalutation());
+
+        $order = Order::factory()->create([
+            'masjid_id' => $masjidWithPrefix->id,
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+            'service_date' => '2026-12-06',
+            'service_time' => 'Pagi (08:30 - 11:30 WIB)',
+        ]);
+
+        foreach (['/teknisi', '/teknisi/order/' . $order->id] as $url) {
+            $response = $this->actingAs($tech)->get($url);
+            $response->assertStatus(200);
+            $response->assertSee(rawurlencode('Assalamualaikum Wr. Wb. Bapak Somad'), false);
+            $response->assertSee(rawurlencode('mengonfirmasi kedatangan teknisi ke lokasi'), false);
+            $response->assertDontSee(rawurlencode('Pak Bapak'), false);
+        }
+    }
+
+    /**
+     * Test teknisi dapat menyesuaikan item layanan di lokasi (misal 2 PK -> 1 PK) dan biaya awal otomatis dihitung ulang.
+     */
+    public function test_technician_can_adjust_service_items_on_site_and_recalculate_base_amount(): void
+    {
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $otherTech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $masjid = Masjid::factory()->create();
+
+        $rate2Pk = AcPricingService::getRate('Cuci Rutin', '2 PK');
+        $rate1Pk = AcPricingService::getRate('Cuci Rutin', '1 PK');
+        $rateBocor2Pk = AcPricingService::getRate('Kurang Dingin / Bocor Air', '2 PK');
+
+        $order = Order::factory()->create([
+            'masjid_id' => $masjid->id,
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+            'ac_count' => 4,
+            'base_amount' => $rate2Pk * 4,
+            'dkm_complaint' => '4x 2 PK (Cuci Rutin [Ruang Utama])',
+        ]);
+
+        $item = OrderServiceItem::create([
+            'order_id' => $order->id,
+            'room_name' => 'Ruang Utama',
+            'ac_type' => '2 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 4,
+            'price_per_unit' => $rate2Pk,
+            'subtotal' => $rate2Pk * 4,
+        ]);
+
+        // Saat status masih dijadwalkan, UI edit tidak muncul dan endpoint adjustment ditolak
+        $this->actingAs($tech)->get('/teknisi/order/' . $order->id)
+            ->assertStatus(200)
+            ->assertDontSee('Sesuaikan item di bawah ini');
+
+        $this->actingAs($tech)->put('/teknisi/order/service-item/' . $item->id, [
+            'room_name' => 'Ruang Utama',
+            'ac_type' => '1 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 4,
+        ])->assertSessionHas('error');
+
+        $this->assertSame('2 PK', $item->fresh()->ac_type);
+
+        // Saat teknisi tiba / status dikerjakan, kontrol penyesuaian muncul
+        $order->update(['status' => Order::STATUS_DIKERJAKAN]);
+
+        $this->actingAs($tech)->get('/teknisi/order/' . $order->id)
+            ->assertStatus(200)
+            ->assertSee('Sesuaikan item di bawah ini');
+
+        // Guard 403 untuk teknisi lain yang tidak ditugaskan
+        $this->actingAs($otherTech)->post('/teknisi/order/' . $order->id . '/service-item', [
+            'room_name' => 'Ruang Imam',
+            'ac_type' => '1 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 1,
+        ])->assertStatus(403);
+
+        $this->actingAs($otherTech)->put('/teknisi/order/service-item/' . $item->id, [
+            'room_name' => 'Ruang Utama',
+            'ac_type' => '1 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 4,
+        ])->assertStatus(403);
+
+        $this->actingAs($otherTech)->delete('/teknisi/order/service-item/' . $item->id)
+            ->assertStatus(403);
+
+        // Teknisi mengubah 4x 2 PK menjadi 4x 1 PK -> base_amount dan dkm_complaint otomatis disesuaikan
+        $this->actingAs($tech)->put('/teknisi/order/service-item/' . $item->id, [
+            'room_name' => 'Musala Utama',
+            'ac_type' => '1 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 4,
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $freshItem = $item->fresh();
+        $this->assertSame('1 PK', $freshItem->ac_type);
+        $this->assertSame('Musala Utama', $freshItem->room_name);
+        $this->assertEquals($rate1Pk, (float) $freshItem->price_per_unit);
+        $this->assertEquals($rate1Pk * 4, (float) $freshItem->subtotal);
+
+        $freshOrder = $order->fresh();
+        $this->assertSame(4, $freshOrder->ac_count);
+        $this->assertEquals($rate1Pk * 4, (float) $freshOrder->base_amount);
+        $this->assertStringContainsString('4x 1 PK (Cuci Rutin [Musala Utama])', $freshOrder->dkm_complaint);
+
+        // Tambah item kedua di lokasi
+        $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/service-item', [
+            'room_name' => 'Ruang Imam',
+            'ac_type' => '2 PK',
+            'service_category' => 'Kurang Dingin / Bocor Air',
+            'quantity' => 2,
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $freshOrder = $order->fresh();
+        $this->assertSame(6, $freshOrder->ac_count);
+        $this->assertEquals(($rate1Pk * 4) + ($rateBocor2Pk * 2), (float) $freshOrder->base_amount);
+
+        $secondItem = OrderServiceItem::where('order_id', $order->id)
+            ->where('id', '!=', $item->id)
+            ->firstOrFail();
+
+        // Hapus item kedua berhasil, lalu hapus item terakhir ditolak (minimal 1 item)
+        $this->actingAs($tech)->delete('/teknisi/order/service-item/' . $secondItem->id)
+            ->assertRedirect()->assertSessionHas('success');
+
+        $freshOrder = $order->fresh();
+        $this->assertSame(4, $freshOrder->ac_count);
+        $this->assertEquals($rate1Pk * 4, (float) $freshOrder->base_amount);
+
+        $this->actingAs($tech)->delete('/teknisi/order/service-item/' . $item->id)
+            ->assertRedirect()->assertSessionHas('error');
+
+        $this->assertDatabaseHas('order_service_items', ['id' => $item->id]);
+
+        // Setelah pekerjaan selesai, perubahan item layanan terkunci
+        $order->update(['status' => Order::STATUS_PEKERJAAN_SELESAI]);
+
+        $this->actingAs($tech)->put('/teknisi/order/service-item/' . $item->id, [
+            'room_name' => 'Musala Utama',
+            'ac_type' => '2 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 4,
+        ])->assertRedirect()->assertSessionHas('error');
+
+        $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/service-item', [
+            'room_name' => 'Teras',
+            'ac_type' => '1 PK',
+            'service_category' => 'Cuci Rutin',
+            'quantity' => 1,
+        ])->assertRedirect()->assertSessionHas('error');
+
+        $this->assertSame('1 PK', $item->fresh()->ac_type);
+        $this->assertSame(1, OrderServiceItem::where('order_id', $order->id)->count());
     }
 }

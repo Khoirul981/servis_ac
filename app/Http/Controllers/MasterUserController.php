@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,13 +59,22 @@ class MasterUserController extends Controller
             $cleanPhone = '08' . substr($cleanPhone, 3);
         }
 
-        User::create([
+        $createdUser = User::create([
             'name' => trim($request->input('name')),
             'email' => trim($request->input('email')),
             'phone' => $cleanPhone,
             'role' => $request->input('role'),
             'password' => Hash::make($request->input('password')),
         ]);
+
+        $roleText = $createdUser->role === User::ROLE_ADMIN ? 'Admin Pengelola' : 'Teknisi Lapangan';
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'user.created',
+            title: 'Menambahkan akun petugas baru',
+            description: "Peran: {$roleText} • Email: {$createdUser->email} • No. WA: {$createdUser->phone}.",
+            subjectLabel: "Akun Petugas • {$createdUser->name}",
+        );
 
         return back()->with('success', "Petugas baru ({$request->input('name')}) berhasil ditambahkan.");
     }
@@ -104,11 +114,22 @@ class MasterUserController extends Controller
             'role' => $validated['role'],
         ];
 
-        if (! empty($validated['password'])) {
+        $passwordChanged = ! empty($validated['password']);
+        if ($passwordChanged) {
             $payload['password'] = Hash::make($validated['password']);
         }
 
         $user->update($payload);
+
+        $roleText = $user->role === User::ROLE_ADMIN ? 'Admin Pengelola' : 'Teknisi Lapangan';
+        $passwordNote = $passwordChanged ? ' • Kata sandi ikut diperbarui' : '';
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'user.updated',
+            title: 'Memperbarui data akun petugas',
+            description: "Peran: {$roleText} • Email: {$user->email} • No. WA: {$user->phone}{$passwordNote}.",
+            subjectLabel: "Akun Petugas • {$user->name}",
+        );
 
         return back()->with('success', "Data akun petugas {$user->name} berhasil diperbarui.");
     }
@@ -125,7 +146,17 @@ class MasterUserController extends Controller
         }
 
         $name = $user->name;
+        $email = $user->email;
+        $roleText = $user->role === User::ROLE_ADMIN ? 'Admin Pengelola' : 'Teknisi Lapangan';
         $user->delete();
+
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'user.deleted',
+            title: 'Menghapus akun petugas',
+            description: "Akun {$name} ({$roleText} • {$email}) dihapus oleh Admin.",
+            subjectLabel: "Akun Petugas • {$name}",
+        );
 
         return back()->with('success', "Akun petugas {$name} berhasil dihapus.");
     }

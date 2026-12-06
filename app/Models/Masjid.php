@@ -33,6 +33,23 @@ class Masjid extends Model
     }
 
     /**
+     * Format sapaan sopan untuk pengurus DKM tanpa awalan ganda (misal "Pak Bapak Somad").
+     */
+    public function picSalutation(): string
+    {
+        $name = trim((string) $this->pic_name);
+        if ($name === '') {
+            return 'Pengurus';
+        }
+
+        if (preg_match('/^(bapak|bpk\.?|pak|ibu|bu|ust\.?|ustadz|ustadzah|kh\.?|kyai|mas|bang|sdr\.?|saudara)\b/i', $name) === 1) {
+            return $name;
+        }
+
+        return 'Bapak ' . $name;
+    }
+
+    /**
      * Attributes cast.
      *
      * @return array<string, string>

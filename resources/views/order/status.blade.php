@@ -293,26 +293,20 @@
                 </div>
             </div>
 
-            <div class="p-3.5 sm:p-4 space-y-2 flex flex-col justify-between">
-                <div class="space-y-2">
-                    <span class="text-[#374151] font-bold uppercase tracking-wider block text-xs">Informasi Jadwal Servis</span>
-                    <div>
-                        <span class="text-xs text-[#374151] block">Jadwal Kunjungan:</span>
-                        <strong class="text-[#111827] text-sm block">
-                            {{ $order->service_date ? $order->service_date->translatedFormat('l, d F Y') : 'Menunggu Konfirmasi' }}
-                            @if($order->service_time) &bull; {{ $order->service_time }} @endif
-                        </strong>
-                    </div>
-                    <div>
-                        <span class="text-xs text-[#374151] block">Teknisi Bertugas:</span>
-                        <strong class="text-[#111827] text-sm block">
-                            {{ $order->technician->name ?? 'Belum Ditugaskan (Menunggu Admin)' }}
-                        </strong>
-                    </div>
+            <div class="p-3.5 sm:p-4 space-y-2">
+                <span class="text-[#374151] font-bold uppercase tracking-wider block text-xs">Informasi Jadwal Servis</span>
+                <div>
+                    <span class="text-xs text-[#374151] block">Jadwal Kunjungan:</span>
+                    <strong class="text-[#111827] text-sm block">
+                        {{ $order->service_date ? $order->service_date->translatedFormat('l, d F Y') : 'Menunggu Konfirmasi' }}
+                        @if($order->service_time) &bull; {{ $order->service_time }} @endif
+                    </strong>
                 </div>
-
-                <div class="pt-2 border-t border-[#E7E5DC] text-xs sm:text-sm">
-                    <span class="text-[#374151]">Keluhan: <strong class="text-[#111827]">{{ $order->dkm_complaint }}</strong></span>
+                <div>
+                    <span class="text-xs text-[#374151] block">Teknisi Bertugas:</span>
+                    <strong class="text-[#111827] text-sm block">
+                        {{ $order->technician->name ?? 'Belum Ditugaskan (Menunggu Admin)' }}
+                    </strong>
                 </div>
             </div>
         </div>

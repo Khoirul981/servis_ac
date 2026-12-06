@@ -331,6 +331,12 @@ class AdminTest extends TestCase
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
 
+        $usersPage = $this->actingAs($admin)->get('/admin/users');
+        $usersPage->assertStatus(200);
+        $usersPage->assertSee('create-user-password');
+        $usersPage->assertSee('edit-user-password');
+        $usersPage->assertSee('Tampilkan');
+
         $response = $this->actingAs($admin)->post('/admin/users', [
             'name' => 'Rahmat Hidayat',
             'email' => 'rahmat@servisac.com',
@@ -966,5 +972,31 @@ class AdminTest extends TestCase
         $response->assertSee('Pernah Batal (1x) • Cek WA');
         $response->assertSee('Data Berbeda • Cek WA');
         $response->assertSee('[Catatan pemesan: WA input: 085784561920]');
+    }
+
+    /**
+     * Test modal penugasan teknisi menyimpan tanggal DKM persis tanpa pergeseran zona waktu dan mendukung semua opsi sesi jam.
+     */
+    public function test_admin_assign_modal_preserves_exact_dkm_service_date_and_time(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $order = Order::factory()->create([
+            'status' => Order::STATUS_PESANAN_BARU,
+            'service_date' => '2026-12-10',
+            'service_time' => 'Kapan Saja / Fleksibel',
+        ]);
+
+        // Serialisasi array/JSON tidak boleh bergeser 1 hari akibat UTC-7
+        $this->assertSame('2026-12-10', $order->fresh()->toArray()['service_date']);
+
+        $response = $this->actingAs($admin)->get('/admin?tab=pesanan_baru');
+
+        $response->assertStatus(200);
+        $response->assertSee('2026-12-10', false);
+        $response->assertDontSee('2026-12-09T17:00:00', false);
+        $response->assertSee('-- Pilih Sesi Jam Pasti --');
+        $response->assertSee('DKM memilih waktu fleksibel');
+        $response->assertDontSee('<option value="Kapan Saja / Fleksibel">', false);
+        $response->assertSee('Jadwal Kunjungan Pilihan DKM');
     }
 }

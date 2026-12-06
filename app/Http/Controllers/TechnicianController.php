@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcUnit;
+use App\Models\ActivityLog;
 use App\Models\Order;
 use App\Models\OrderPhoto;
+use App\Models\OrderServiceItem;
 use App\Models\OrderSparepart;
+use App\Services\AcPricingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -63,12 +66,7 @@ class TechnicianController extends Controller
         $mapsUrl = "https://www.google.com/maps/search/?api=1&query={$encodedAddress}";
 
         // Tautan WhatsApp ke DKM/Marbot
-        $cleanPhone = preg_replace('/[^0-9]/', '', $order->masjid->pic_phone);
-        if (str_starts_with($cleanPhone, '08')) {
-            $cleanPhone = '628' . substr($cleanPhone, 2);
-        }
-        $waGreeting = urlencode("Assalamualaikum Pak {$order->masjid->pic_name}, saya " . Auth::user()->name . " dari tim Servis AC Masjid. Terkait jadwal servis di {$order->masjid->name}, saya sedang menuju ke lokasi.");
-        $whatsappUrl = "https://wa.me/{$cleanPhone}?text={$waGreeting}";
+        $whatsappUrl = $order->waTechnicianUrl((string) Auth::user()->name);
 
         return view('technician.show', compact('order', 'mapsUrl', 'whatsappUrl'));
     }
@@ -88,6 +86,14 @@ class TechnicianController extends Controller
             $order->update([
                 'status' => Order::STATUS_DIKERJAKAN,
             ]);
+
+            ActivityLog::record(
+                category: ActivityLog::CATEGORY_STATUS,
+                action: 'order.started',
+                title: 'Teknisi tiba di lokasi & mulai pengerjaan',
+                description: 'Status pesanan diperbarui dari Dijadwalkan menjadi Sedang Dikerjakan.',
+                order: $order,
+            );
         }
 
         return back()->with('success', 'Status diperbarui: Anda sedang mengerjakan servis di lokasi.');
@@ -112,6 +118,14 @@ class TechnicianController extends Controller
             $order->update([
                 'status' => Order::STATUS_DIJADWALKAN,
             ]);
+
+            ActivityLog::record(
+                category: ActivityLog::CATEGORY_STATUS,
+                action: 'order.reverted',
+                title: 'Status kedatangan teknisi dibatalkan',
+                description: 'Status pesanan dikembalikan dari Sedang Dikerjakan menjadi Dijadwalkan.',
+                order: $order,
+            );
         }
 
         return back()->with('success', 'Status pengerjaan dibatalkan. Pesanan kembali ke status dijadwalkan.');
@@ -258,6 +272,16 @@ class TechnicianController extends Controller
 
             $order->recalculateSpareparts();
 
+            $qty = (int) $validated['quantity'];
+            $itemName = trim($validated['item_name']);
+            ActivityLog::record(
+                category: ActivityLog::CATEGORY_SPAREPART,
+                action: 'sparepart.created',
+                title: 'Menambahkan biaya suku cadang',
+                description: "{$qty}x {$itemName} (Rp " . number_format($subtotal, 0, ',', '.') . '). Total tagihan menjadi Rp ' . number_format($order->grandTotal(), 0, ',', '.') . '.',
+                order: $order,
+            );
+
             return back()->with('success', "Suku cadang '{$validated['item_name']}' berhasil ditambahkan.");
         }
 
@@ -282,6 +306,14 @@ class TechnicianController extends Controller
             'additional_amount' => $request->input('additional_amount'),
             'additional_notes' => $request->input('additional_notes'),
         ]);
+
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_SPAREPART,
+            action: 'sparepart.created',
+            title: 'Mencatat biaya tambahan suku cadang',
+            description: trim((string) $request->input('additional_notes')) . ' (Rp ' . number_format((float) $request->input('additional_amount'), 0, ',', '.') . ').',
+            order: $order,
+        );
 
         return back()->with('success', 'Biaya tambahan sparepart berhasil dicatat.');
     }
@@ -311,6 +343,7 @@ class TechnicianController extends Controller
             'price.required' => 'Harga satuan wajib diisi.',
         ]);
 
+        $oldSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp " . number_format((float) $sparepart->subtotal, 0, ',', '.') . ')';
         $subtotal = (float) $validated['price'] * (int) $validated['quantity'];
 
         $sparepart->update([
@@ -321,6 +354,20 @@ class TechnicianController extends Controller
         ]);
 
         $sparepart->order->recalculateSpareparts();
+
+        $newSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp " . number_format($subtotal, 0, ',', '.') . ')';
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_SPAREPART,
+            action: 'sparepart.updated',
+            title: 'Memperbarui rincian suku cadang',
+            description: "Item {$sparepart->item_name} diperbarui oleh teknisi.",
+            order: $sparepart->order,
+            meta: [
+                'before' => $oldSummary,
+                'after' => $newSummary,
+                'impact' => 'Total tagihan kini Rp ' . number_format($sparepart->order->grandTotal(), 0, ',', '.'),
+            ],
+        );
 
         return back()->with('success', 'Data suku cadang berhasil diperbarui.');
     }
@@ -341,10 +388,219 @@ class TechnicianController extends Controller
         }
 
         $order = $sparepart->order;
+        $deletedSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp " . number_format((float) $sparepart->subtotal, 0, ',', '.') . ')';
         $sparepart->delete();
         $order->recalculateSpareparts();
 
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_SPAREPART,
+            action: 'sparepart.deleted',
+            title: 'Menghapus item suku cadang',
+            description: "Item {$deletedSummary} dihapus dari daftar biaya tambahan.",
+            order: $order,
+            meta: [
+                'before' => $deletedSummary,
+                'impact' => 'Total tagihan kini Rp ' . number_format($order->grandTotal(), 0, ',', '.'),
+            ],
+        );
+
         return back()->with('success', 'Item suku cadang berhasil dihapus.');
+    }
+
+    /**
+     * Tambahkan item layanan baru oleh teknisi saat pemeriksaan di lokasi.
+     */
+    public function storeServiceItem(Request $request, int $id): RedirectResponse
+    {
+        $order = Order::findOrFail($id);
+
+        if ($redirect = $this->ensureEditableServiceOrder($order)) {
+            return $redirect;
+        }
+
+        $validated = $this->validateServiceItem($request);
+        $ratePerUnit = AcPricingService::getRate($validated['service_category'], $validated['ac_type']);
+        $quantity = (int) $validated['quantity'];
+        $subtotal = $ratePerUnit * $quantity;
+        $oldBaseAmount = (float) $order->base_amount;
+
+        $createdItem = $order->serviceItems()->create([
+            'ac_unit_id' => null,
+            'room_name' => $validated['room_name'],
+            'ac_type' => $validated['ac_type'],
+            'service_category' => $validated['service_category'],
+            'quantity' => $quantity,
+            'price_per_unit' => $ratePerUnit,
+            'subtotal' => $subtotal,
+        ]);
+
+        $order->recalculateServiceItems();
+
+        $afterLabel = $this->formatServiceItemSummary($createdItem);
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_SERVICE,
+            action: 'service_item.created',
+            title: 'Menambahkan item layanan baru di lokasi',
+            description: 'Penambahan unit/layanan baru ditemukan saat pemeriksaan di lokasi.',
+            order: $order,
+            meta: [
+                'after' => $afterLabel,
+                'impact' => $this->formatBaseAmountImpact($oldBaseAmount, (float) $order->base_amount),
+            ],
+        );
+
+        return back()->with('success', 'Item layanan berhasil ditambahkan dan biaya awal telah diperbarui.');
+    }
+
+    /**
+     * Sesuaikan item layanan (kapasitas PK, kategori, ruangan, jumlah) di lokasi.
+     */
+    public function updateServiceItem(Request $request, int $service_item_id): RedirectResponse
+    {
+        $serviceItem = OrderServiceItem::with('order')->findOrFail($service_item_id);
+        $order = $serviceItem->order;
+
+        if ($redirect = $this->ensureEditableServiceOrder($order)) {
+            return $redirect;
+        }
+
+        $validated = $this->validateServiceItem($request);
+        $ratePerUnit = AcPricingService::getRate($validated['service_category'], $validated['ac_type']);
+        $quantity = (int) $validated['quantity'];
+        $oldLabel = $this->formatServiceItemSummary($serviceItem);
+        $oldBaseAmount = (float) $order->base_amount;
+
+        $serviceItem->update([
+            'room_name' => $validated['room_name'],
+            'ac_type' => $validated['ac_type'],
+            'service_category' => $validated['service_category'],
+            'quantity' => $quantity,
+            'price_per_unit' => $ratePerUnit,
+            'subtotal' => $ratePerUnit * $quantity,
+        ]);
+
+        $order->recalculateServiceItems();
+        $freshItem = $serviceItem->fresh() ?? $serviceItem;
+        $newLabel = $this->formatServiceItemSummary($freshItem);
+
+        $roomNote = $freshItem->room_name ? " ({$freshItem->room_name})" : '';
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_SERVICE,
+            action: 'service_item.updated',
+            title: "Menyesuaikan item layanan di lokasi{$roomNote}",
+            description: 'Kapasitas PK, kategori layanan, ruangan, atau jumlah unit disesuaikan dengan kondisi fisik di masjid.',
+            order: $order,
+            meta: [
+                'before' => $oldLabel,
+                'after' => $newLabel,
+                'impact' => $this->formatBaseAmountImpact($oldBaseAmount, (float) $order->base_amount),
+            ],
+        );
+
+        return back()->with('success', 'Item layanan dan biaya awal berhasil disesuaikan.');
+    }
+
+    /**
+     * Hapus item layanan di lokasi (minimal 1 item tetap dipertahankan).
+     */
+    public function destroyServiceItem(int $service_item_id): RedirectResponse
+    {
+        $serviceItem = OrderServiceItem::with('order')->findOrFail($service_item_id);
+        $order = $serviceItem->order;
+
+        if ($redirect = $this->ensureEditableServiceOrder($order)) {
+            return $redirect;
+        }
+
+        if ($order->serviceItems()->count() <= 1) {
+            return back()->with('error', 'Minimal harus ada 1 item layanan dalam pesanan.');
+        }
+
+        $deletedLabel = $this->formatServiceItemSummary($serviceItem);
+        $oldBaseAmount = (float) $order->base_amount;
+
+        $serviceItem->delete();
+        $order->recalculateServiceItems();
+
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_SERVICE,
+            action: 'service_item.deleted',
+            title: 'Menghapus item layanan di lokasi',
+            description: "Item {$deletedLabel} dihapus oleh teknisi.",
+            order: $order,
+            meta: [
+                'before' => $deletedLabel,
+                'impact' => $this->formatBaseAmountImpact($oldBaseAmount, (float) $order->base_amount),
+            ],
+        );
+
+        return back()->with('success', 'Item layanan berhasil dihapus dan biaya awal telah diperbarui.');
+    }
+
+    /**
+     * Format ringkasan satu baris item layanan untuk audit log.
+     */
+    private function formatServiceItemSummary(OrderServiceItem $item): string
+    {
+        $roomText = $item->room_name ? " [{$item->room_name}]" : '';
+
+        return "{$item->quantity}x {$item->ac_type} {$item->service_category}{$roomText} (Rp " . number_format((float) $item->subtotal, 0, ',', '.') . ')';
+    }
+
+    /**
+     * Format ringkasan selisih perubahan biaya awal pesanan untuk audit log.
+     */
+    private function formatBaseAmountImpact(float $oldAmount, float $newAmount): string
+    {
+        $delta = $newAmount - $oldAmount;
+        if ($delta > 0) {
+            return 'Biaya awal disesuaikan +Rp ' . number_format($delta, 0, ',', '.') . ' menjadi Rp ' . number_format($newAmount, 0, ',', '.') . ' (tarif resmi)';
+        }
+        if ($delta < 0) {
+            return 'Biaya awal disesuaikan -Rp ' . number_format(abs($delta), 0, ',', '.') . ' menjadi Rp ' . number_format($newAmount, 0, ',', '.') . ' (tarif resmi)';
+        }
+
+        return 'Biaya awal tetap Rp ' . number_format($newAmount, 0, ',', '.') . ' (tarif resmi)';
+    }
+
+    /**
+     * Pastikan pesanan dimiliki teknisi yang bertugas dan masih berstatus dikerjakan.
+     */
+    private function ensureEditableServiceOrder(Order $order): ?RedirectResponse
+    {
+        if ($order->technician_id !== Auth::id()) {
+            abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
+        }
+
+        if ($order->status !== Order::STATUS_DIKERJAKAN) {
+            return back()->with('error', 'Item layanan hanya dapat disesuaikan saat pekerjaan sedang dikerjakan.');
+        }
+
+        return null;
+    }
+
+    /**
+     * Validasi input item layanan yang disesuaikan teknisi.
+     *
+     * @return array{room_name: ?string, ac_type: string, service_category: string, quantity: int}
+     */
+    private function validateServiceItem(Request $request): array
+    {
+        $validated = $request->validate([
+            'room_name' => ['nullable', 'string', 'max:120'],
+            'ac_type' => ['required', 'string', Rule::in(array_keys(AcUnit::CAPACITY_OPTIONS))],
+            'service_category' => ['required', 'string', Rule::in(array_keys(AcPricingService::getCategories()))],
+            'quantity' => ['required', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $roomName = isset($validated['room_name']) ? trim((string) $validated['room_name']) : '';
+
+        return [
+            'room_name' => $roomName !== '' ? $roomName : null,
+            'ac_type' => (string) $validated['ac_type'],
+            'service_category' => (string) $validated['service_category'],
+            'quantity' => (int) $validated['quantity'],
+        ];
     }
 
     /**
@@ -367,6 +623,14 @@ class TechnicianController extends Controller
             'additional_amount' => 0,
             'additional_notes' => null,
         ]);
+
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_SPAREPART,
+            action: 'sparepart.cleared',
+            title: 'Menghapus seluruh biaya tambahan suku cadang',
+            description: 'Seluruh catatan suku cadang dibersihkan sehingga biaya tambahan kembali Rp 0.',
+            order: $order,
+        );
 
         return back()->with('success', 'Catatan biaya tambahan sparepart berhasil dihapus.');
     }
@@ -412,6 +676,15 @@ class TechnicianController extends Controller
         $order->masjid->update([
             'last_service_date' => now()->toDateString(),
         ]);
+
+        $photoCount = $order->photos->count();
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_STATUS,
+            action: 'order.completed',
+            title: 'Menyelesaikan pekerjaan servis & mengunci data',
+            description: "{$photoCount} foto bukti terunggah. Item layanan dan suku cadang dikunci permanen.",
+            order: $order,
+        );
 
         return redirect()->route('technician.order.payment', $order->id)
             ->with('success', "Alhamdulillah! Pekerjaan servis di {$order->masjid->name} telah selesai dikonfirmasi dan data pengerjaan terkunci. Silakan unggah bukti transfer/pembayaran dari pengurus DKM.");
@@ -469,6 +742,15 @@ class TechnicianController extends Controller
 
         $order->update($payload);
 
+        $metodeLabel = AdminController::resolvePaymentMethodLabel($validated['payment_method']);
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_PAYMENT,
+            action: 'payment.proof_uploaded',
+            title: 'Mengunggah foto bukti pembayaran',
+            description: "Metode: {$metodeLabel} • Total tagihan: Rp " . number_format($order->grandTotal(), 0, ',', '.') . '. Menunggu verifikasi Admin.',
+            order: $order,
+        );
+
         return redirect()->route('technician.order.payment', $order->id)
             ->with('success', 'Foto bukti pembayaran berhasil dikirim ke Admin. Status pesanan kini menunggu verifikasi Admin.');
     }
@@ -496,13 +778,23 @@ class TechnicianController extends Controller
             'quantity.min' => 'Jumlah unit minimal 1.',
         ]);
 
-        AcUnit::create([
+        $unit = AcUnit::create([
             'masjid_id' => $order->masjid_id,
             'room_name' => trim($validated['room_name']),
             'ac_type' => trim($validated['ac_type']),
             'brand' => ! empty($validated['brand']) ? trim($validated['brand']) : null,
             'quantity' => (int) ($validated['quantity'] ?? 1),
         ]);
+
+        $masjidName = $order->masjid?->name ?? 'Masjid';
+        $brandText = $unit->brand ? " • Merk {$unit->brand}" : '';
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'ac_unit.created',
+            title: 'Menambahkan unit AC baru ke data master masjid',
+            description: "{$unit->room_name} • {$unit->ac_type}{$brandText} ({$unit->quantity} Unit).",
+            subjectLabel: "Master Unit AC • {$masjidName}",
+        );
 
         return back()->with('success', 'Data unit AC baru untuk masjid ini berhasil ditambahkan.');
     }
@@ -539,6 +831,17 @@ class TechnicianController extends Controller
             'quantity' => (int) ($validated['quantity'] ?? $unit->quantity ?? 1),
         ]);
 
+        $order->loadMissing('masjid');
+        $masjidName = $order->masjid?->name ?? 'Masjid';
+        $brandText = $unit->brand ? " • Merk {$unit->brand}" : '';
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'ac_unit.updated',
+            title: 'Memperbarui data unit AC pada master masjid',
+            description: "{$unit->room_name} • {$unit->ac_type}{$brandText} ({$unit->quantity} Unit).",
+            subjectLabel: "Master Unit AC • {$masjidName}",
+        );
+
         return back()->with('success', 'Data unit AC berhasil diperbarui.');
     }
 
@@ -554,7 +857,18 @@ class TechnicianController extends Controller
         }
 
         $unit = AcUnit::where('masjid_id', $order->masjid_id)->findOrFail($unit_id);
+        $unitSummary = "{$unit->room_name} • {$unit->ac_type} ({$unit->quantity} Unit)";
+        $order->loadMissing('masjid');
+        $masjidName = $order->masjid?->name ?? 'Masjid';
         $unit->delete();
+
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_MASTER,
+            action: 'ac_unit.deleted',
+            title: 'Menghapus unit AC dari data master masjid',
+            description: $unitSummary,
+            subjectLabel: "Master Unit AC • {$masjidName}",
+        );
 
         return back()->with('success', 'Data unit AC berhasil dihapus.');
     }

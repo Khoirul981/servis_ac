@@ -88,6 +88,16 @@ class Order extends Model
     }
 
     /**
+     * Get chronological audit activity logs associated with this order.
+     *
+     * @return HasMany<ActivityLog, $this>
+     */
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class)->latest('id');
+    }
+
+    /**
      * Hitung ulang total biaya tambahan dan ringkasan catatan dari seluruh suku cadang.
      */
     public function recalculateSpareparts(): void
@@ -102,6 +112,28 @@ class Order extends Model
         $this->update([
             'additional_amount' => $total,
             'additional_notes' => $notes ?: null,
+        ]);
+    }
+
+    /**
+     * Hitung ulang jumlah AC, biaya awal, dan ringkasan layanan dari seluruh item servis.
+     */
+    public function recalculateServiceItems(): void
+    {
+        $this->load('serviceItems');
+
+        $totalAcCount = (int) $this->serviceItems->sum('quantity');
+        $baseAmount = (float) $this->serviceItems->sum('subtotal');
+        $complaintSummary = $this->serviceItems->map(function (OrderServiceItem $item): string {
+            $roomText = $item->room_name ? " [{$item->room_name}]" : '';
+
+            return "{$item->quantity}x {$item->ac_type} ({$item->service_category}{$roomText})";
+        })->implode(', ');
+
+        $this->update([
+            'ac_count' => $totalAcCount,
+            'base_amount' => $baseAmount,
+            'dkm_complaint' => $complaintSummary !== '' ? $complaintSummary : $this->dkm_complaint,
         ]);
     }
 
@@ -170,19 +202,15 @@ class Order extends Model
      */
     public function waVerificationUrl(): string
     {
-        $digits = preg_replace('/[^0-9]/', '', (string) ($this->masjid->pic_phone ?? '')) ?? '';
-        if (str_starts_with($digits, '08')) {
-            $digits = '628' . substr($digits, 2);
-        }
-
+        $digits = $this->normalizedPicWaDigits();
         $dateText = $this->service_date
             ? $this->service_date->locale('id')->translatedFormat('l, d F Y')
             : 'sesuai jadwal';
         $timeText = $this->service_time ?? 'Fleksibel';
-        $picName = $this->masjid->pic_name ?? 'Pengurus';
+        $salutation = $this->masjid?->picSalutation() ?? 'Pengurus';
         $masjidName = $this->masjid->name ?? 'Masjid';
 
-        $message = "Assalamualaikum Wr. Wb. Pak {$picName},\n\n"
+        $message = "Assalamualaikum Wr. Wb. {$salutation},\n\n"
             . "Kami dari Admin *Herlink Servis AC Masjid* ingin mengonfirmasi pesanan servis AC berikut:\n"
             . "- No. Order: *{$this->order_number}*\n"
             . "- Masjid: *{$masjidName}*\n"
@@ -191,6 +219,48 @@ class Order extends Model
             . "Apakah pesanan dan jadwal tersebut sudah sesuai agar kami segera menugaskan teknisi?";
 
         return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
+    }
+
+    /**
+     * Buat URL WhatsApp yang jelas dari teknisi lapangan ke pengurus DKM.
+     */
+    public function waTechnicianUrl(string $technicianName): string
+    {
+        $digits = $this->normalizedPicWaDigits();
+        $salutation = $this->masjid?->picSalutation() ?? 'Pengurus';
+        $masjidName = $this->masjid->name ?? 'Masjid';
+        $techName = trim($technicianName) !== '' ? trim($technicianName) : 'Teknisi';
+        $dateText = $this->service_date
+            ? $this->service_date->locale('id')->translatedFormat('l, d F Y')
+            : 'sesuai jadwal';
+        $timeText = trim((string) ($this->service_time ?? ''));
+        $scheduleText = $timeText !== '' ? "{$dateText} - {$timeText}" : $dateText;
+
+        if ($this->status === self::STATUS_DIKERJAKAN) {
+            $message = "Assalamualaikum Wr. Wb. {$salutation},\n\n"
+                . "Saya {$techName}, teknisi dari *Herlink Servis AC Masjid* yang sedang menangani pengerjaan servis AC di *{$masjidName}* (No. Order: *{$this->order_number}*).\n\n"
+                . "Mohon izin berkoordinasi terkait pengerjaan servis AC di lokasi. Terima kasih.";
+        } else {
+            $message = "Assalamualaikum Wr. Wb. {$salutation},\n\n"
+                . "Saya {$techName}, teknisi dari *Herlink Servis AC Masjid*.\n"
+                . "Terkait pesanan servis AC di *{$masjidName}* (No. Order: *{$this->order_number}*, jadwal: *{$scheduleText}*), saya ingin mengonfirmasi kedatangan teknisi ke lokasi.\n\n"
+                . "Apakah lokasi masjid sudah siap kami datangi sesuai jadwal tersebut? Terima kasih.";
+        }
+
+        return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
+    }
+
+    /**
+     * Normalisasi nomor WhatsApp pengurus masjid ke format 628...
+     */
+    private function normalizedPicWaDigits(): string
+    {
+        $digits = preg_replace('/[^0-9]/', '', (string) ($this->masjid->pic_phone ?? '')) ?? '';
+        if (str_starts_with($digits, '08')) {
+            return '628' . substr($digits, 2);
+        }
+
+        return $digits;
     }
 
     /**
@@ -246,6 +316,19 @@ class Order extends Model
     }
 
     /**
+     * Tentukan nama query parameter `tab` di Meja Operasional Admin sesuai status pesanan saat ini.
+     */
+    public function adminDashboardTab(): string
+    {
+        return match ($this->status) {
+            self::STATUS_DIJADWALKAN, self::STATUS_DIKERJAKAN => 'berjalan',
+            self::STATUS_PEKERJAAN_SELESAI, self::STATUS_MENUNGGU_VERIFIKASI, self::STATUS_MENUNGGU_BAYAR => 'verifikasi_bukti',
+            self::STATUS_SELESAI, self::STATUS_BATAL => self::STATUS_SELESAI,
+            default => self::STATUS_PESANAN_BARU,
+        };
+    }
+
+    /**
      * Attributes cast.
      *
      * @return array<string, string>
@@ -253,7 +336,7 @@ class Order extends Model
     protected function casts(): array
     {
         return [
-            'service_date' => 'date',
+            'service_date' => 'date:Y-m-d',
             'paid_at' => 'datetime',
             'base_amount' => 'decimal:2',
             'additional_amount' => 'decimal:2',
