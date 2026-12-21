@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-[#F8F9FA]">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="csrf-token" content="TOKEN">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Detail Masjid - Masjid Al Uji</title>
+
+    </head>
+<body class="min-h-full font-sans antialiased text-[#111827] bg-[#F8F9FA] flex flex-col justify-between selection:bg-[#1E3E34] selection:text-white">
+
+    <!-- Bilah Navigasi Atas (Header) -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+            <a href="http://localhost:8000" class="flex items-center gap-3 text-decoration-none">
+                <div class="w-9 h-9 rounded-lg bg-[#1E3E34] text-white flex items-center justify-center font-bold text-base">
+                    AC
+                </div>
+                <div>
+                    <span class="block text-base sm:text-lg font-bold text-gray-900 leading-tight">Service AC Herlink</span>
+                    <span class="block text-xs font-normal text-gray-500">Perawatan Pendingin Ruang Ibadah</span>
+                </div>
+            </a>
+
+            <div class="flex items-center gap-3">
+                                                            <nav class="hidden md:flex items-center gap-1 bg-[#EBF2EE] p-1 rounded-lg text-sm font-medium">
+                            <a href="http://localhost:8000/admin" class="px-3 py-1.5 rounded-md transition-colors text-gray-700 hover:text-gray-900">
+                                Meja Operasional
+                            </a>
+                            <a href="http://localhost:8000/admin/masjids" class="px-3 py-1.5 rounded-md transition-colors bg-[#1E3E34] text-white font-semibold">
+                                Data Masjid &amp; AC
+                            </a>
+                            <a href="http://localhost:8000/admin/users" class="px-3 py-1.5 rounded-md transition-colors text-gray-700 hover:text-gray-900">
+                                Akun Petugas
+                            </a>
+                        </nav>
+                    
+                    <div class="text-right hidden sm:block">
+                        <span class="block text-xs font-medium uppercase tracking-wider text-gray-500">
+                            Admin Pengelola
+                        </span>
+                        <span class="block text-sm font-semibold text-gray-900 leading-none mt-0.5">
+                            Admin Uji
+                        </span>
+                    </div>
+
+                    <form method="POST" action="http://localhost:8000/logout" class="inline">
+                        <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                        <button type="submit" class="inline-flex items-center px-3.5 py-2 text-sm font-medium text-gray-700 hover:text-red-700 bg-white hover:bg-gray-50 rounded-lg transition-colors border border-gray-300 cursor-pointer">
+                            Keluar
+                        </button>
+                    </form>
+                            </div>
+        </div>
+
+                                    <nav class="md:hidden border-t border-gray-100 px-4 py-2 flex items-center justify-around text-xs font-medium bg-[#EBF2EE]">
+                    <a href="http://localhost:8000/admin" class="text-gray-600">
+                        Operasional
+                    </a>
+                    <a href="http://localhost:8000/admin/masjids" class="text-[#1E3E34] font-bold">
+                        Masjid &amp; AC
+                    </a>
+                    <a href="http://localhost:8000/admin/users" class="text-gray-600">
+                        Petugas
+                    </a>
+                </nav>
+                        </header>
+
+    <!-- Notifikasi Toast -->
+    <div x-data="{ labels: { success: 'Berhasil', error: 'Gagal', warning: 'Peringatan', info: 'Info' } }" x-init="
+                                                                                                    ">
+    <div class="toasts-container" aria-live="polite" aria-atomic="true" role="alert" x-if="Alpine.store('toast')">
+        <template x-for="toast in Alpine.store('toast').toasts" :key="toast.id">
+            <div x-show="true" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-x-[100%] translate-y-[-4px]" x-transition:enter-end="opacity-100 translate-x-0 translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-x-0" x-transition:leave-end="opacity-0 translate-x-[120%]" :data-type="toast.type" class="toast">
+                <div class="toast-icon flex items-center justify-center">
+                    <svg x-show="toast.type === 'success'" class="w-5 h-5 text-green-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <svg x-show="toast.type === 'error'" class="w-5 h-5 text-red-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <svg x-show="toast.type === 'warning'" class="w-5 h-5 text-amber-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                    <svg x-show="toast.type === 'info'" class="w-5 h-5 text-blue-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div class="toast-body">
+                    <p class="toast-title" x-text="labels[toast.type] || 'Info'"></p>
+                    <p class="toast-message" x-text="toast.message"></p>
+                </div>
+                <button type="button" class="toast-close" aria-label="Tutup notifikasi">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        </template>
+    </div>
+</div>
+
+    <!-- Konfirmasi Popup -->
+    <div x-data="{ }" x-if="Alpine.store('confirm')">
+    <div x-show="Alpine.store('confirm').active !== null" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="confirm-backdrop fixed inset-0 z-60 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="confirm-modal w-full max-w-xs max-h-[90vh] flex flex-col overflow-hidden">
+            <button type="button" class="confirm-close-btn" aria-label="Tutup konfirmasi">
+                <span aria-hidden="true">&times;</span>
+                <span class="sr-only">Tutup konfirmasi</span>
+            </button>
+
+            <div class="confirm-header p-5 pb-3 flex items-center gap-3">
+                <div class="confirm-icon flex items-center justify-center w-6 h-6 rounded bg-red-50 text-red-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewbox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.36.37 2.9.867 4.028l2.75 2.75c.176.176.428.257.732.257h.589c.839 0 1.29-.448 1.485-.74l1.849-2.011c.729-.794 1.468-1.733 2.107-2.512a3.506 3.506 0 0 1 4.726 0c.818.818 1.482 1.841 2.045 2.621l1.849 2.011c.195.292.646.74 1.484.74h.589c.305 0 .556-.081.732-.257l2.75-2.75c.497-1.128 1.733-2.668.867-4.028a2.26 2.26 0 0 0-2.003-2.227c-1.73-.123-2.379.877-2.027 2.217l-.001.012-.012.001-.028.03c-.849.945-1.951 1.39-3.076 1.39h-.59c-1.126 0-2.228-.445-3.077-1.39l-.028-.03c-.229-.256-.368-.49-.408-.577a2.27 2.27 0 0 0-1.6-1.294c-1.07-.769-.297-2.34.376-2.227l2.75 2.75c.176.176.428.257.732.257h.589c.839 0 1.29-.448 1.485-.74l1.849-2.011c.729-.794 1.468-1.733 2.107-2.512a3.506 3.506 0 0 1 4.726 0c.818.818 1.482 1.841 2.045 2.621l1.849 2.011c.195.292.646.74 1.484.74h.589c.305 0 .556-.081.732-.257l2.75-2.75c.497-1.128 1.733-2.668.867-4.028a2.26 2.26 0 0 0-2.003-2.227c-1.73-.123-2.379.877-2.027 2.217l-.001.012-.012.001-.028.03c-.849.945-1.951 1.39-3.076 1.39h-.59c-1.126 0-2.228-.445-3.077-1.39l-.028-.03c-.229-.256-.368-.49-.408-.577a2.27 2.27 0 0 0-1.6-1.294c-1.07-.769-.297-2.34.376-2.227z"></path>
+                    </svg>
+                </div>
+                <h3 id="confirm-title" class="confirm-title text-lg font-bold text-[#111827]" x-text="Alpine.store('confirm').active.title"></h3>
+            </div>
+
+            <div class="confirm-body p-5 pt-0 text-[#4B5563] text-sm leading-relaxed" x-text="Alpine.store('confirm').active.message"></div>
+
+            <div class="confirm-actions p-5 pt-0 border-t border-gray-100 flex justify-end gap-3">
+                <button type="button" class="confirm-btn confirm-btn-cancel px-5 py-1.5 bg-gray-100 text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-200 hover:text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1E3E34] focus:ring-offset-2 transition-colors">
+                    <span x-text="Alpine.store('confirm').active.cancelLabel || 'Batal'"></span>
+                </button>
+                <button type="button" class="confirm-btn confirm-btn-confirm px-5 py-1.5 bg-[#1E3E34] text-white rounded-lg hover:bg-[#142B24] focus:outline-none focus:ring-2 focus:ring-[#1E3E34] focus:ring-offset-2 transition-colors">
+                    <span x-text="Alpine.store('confirm').active.confirmLabel || 'Ya, hapus'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Konten Halaman Utama -->
+    <main class="flex-1 max-w-5xl mx-auto px-4 py-4 sm:py-6 w-full">
+        
+        <div class="space-y-6">
+
+    <!-- Tombol Kembali -->
+    <a href="http://localhost:8000/admin/masjids" class="text-xs font-medium text-gray-600 hover:text-gray-900 inline-flex items-center gap-1">
+        &larr; Kembali ke Daftar Masjid
+    </a>
+
+    <!-- Header Profil Masjid -->
+    <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Profil Masjid &amp; Musholla</span>
+                <h1 class="text-2xl font-bold text-gray-900 mt-1">Masjid Al Uji</h1>
+                <p class="text-xs sm:text-sm text-gray-600 leading-relaxed mt-1">Jl. Uji No. 1, Jakarta</p>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="openEditMasjidModal(1, 'Masjid Al Uji', 'Jl. Uji No. 1, Jakarta', 'Bapak Uji', '081234509876')" class="px-3.5 py-2 rounded-lg border border-gray-300 text-gray-800 text-xs font-semibold hover:bg-gray-50 cursor-pointer transition-colors">
+                    Edit Profil Masjid
+                </button>
+                <form method="POST" action="http://localhost:8000/admin/masjids/1" class="inline" data-confirm='{ "title": "Hapus Masjid", "message": "Apakah Anda yakin ingin menghapus data masjid Masjid Al Uji beserta seluruh unit AC-nya? Tindakan ini tidak dapat dibatalkan.", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
+                    <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                    <input type="hidden" name="_method" value="DELETE">                    <button type="submit" class="px-3.5 py-2 rounded-lg border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50 cursor-pointer transition-colors">
+                        Hapus Masjid
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="pt-3 border-t border-gray-100 flex flex-wrap items-center gap-6 text-xs text-gray-700">
+            <span>Pengurus (DKM): <strong>Bapak Uji</strong></span>
+            <span>WhatsApp: <strong class="font-mono">081234509876</strong></span>
+            <span>Servis Terakhir: <strong>Belum pernah</strong></span>
+        </div>
+    </div>
+
+    <!-- DAFTAR UNIT AC & FORM TAMBAH -->
+    <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <h2 class="text-base font-semibold text-gray-900">
+                Daftar Unit AC Terpasang (Total: 2 Unit)
+            </h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="p-4 rounded-lg border border-gray-200 bg-gray-50 space-y-2 text-xs flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="block font-semibold text-sm text-gray-900">Ruang Utama</span>
+                            <span class="px-2 py-0.5 rounded bg-white border border-gray-300 font-semibold text-[11px] text-[#1E3E34]">
+                                1 PK
+                            </span>
+                        </div>
+                        <div class="text-gray-600 pt-1 flex items-center justify-between">
+                            <span>Merk: <strong>Panasonic</strong></span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded bg-[#EBF2EE] text-[#1E3E34] font-semibold border border-[#1E3E34]/20 text-[11px]">
+                                2 Unit
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-200 flex items-center justify-end gap-1.5">
+                        <button type="button" onclick="openEditUnitModal(1, 'Ruang Utama', '1 PK', 'Panasonic', 2)" class="px-2.5 py-1 rounded border border-gray-300 hover:bg-white text-gray-700 font-medium transition-colors cursor-pointer text-[11px]">
+                            Edit
+                        </button>
+                        <form method="POST" action="http://localhost:8000/admin/ac/1" class="inline" data-confirm='{ "title": "Hapus Unit AC", "message": "Apakah Anda yakin ingin menghapus unit AC di Ruang Utama?", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
+                            <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                            <input type="hidden" name="_method" value="DELETE">                            <button type="submit" class="px-2.5 py-1 rounded border border-red-200 text-red-600 hover:bg-red-50 font-medium transition-colors cursor-pointer text-[11px]">
+                                Hapus
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                    </div>
+
+        <!-- Form Tambah Unit AC Baru -->
+        <div class="pt-4 border-t border-gray-100">
+            <h3 class="text-xs font-semibold text-gray-700 uppercase tracking-wider mb-2">Tambah Unit AC Baru:</h3>
+            <form method="POST" action="http://localhost:8000/admin/masjids/1/ac" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                <div class="sm:col-span-4">
+                    <input type="text" name="room_name" required placeholder="Nama Ruang (mis: Shaf Depan)" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+                </div>
+                <div class="sm:col-span-3">
+                    <input type="text" name="ac_type" required placeholder="Tipe / PK (mis: 1.5 PK)" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+                </div>
+                <div class="sm:col-span-3">
+                    <input type="text" name="brand" placeholder="Merk (mis: Daikin, Sharp)" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+                </div>
+                <div class="sm:col-span-2">
+                    <input type="number" name="quantity" min="1" max="999" value="1" required placeholder="Jumlah" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white" title="Jumlah Unit AC">
+                </div>
+                <div class="sm:col-span-12">
+                    <button type="submit" class="min-h-[44px] px-5 py-2.5 bg-[#1E3E34] hover:bg-[#142B24] text-white rounded-lg text-xs font-semibold cursor-pointer transition-colors w-full sm:w-auto">
+                        + Simpan Unit AC
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- RIWAYAT SERVIS DI MASJID INI -->
+    <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-3">
+        <h2 class="text-base font-semibold text-gray-900">
+            Riwayat Servis AC di Masjid Ini
+        </h2>
+
+        <div class="space-y-2">
+                            <p class="text-xs text-gray-400">Belum ada riwayat servis untuk masjid ini.</p>
+                    </div>
+    </div>
+
+</div>
+
+<!-- MODAL EDIT PROFIL MASJID -->
+<div id="modal-edit-masjid" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl border border-gray-200 max-w-lg w-full p-6 space-y-4 shadow-xl">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <h3 class="text-base font-bold text-gray-900">Perbarui Data Masjid</h3>
+            <button type="button" onclick="closeEditMasjidModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold cursor-pointer">&times;</button>
+        </div>
+
+        <form id="form-edit-masjid" method="POST" action="" class="space-y-3.5">
+            <input type="hidden" name="_token" value="TOKEN" autocomplete="off">            <input type="hidden" name="_method" value="PUT">
+            <div class="space-y-1">
+                <label class="block text-xs font-semibold text-gray-800">Nama Masjid / Musholla <span class="text-red-500">*</span></label>
+                <input type="text" id="edit-masjid-name" name="name" required class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+            </div>
+
+            <div class="space-y-1">
+                <label class="block text-xs font-semibold text-gray-800">Alamat Lengkap <span class="text-red-500">*</span></label>
+                <textarea id="edit-masjid-address" name="address" rows="3" required class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white resize-none"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-1">
+                    <label class="block text-xs font-semibold text-gray-800">Nama Kontak DKM / Marbot <span class="text-red-500">*</span></label>
+                    <input type="text" id="edit-masjid-pic-name" name="pic_name" required class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-semibold text-gray-800">No. WhatsApp Pengurus <span class="text-red-500">*</span></label>
+                    <input type="tel" id="edit-masjid-pic-phone" name="pic_phone" required class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white font-mono">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+                <button type="button" onclick="closeEditMasjidModal()" class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 text-xs font-medium hover:bg-gray-50 cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#1E3E34] hover:bg-[#142B24] text-white text-xs font-semibold cursor-pointer transition-colors">
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL EDIT UNIT AC -->
+<div id="modal-edit-unit" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl border border-gray-200 max-w-md w-full p-6 space-y-4 shadow-xl">
+        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+            <h3 class="text-base font-bold text-gray-900">Perbarui Data Unit AC</h3>
+            <button type="button" onclick="closeEditUnitModal()" class="text-gray-400 hover:text-gray-600 text-lg font-bold cursor-pointer">&times;</button>
+        </div>
+
+        <form id="form-edit-unit" method="POST" action="" class="space-y-3.5">
+            <input type="hidden" name="_token" value="TOKEN" autocomplete="off">            <input type="hidden" name="_method" value="PUT">
+            <div class="space-y-1">
+                <label class="block text-xs font-semibold text-gray-800">Nama Ruangan / Posisi AC <span class="text-red-500">*</span></label>
+                <input type="text" id="edit-unit-room" name="room_name" required class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+            </div>
+
+            <div class="space-y-1">
+                <label class="block text-xs font-semibold text-gray-800">Tipe / Kapasitas PK <span class="text-red-500">*</span></label>
+                <input type="text" id="edit-unit-type" name="ac_type" required placeholder="Contoh: 1.5 PK, 2 PK" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-1">
+                    <label class="block text-xs font-semibold text-gray-800">Merk AC</label>
+                    <input type="text" id="edit-unit-brand" name="brand" placeholder="Contoh: Daikin, Panasonic, Sharp" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-xs font-semibold text-gray-800">Jumlah Unit <span class="text-red-500">*</span></label>
+                    <input type="number" id="edit-unit-quantity" name="quantity" min="1" max="999" required class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-100">
+                <button type="button" onclick="closeEditUnitModal()" class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-700 text-xs font-medium hover:bg-gray-50 cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" class="px-5 py-2.5 rounded-lg bg-[#1E3E34] hover:bg-[#142B24] text-white text-xs font-semibold cursor-pointer transition-colors">
+                    Simpan Perubahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openEditMasjidModal(id, name, address, picName, picPhone) {
+        document.getElementById('form-edit-masjid').action = '/admin/masjids/' + id;
+        document.getElementById('edit-masjid-name').value = name;
+        document.getElementById('edit-masjid-address').value = address;
+        document.getElementById('edit-masjid-pic-name').value = picName;
+        document.getElementById('edit-masjid-pic-phone').value = picPhone;
+        document.getElementById('modal-edit-masjid').classList.remove('hidden');
+    }
+
+    function closeEditMasjidModal() {
+        document.getElementById('modal-edit-masjid').classList.add('hidden');
+    }
+
+    function openEditUnitModal(id, roomName, acType, brand, quantity) {
+        document.getElementById('form-edit-unit').action = '/admin/ac/' + id;
+        document.getElementById('edit-unit-room').value = roomName;
+        document.getElementById('edit-unit-type').value = acType;
+        document.getElementById('edit-unit-brand').value = brand;
+        document.getElementById('edit-unit-quantity').value = quantity || 1;
+        document.getElementById('modal-edit-unit').classList.remove('hidden');
+    }
+
+    function closeEditUnitModal() {
+        document.getElementById('modal-edit-unit').classList.add('hidden');
+    }
+</script>
+    </main>
+
+<!-- Navigasi Bawah (Mobile) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-50 flex items-center justify-around py-2">
+        <a href="http://localhost:8000" class="flex flex-col items-center text-xs text-gray-600">
+            <span>Beranda</span>
+        </a>
+        <a href="http://localhost:8000/pesan" class="flex flex-col items-center text-xs text-gray-600">
+            <span>Pesan</span>
+        </a>
+        <a href="http://localhost:8000/pesan/lacak" class="flex flex-col items-center text-xs text-gray-600">
+            <span>Status</span>
+        </a>
+        <a href="https://wa.me/" class="flex flex-col items-center text-xs text-gray-600">
+            <span>Bantuan</span>
+        </a>
+    </nav>
+
+    <!-- Tombol Pesan Servis (Sticky, guest) -->
+    
+    <!-- Kaki Halaman (Footer) -->
+    <footer class="bg-white border-t border-gray-200 py-5 mt-10 mb-20 md:mb-0">
+        <div class="max-w-5xl mx-auto px-4 text-center text-xs text-gray-500">
+            Sistem Servis AC Masjid &amp; Musholla &bull; Layanan Perawatan Mandiri &bull; Terhubung WhatsApp &amp; Google Maps
+        </div>
+    </footer>
+
+</body>
+</html>

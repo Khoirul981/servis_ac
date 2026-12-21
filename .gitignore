@@ -1,4 +1,7 @@
 *.log
+/single_test.txt
+/test_output.txt
+/tests/Browser/chromedriver.exe
 .DS_Store
 .env
 .env.backup

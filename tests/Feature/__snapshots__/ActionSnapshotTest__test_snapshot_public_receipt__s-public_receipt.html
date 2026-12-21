@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-[#F8F9FA]">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="csrf-token" content="TOKEN">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Kuitansi Servis AC - SO-20261128-000001</title>
+
+    </head>
+<body class="min-h-full font-sans antialiased text-[#111827] bg-[#F8F9FA] flex flex-col justify-between selection:bg-[#1E3E34] selection:text-white">
+
+    <!-- Bilah Navigasi Atas (Header) -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+            <a href="http://localhost:8000" class="flex items-center gap-3 text-decoration-none">
+                <div class="w-9 h-9 rounded-lg bg-[#1E3E34] text-white flex items-center justify-center font-bold text-base">
+                    AC
+                </div>
+                <div>
+                    <span class="block text-base sm:text-lg font-bold text-gray-900 leading-tight">Service AC Herlink</span>
+                    <span class="block text-xs font-normal text-gray-500">Perawatan Pendingin Ruang Ibadah</span>
+                </div>
+            </a>
+
+            <div class="flex items-center gap-3">
+                                                            <nav class="hidden md:flex items-center gap-1 bg-[#EBF2EE] p-1 rounded-lg text-sm font-medium">
+                            <a href="http://localhost:8000/admin" class="px-3 py-1.5 rounded-md transition-colors text-gray-700 hover:text-gray-900">
+                                Meja Operasional
+                            </a>
+                            <a href="http://localhost:8000/admin/masjids" class="px-3 py-1.5 rounded-md transition-colors text-gray-700 hover:text-gray-900">
+                                Data Masjid &amp; AC
+                            </a>
+                            <a href="http://localhost:8000/admin/users" class="px-3 py-1.5 rounded-md transition-colors text-gray-700 hover:text-gray-900">
+                                Akun Petugas
+                            </a>
+                        </nav>
+                    
+                    <div class="text-right hidden sm:block">
+                        <span class="block text-xs font-medium uppercase tracking-wider text-gray-500">
+                            Admin Pengelola
+                        </span>
+                        <span class="block text-sm font-semibold text-gray-900 leading-none mt-0.5">
+                            Admin Uji
+                        </span>
+                    </div>
+
+                    <form method="POST" action="http://localhost:8000/logout" class="inline">
+                        <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                        <button type="submit" class="inline-flex items-center px-3.5 py-2 text-sm font-medium text-gray-700 hover:text-red-700 bg-white hover:bg-gray-50 rounded-lg transition-colors border border-gray-300 cursor-pointer">
+                            Keluar
+                        </button>
+                    </form>
+                            </div>
+        </div>
+
+                                    <nav class="md:hidden border-t border-gray-100 px-4 py-2 flex items-center justify-around text-xs font-medium bg-[#EBF2EE]">
+                    <a href="http://localhost:8000/admin" class="text-gray-600">
+                        Operasional
+                    </a>
+                    <a href="http://localhost:8000/admin/masjids" class="text-gray-600">
+                        Masjid &amp; AC
+                    </a>
+                    <a href="http://localhost:8000/admin/users" class="text-gray-600">
+                        Petugas
+                    </a>
+                </nav>
+                        </header>
+
+    <!-- Notifikasi Toast -->
+    <div x-data="{ labels: { success: 'Berhasil', error: 'Gagal', warning: 'Peringatan', info: 'Info' } }" x-init="
+                                                                                                    ">
+    <div class="toasts-container" aria-live="polite" aria-atomic="true" role="alert" x-if="Alpine.store('toast')">
+        <template x-for="toast in Alpine.store('toast').toasts" :key="toast.id">
+            <div x-show="true" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-x-[100%] translate-y-[-4px]" x-transition:enter-end="opacity-100 translate-x-0 translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-x-0" x-transition:leave-end="opacity-0 translate-x-[120%]" :data-type="toast.type" class="toast">
+                <div class="toast-icon flex items-center justify-center">
+                    <svg x-show="toast.type === 'success'" class="w-5 h-5 text-green-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <svg x-show="toast.type === 'error'" class="w-5 h-5 text-red-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <svg x-show="toast.type === 'warning'" class="w-5 h-5 text-amber-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                    <svg x-show="toast.type === 'info'" class="w-5 h-5 text-blue-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div class="toast-body">
+                    <p class="toast-title" x-text="labels[toast.type] || 'Info'"></p>
+                    <p class="toast-message" x-text="toast.message"></p>
+                </div>
+                <button type="button" class="toast-close" aria-label="Tutup notifikasi">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        </template>
+    </div>
+</div>
+
+    <!-- Konfirmasi Popup -->
+    <div x-data="{ }" x-if="Alpine.store('confirm')">
+    <div x-show="Alpine.store('confirm').active !== null" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="confirm-backdrop fixed inset-0 z-60 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="confirm-modal w-full max-w-xs max-h-[90vh] flex flex-col overflow-hidden">
+            <button type="button" class="confirm-close-btn" aria-label="Tutup konfirmasi">
+                <span aria-hidden="true">&times;</span>
+                <span class="sr-only">Tutup konfirmasi</span>
+            </button>
+
+            <div class="confirm-header p-5 pb-3 flex items-center gap-3">
+                <div class="confirm-icon flex items-center justify-center w-6 h-6 rounded bg-red-50 text-red-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewbox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.36.37 2.9.867 4.028l2.75 2.75c.176.176.428.257.732.257h.589c.839 0 1.29-.448 1.485-.74l1.849-2.011c.729-.794 1.468-1.733 2.107-2.512a3.506 3.506 0 0 1 4.726 0c.818.818 1.482 1.841 2.045 2.621l1.849 2.011c.195.292.646.74 1.484.74h.589c.305 0 .556-.081.732-.257l2.75-2.75c.497-1.128 1.733-2.668.867-4.028a2.26 2.26 0 0 0-2.003-2.227c-1.73-.123-2.379.877-2.027 2.217l-.001.012-.012.001-.028.03c-.849.945-1.951 1.39-3.076 1.39h-.59c-1.126 0-2.228-.445-3.077-1.39l-.028-.03c-.229-.256-.368-.49-.408-.577a2.27 2.27 0 0 0-1.6-1.294c-1.07-.769-.297-2.34.376-2.227l2.75 2.75c.176.176.428.257.732.257h.589c.839 0 1.29-.448 1.485-.74l1.849-2.011c.729-.794 1.468-1.733 2.107-2.512a3.506 3.506 0 0 1 4.726 0c.818.818 1.482 1.841 2.045 2.621l1.849 2.011c.195.292.646.74 1.484.74h.589c.305 0 .556-.081.732-.257l2.75-2.75c.497-1.128 1.733-2.668.867-4.028a2.26 2.26 0 0 0-2.003-2.227c-1.73-.123-2.379.877-2.027 2.217l-.001.012-.012.001-.028.03c-.849.945-1.951 1.39-3.076 1.39h-.59c-1.126 0-2.228-.445-3.077-1.39l-.028-.03c-.229-.256-.368-.49-.408-.577a2.27 2.27 0 0 0-1.6-1.294c-1.07-.769-.297-2.34.376-2.227z"></path>
+                    </svg>
+                </div>
+                <h3 id="confirm-title" class="confirm-title text-lg font-bold text-[#111827]" x-text="Alpine.store('confirm').active.title"></h3>
+            </div>
+
+            <div class="confirm-body p-5 pt-0 text-[#4B5563] text-sm leading-relaxed" x-text="Alpine.store('confirm').active.message"></div>
+
+            <div class="confirm-actions p-5 pt-0 border-t border-gray-100 flex justify-end gap-3">
+                <button type="button" class="confirm-btn confirm-btn-cancel px-5 py-1.5 bg-gray-100 text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-200 hover:text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1E3E34] focus:ring-offset-2 transition-colors">
+                    <span x-text="Alpine.store('confirm').active.cancelLabel || 'Batal'"></span>
+                </button>
+                <button type="button" class="confirm-btn confirm-btn-confirm px-5 py-1.5 bg-[#1E3E34] text-white rounded-lg hover:bg-[#142B24] focus:outline-none focus:ring-2 focus:ring-[#1E3E34] focus:ring-offset-2 transition-colors">
+                    <span x-text="Alpine.store('confirm').active.confirmLabel || 'Ya, hapus'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Konten Halaman Utama -->
+    <main class="flex-1 max-w-5xl mx-auto px-4 py-4 sm:py-6 w-full">
+        
+        <div class="max-w-2xl mx-auto space-y-6 py-2">
+
+    <!-- Tombol Aksi Atas -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 no-print">
+        <div class="flex items-center gap-3">
+                                                <a href="http://localhost:8000/admin?tab=selesai" class="text-xs font-medium text-gray-600 hover:text-gray-900 inline-flex items-center gap-1">
+                        &larr; Meja Admin
+                    </a>
+                    <span class="text-gray-300">|</span>
+                                        <a href="http://localhost:8000/pesan/status/SO-20261128-000001" class="text-xs font-semibold text-[#1E3E34] hover:underline inline-flex items-center gap-1">
+                &larr; Halaman Pesanan (Status: Sudah Dibayar)
+            </a>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-[#1E3E34] hover:bg-[#142B24] text-white text-xs font-semibold shadow-xs cursor-pointer">
+                Cetak Kuitansi
+            </button>
+                                                <a href="https://wa.me/6281234509876?text=Assalamualaikum%20Wr.%20Wb.%20Pak%20Bapak%20Uji,%0A%0ABukti%20pelunasan%20resmi%20servis%20AC%20di%20*Masjid%20Al%20Uji*:%0A%F0%9F%93%8C%20*No.%20Kuitansi*:%20SO-20261128-000001%0A%F0%9F%92%B0%20*TOTAL%20DIBAYAR*:%20Rp%2065.000%0A%F0%9F%92%B3%20*Metode*:%20Lunas%0A%F0%9F%93%85%20*Waktu*:%2028%20November%202026,%2012:00%20WIB%0A%E2%9C%85%20*Status*:%20SUDAH%20DIBAYAR%0A%0A%F0%9F%94%97%20*Lihat%20Data%20Pesanan%20Anda%20Berhasil%20Dikirim*:%0Ahttp://localhost:8000/pesan/status/SO-20261128-000001" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-lg bg-white hover:bg-gray-50 text-gray-800 text-xs font-medium border border-gray-300 shadow-xs text-decoration-none cursor-pointer">
+                        Kirim ke WhatsApp DKM
+                    </a>
+                                    </div>
+    </div>
+
+    <!-- KUITANSI RESMI CETAK (Print-Friendly) -->
+    <div class="bg-white rounded-xl border border-gray-200 p-8 shadow-sm print:border-none print:shadow-none print:p-0 space-y-6">
+        
+        <!-- Header Kuitansi -->
+        <div class="flex items-start justify-between border-b-2 border-gray-900 pb-5">
+            <div>
+                <h1 class="text-xl font-bold text-gray-900 leading-tight">SERVIS AC MASJID &amp; MUSHOLLA</h1>
+                <p class="text-xs text-gray-500">Layanan Perawatan &amp; Perbaikan Pendingin Ruang Ibadah</p>
+            </div>
+            <div class="text-right">
+                <span class="block text-xs uppercase font-semibold text-gray-400">Bukti Pelunasan Resmi</span>
+                <span class="block text-base font-bold text-gray-900 font-mono">SO-20261128-000001</span>
+            </div>
+        </div>
+
+        <!-- Tautan & Status Pesanan Di Dalam Kuitansi -->
+        <div class="p-3.5 rounded-lg bg-[#EBF2EE] border border-[#1E3E34]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-md bg-[#DCFCE7] text-[#15803D] font-bold text-xs border border-[#86EFAC]">
+                    STATUS: SUDAH DIBAYAR
+                </span>
+                <span class="text-gray-700">
+                    Pembayaran servis telah diverifikasi lunas oleh admin.
+                </span>
+            </div>
+            <a href="http://localhost:8000/pesan/status/SO-20261128-000001" class="font-semibold text-[#1E3E34] hover:underline inline-flex items-center gap-1 no-print whitespace-nowrap">
+                Lihat Halaman Data Pesanan &rarr;
+            </a>
+            <span class="hidden print:inline text-[11px] text-gray-500 font-mono">
+                http://localhost:8000/pesan/status/SO-20261128-000001
+            </span>
+        </div>
+
+        <!-- Identitas Masjid & Pelunasan -->
+        <div class="grid grid-cols-2 gap-4 text-xs">
+            <div class="space-y-1">
+                <span class="text-gray-400 uppercase font-semibold tracking-wider block">Ditagihkan Kepada:</span>
+                <strong class="text-sm font-bold text-gray-900 block">Masjid Al Uji</strong>
+                <p class="text-gray-600 leading-relaxed">Jl. Uji No. 1, Jakarta</p>
+                <p class="text-gray-700">Kontak: <strong>Bapak Uji</strong> (081234509876)</p>
+            </div>
+            <div class="space-y-1 text-right">
+                <span class="text-gray-400 uppercase font-semibold tracking-wider block">Informasi Pembayaran:</span>
+                <p class="text-gray-700">Waktu Bayar: <strong>28 November 2026, 12:00 WIB</strong></p>
+                <p class="text-gray-700">Metode: <strong>Lunas</strong></p>
+                <p class="text-gray-700">Teknisi: <strong>Tim Teknisi</strong></p>
+                <span class="inline-block mt-1 px-2.5 py-1 rounded-md bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC] font-semibold text-xs">
+                    LUNAS &amp; BERES
+                </span>
+            </div>
+        </div>
+
+        <!-- Tabel Rincian Biaya -->
+        <div class="border border-gray-200 rounded-lg overflow-hidden">
+            <table class="w-full text-xs text-left">
+                <thead class="bg-gray-50 text-gray-700 font-semibold border-b border-gray-200 uppercase text-[11px]">
+                    <tr>
+                        <th class="p-3.5">Deskripsi Pekerjaan Servis</th>
+                        <th class="p-3.5 text-center">Unit</th>
+                        <th class="p-3.5 text-right">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                                            <tr>
+                            <td class="p-3.5">
+                                <strong class="text-gray-900 block text-xs">Cuci Rutin</strong>
+                                <span class="text-gray-500 text-[11px]">Pembersihan filter, evaporator, blower indoor, condenser outdoor &amp; pengecekan kelistrikan</span>
+                            </td>
+                            <td class="p-3.5 text-center font-semibold text-gray-800">1</td>
+                            <td class="p-3.5 text-right font-semibold text-gray-800">Rp 65.000</td>
+                        </tr>
+                    
+                                    </tbody>
+                <tfoot class="bg-gray-50 border-t border-gray-200">
+                    <tr>
+                        <td colspan="2" class="p-3.5 text-right font-bold text-gray-900 text-sm">TOTAL DIBAYARKAN:</td>
+                        <td class="p-3.5 text-right font-bold text-[#1E3E34] text-base">Rp 65.000</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- Catatan & Tanda Tangan -->
+        <div class="pt-6 border-t border-gray-100 flex items-end justify-between text-xs">
+            <div class="max-w-xs text-gray-500 leading-relaxed italic">
+                Terima kasih atas kepercayaannya. Semoga AC masjid senantiasa sejuk dan memberikan kenyamanan bagi jamaah ibadah.
+            </div>
+            <div class="text-center space-y-12">
+                <span class="block text-gray-500">Pengelola Servis AC</span>
+                <span class="block font-semibold text-gray-900 border-t border-gray-300 pt-1 px-4">Admin Operasional</span>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+@media print {
+    .no-print { display: none !important; }
+    body { background-color: white !important; }
+    header, footer { display: none !important; }
+}
+</style>
+    </main>
+
+<!-- Navigasi Bawah (Mobile) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-50 flex items-center justify-around py-2">
+        <a href="http://localhost:8000" class="flex flex-col items-center text-xs text-gray-600">
+            <span>Beranda</span>
+        </a>
+        <a href="http://localhost:8000/pesan" class="flex flex-col items-center text-xs text-gray-600">
+            <span>Pesan</span>
+        </a>
+        <a href="http://localhost:8000/pesan/lacak" class="flex flex-col items-center text-xs text-gray-600">
+            <span>Status</span>
+        </a>
+        <a href="https://wa.me/" class="flex flex-col items-center text-xs text-gray-600">
+            <span>Bantuan</span>
+        </a>
+    </nav>
+
+    <!-- Tombol Pesan Servis (Sticky, guest) -->
+    
+    <!-- Kaki Halaman (Footer) -->
+    <footer class="bg-white border-t border-gray-200 py-5 mt-10 mb-20 md:mb-0">
+        <div class="max-w-5xl mx-auto px-4 text-center text-xs text-gray-500">
+            Sistem Servis AC Masjid &amp; Musholla &bull; Layanan Perawatan Mandiri &bull; Terhubung WhatsApp &amp; Google Maps
+        </div>
+    </footer>
+
+</body>
+</html>

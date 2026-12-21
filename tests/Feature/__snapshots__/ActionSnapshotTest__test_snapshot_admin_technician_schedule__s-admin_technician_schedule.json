@@ -1,0 +1,12 @@
+{
+    "date": "2026-11-28",
+    "technicians": [
+        {
+            "id": 2,
+            "name": "Teknisi Uji",
+            "phone": "081298765432",
+            "task_count": 1,
+            "tasks": []
+        }
+    ]
+}
