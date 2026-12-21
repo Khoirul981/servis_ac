@@ -203,18 +203,113 @@
             </div>
         @endif
 
-        <!-- Formulir Upload Bukti Pembayaran Pertama Kali -->
-        @if(!$order->isPaid() && !$hasSubmittedProof)
-            <div class="pt-1 space-y-4">
-                @if($errors->any())
-                    <div class="p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] text-sm text-[#991B1B] space-y-1">
-                        @foreach($errors->all() as $error)
-                            <p class="font-semibold">{{ $error }}</p>
-                        @endforeach
+        <!-- Formulir Upload Bukti Pembayaran -->
+        @if(!$order->isPaid())
+            <div x-show="showForm" class="space-y-4 pt-1">
+                <form method="POST" action="{{ route('technician.order.payment_proof', $order->id) }}" enctype="multipart/form-data" class="space-y-4">
+                    @csrf
+
+                    <!-- Pilihan Metode Pembayaran -->
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-semibold text-gray-800">
+                            Metode Pembayaran yang Digunakan: <span class="text-red-500">*</span>
+                        </label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="border rounded-lg p-3 text-center cursor-pointer text-xs font-medium transition-all"
+                                   :class="paymentMethod === 'transfer' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold shadow-xs' : 'border-gray-200 hover:border-gray-300 text-gray-700 bg-white'">
+                                <input type="radio" name="payment_method" value="transfer" x-model="paymentMethod" class="sr-only">
+                                <span class="block">Transfer Bank</span>
+                                <span class="text-[10px] text-gray-500 block mt-0.5">Bukti transfer wajib</span>
+                            </label>
+                            <label class="border rounded-lg p-3 text-center cursor-pointer text-xs font-medium transition-all"
+                                   :class="paymentMethod === 'qris' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold shadow-xs' : 'border-gray-200 hover:border-gray-300 text-gray-700 bg-white'">
+                                <input type="radio" name="payment_method" value="qris" x-model="paymentMethod" class="sr-only">
+                                <span class="block">QRIS</span>
+                                <span class="text-[10px] text-gray-500 block mt-0.5">Bukti QRIS wajib</span>
+                            </label>
+                            <label class="border rounded-lg p-3 text-center cursor-pointer text-xs font-medium transition-all"
+                                   :class="paymentMethod === 'cash' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold shadow-xs' : 'border-gray-200 hover:border-gray-300 text-gray-700 bg-white'">
+                                <input type="radio" name="payment_method" value="cash" x-model="paymentMethod" class="sr-only">
+                                <span class="block">Tunai (Cash)</span>
+                                <span class="text-[10px] text-red-600 font-bold block mt-0.5">Wajib foto handover!</span>
+                            </label>
+                        </div>
+                        
+                        <!-- Cash Payment Requirement Indicator -->
+                        <div x-show="paymentMethod === 'cash'" class="mt-2 p-2.5 bg-red-50 border border-red-200 rounded-lg text-xs space-y-1">
+                            <div class="flex items-center gap-1.5 text-red-800 font-semibold">
+                                <span class="w-3.5 h-3.5 rounded-full bg-red-500 flex items-center justify-center text-white text-[10px] font-bold">!</span>
+                                <span>Pembayaran Tunai (Cash) Wajib Foto Handover</span>
+                            </div>
+                            <p class="text-red-700 ml-5 leading-relaxed">
+                                Foto bukti serah terima uang (foto kedua tangan memegang uang) wajib dilampirkan sebagai bukti handover dari DKM ke teknisi.
+                            </p>
+                        </div>
                     </div>
                 @endif
 
-                @include('technician.partials.payment-proof-form', ['order' => $order, 'isModal' => false])
+                    <!-- Unggah Foto Bukti Transfer / Pembayaran -->
+                    <div class="space-y-2">
+                        <label class="block text-xs font-semibold text-gray-800">
+                            Foto Bukti Transfer / Pembayaran:
+                            <span class="text-gray-500 font-normal" x-text="paymentMethod === 'cash' ? '(WAJIB - Foto handover uang)' : '(Wajib untuk Transfer/QRIS)'"></span>
+                        </label>
+
+                        <!-- Preview Foto jika sudah dipilih -->
+                        <template x-if="paymentProofPreview">
+                            <div class="p-3 bg-gray-50 rounded-xl border border-gray-200 flex flex-col gap-2">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-3">
+                                        <img :src="paymentProofPreview" alt="Pratinjau Bukti" class="w-16 h-16 object-cover rounded-lg border border-gray-300 shadow-xs">
+                                        <div class="text-xs">
+                                            <span class="font-semibold text-gray-900 block">Foto Bukti Terpilih</span>
+                                            <span class="text-gray-500 text-[11px] block">Akan dikirim ke Admin untuk dicek</span>
+                                        </div>
+                                    </div>
+                                    <button type="button" @click="clearPaymentProof()" class="px-2.5 py-1.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium cursor-pointer">
+                                        Ganti Foto
+                                    </button>
+                                </div>
+                                <!-- Compression Status -->
+                                <template x-if="paymentProofCompressionStatus">
+                                    <div class="px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-xs text-green-800 flex items-center gap-1.5">
+                                        <span class="w-3.5 h-3.5 rounded-full bg-green-500 flex items-center justify-center text-white text-[10px] font-bold">✓</span>
+                                        <span x-text="paymentProofCompressionStatus"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+
+                        <!-- Input File / Kamera -->
+                        <div x-show="!paymentProofPreview" class="border-2 border-dashed border-gray-300 hover:border-[#1E3E34] rounded-xl p-4 text-center bg-gray-50/50 transition-colors">
+                            <label class="cursor-pointer block space-y-2">
+                                <div class="mx-auto w-10 h-10 rounded-full bg-[#EBF2EE] text-[#1E3E34] flex items-center justify-center font-bold text-xs uppercase tracking-wider">
+                                    FOTO
+                                </div>
+                                <div class="text-xs text-gray-700">
+                                    <span class="font-bold text-[#1E3E34]">Pilih dari Galeri</span> atau <span class="font-bold text-[#1E3E34]">Ambil Foto Kamera</span>
+                                </div>
+                                <template x-if="paymentMethod === 'cash'">
+                                    <span class="text-[11px] text-red-600 font-semibold block">Foto handover uang (kedua tangan memegang uang) - WAJIB (Maks. 5 MB)</span>
+                                </template>
+                                <template x-if="paymentMethod !== 'cash'">
+                                    <span class="text-[11px] text-gray-500 block">Struk transfer ATM, screenshot m-banking, atau kuitansi QRIS (Maks. 5 MB)</span>
+                                </template>
+                                <input type="file" 
+                                       id="paymentProofInput"
+                                       name="payment_proof" 
+                                       accept="image/*" 
+                                       @change="handlePaymentProofChange($event)"
+                                       class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" 
+                            class="w-full min-h-[48px] py-3.5 px-6 bg-[#1E3E34] hover:bg-[#142B24] text-white font-semibold text-sm rounded-lg shadow-xs transition-colors flex items-center justify-center cursor-pointer">
+                        Kirim Bukti Pembayaran ke Admin
+                    </button>
+                </form>
             </div>
         @endif
     </div>
@@ -294,6 +389,9 @@ function paymentReport() {
         showEditProofModal: {{ $hasSubmittedProof && $errors->any() ? 'true' : 'false' }},
         activeLightboxUrl: '',
         lightboxCaption: '',
+        paymentProofCompressed: null,
+        paymentProofCompressionStatus: '',
+        paymentProofReadyToUpload: false,
 
         openEditProofModal() {
             this.showEditProofModal = true;
@@ -314,13 +412,62 @@ function paymentReport() {
         handlePaymentProofChange(event) {
             const file = event.target.files[0];
             if (!file) return;
-            this.paymentProofPreview = URL.createObjectURL(file);
-            this.hasNewFile = true;
+
+            this.paymentProofCompressionStatus = 'Mengompres foto di HP...';
+            this.paymentProofReadyToUpload = false;
+
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (e) => {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+
+                    const maxDim = 1280;
+                    if (width > maxDim || height > maxDim) {
+                        if (width > height) {
+                            height = Math.round((height * maxDim) / width);
+                            width = maxDim;
+                        } else {
+                            width = Math.round((width * maxDim) / height);
+                            height = maxDim;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    canvas.toBlob((blob) => {
+                        const originalSizeMb = (file.size / (1024 * 1024)).toFixed(2);
+                        const compressedSizeKb = Math.round(blob.size / 1024);
+
+                        this.paymentProofCompressed = new File([blob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", {
+                            type: 'image/jpeg',
+                            lastModified: Date.now()
+                        });
+
+                        const dataTransfer = new DataTransfer();
+                        dataTransfer.items.add(this.paymentProofCompressed);
+                        document.getElementById('paymentProofInput').files = dataTransfer.files;
+
+                        this.paymentProofPreview = URL.createObjectURL(blob);
+                        this.paymentProofCompressionStatus = `Foto siap! Ukuran disusutkan dari ${originalSizeMb} MB menjadi ${compressedSizeKb} KB (Hemat kuota).`;
+                        this.paymentProofReadyToUpload = true;
+                    }, 'image/jpeg', 0.75);
+                };
+            };
         },
 
         clearPaymentProof() {
             this.paymentProofPreview = '';
-            this.hasNewFile = false;
+            this.paymentProofCompressed = null;
+            this.paymentProofCompressionStatus = '';
+            this.paymentProofReadyToUpload = false;
             const input = document.getElementById('paymentProofInput');
             if (input) input.value = '';
         },

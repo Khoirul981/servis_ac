@@ -4,11 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'Herlink - Perawatan Pendingin Ruang Ibadah' }}</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/posyantek.png') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ $title ?? 'Service AC Herlink' }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -21,37 +18,54 @@
                 <div class="w-11 h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
                     <img src="{{ asset('images/posyantek.png') }}" alt="Logo Forum Posyantek Kota Bekasi" class="w-full h-full object-contain rounded-full">
                 </div>
-                <div class="w-[2px] h-9 rounded-full bg-gradient-to-b from-[#FFF5CC] via-[#F2C96B] to-[#C68B2C] shrink-0" aria-hidden="true"></div>
-                <div class="min-w-0">
-                    <span class="brand-herlink block text-xl sm:text-2xl leading-none truncate">Herlink</span>
-                    <span class="block text-xs sm:text-sm font-normal text-[#D8E7DF] leading-tight truncate mt-1">Perawatan Pendingin Ruang Ibadah</span>
+                <div>
+                    <span class="block text-base sm:text-lg font-bold text-gray-900 leading-tight">Service AC Herlink</span>
+                    <span class="block text-xs font-normal text-gray-500">Perawatan Pendingin Ruang Ibadah</span>
                 </div>
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 shrink-0">
                 @auth
                     @if(Auth::user()->isAdmin())
-                        <nav aria-label="Navigasi admin" class="hidden md:flex items-center gap-1 bg-white/10 border border-white/20 p-1 rounded-xl text-xs lg:text-sm font-medium">
+                        <nav class="hidden md:flex items-center gap-1 bg-[#EBF2EE] p-1 rounded-lg text-sm font-medium">
                             <a href="{{ route('admin.dashboard') }}"
-                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
-                                Operasional
+                               class="px-3 py-1.5 rounded-md transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-[#1E3E34] text-white font-semibold' : 'text-gray-700 hover:text-gray-900' }}">
+                                Meja Operasional
                             </a>
                             <a href="{{ route('admin.masjids.index') }}"
-                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.masjids.*') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
-                                Masjid &amp; AC
+                               class="px-3 py-1.5 rounded-md transition-colors {{ request()->routeIs('admin.masjids.*') ? 'bg-[#1E3E34] text-white font-semibold' : 'text-gray-700 hover:text-gray-900' }}">
+                                Data Masjid & AC
                             </a>
                             <a href="{{ route('admin.users.index') }}"
-                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.users.*') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
-                                Petugas
-                            </a>
-                            <a href="{{ route('admin.activity-logs.index') }}"
-                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.activity-logs.*') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
-                                Log Aktivitas
+                               class="px-3 py-1.5 rounded-md transition-colors {{ request()->routeIs('admin.users.*') ? 'bg-[#1E3E34] text-white font-semibold' : 'text-gray-700 hover:text-gray-900' }}">
+                                Akun Petugas
                             </a>
                         </nav>
 
                         <div class="hidden md:block w-px h-7 bg-white/20 shrink-0" aria-hidden="true"></div>
                     @endif
+
+                    <div class="text-right hidden sm:block">
+                        <span class="block text-xs font-medium uppercase tracking-wider text-gray-500">
+                            {{ Auth::user()->isAdmin() ? 'Admin Pengelola' : 'Teknisi Lapangan' }}
+                        </span>
+                        <span class="block text-sm font-semibold text-gray-900 leading-none mt-0.5">
+                            {{ Auth::user()->name }}
+                        </span>
+                    </div>
+
+                    <form method="POST" action="{{ route('logout') }}" class="inline">
+                        @csrf
+                        <button type="submit"
+                                class="inline-flex items-center px-3.5 py-2 text-sm font-medium text-gray-700 hover:text-red-700 bg-white hover:bg-gray-50 rounded-lg transition-colors border border-gray-300 cursor-pointer">
+                            Keluar
+                        </button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}"
+                       class="inline-flex items-center px-3.5 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 bg-white hover:bg-gray-50 rounded-lg transition-colors border border-gray-300">
+                        Masuk Petugas
+                    </a>
                 @endauth
 
                 <!-- Menu Aksi Tablet & Desktop (Inline Lengkap) -->
@@ -185,20 +199,11 @@
         @endauth
     </header>
 
-    <!-- Notifikasi Flash Message -->
-    <div class="max-w-5xl mx-auto px-3 sm:px-4 w-full pt-3 sm:pt-4 print:hidden">
-        @if (session('success'))
-            <div class="mb-4 p-4 rounded-xl bg-[#DCFCE7] border-2 border-[#86EFAC] text-[#15803D] text-sm sm:text-base font-semibold leading-relaxed">
-                {{ session('success') }}
-            </div>
-        @endif
+    <!-- Notifikasi Toast -->
+    @include('partials.toasts')
 
-        @if (session('error'))
-            <div class="mb-4 p-4 rounded-xl bg-[#FEE2E2] border-2 border-[#FCA5A5] text-[#B91C1C] text-sm sm:text-base font-semibold leading-relaxed">
-                {{ session('error') }}
-            </div>
-        @endif
-    </div>
+    <!-- Konfirmasi Popup -->
+    @include('partials.confirm')
 
     <!-- Konten Halaman Utama -->
     <main class="flex-1 max-w-5xl mx-auto px-3 sm:px-4 py-3 sm:py-6 w-full print:max-w-none print:p-0">
@@ -206,10 +211,35 @@
         @yield('content')
     </main>
 
+<!-- Navigasi Bawah (Mobile) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-50 flex items-center justify-around py-2">
+        <a href="{{ route('home') }}" class="flex flex-col items-center text-xs {{ request()->routeIs('home') ? 'text-[#1E3E34] font-bold' : 'text-gray-600' }}">
+            <span>Beranda</span>
+        </a>
+        <a href="{{ route('order.create') }}" class="flex flex-col items-center text-xs {{ request()->routeIs('order.create') ? 'text-[#1E3E34] font-bold' : 'text-gray-600' }}">
+            <span>Pesan</span>
+        </a>
+        <a href="{{ route('order.track') }}" class="flex flex-col items-center text-xs {{ request()->routeIs('order.track') ? 'text-[#1E3E34] font-bold' : 'text-gray-600' }}">
+            <span>Status</span>
+        </a>
+        <a href="https://wa.me/" class="flex flex-col items-center text-xs text-gray-600">
+            <span>Bantuan</span>
+        </a>
+    </nav>
+
+    <!-- Tombol Pesan Servis (Sticky, guest) -->
+    @guest
+    <div class="md:hidden fixed bottom-16 inset-x-0 px-4 pb-2 z-40">
+        <a href="{{ route('order.create') }}" class="block w-full text-center py-3 bg-[#1E3E34] hover:bg-[#142B24] text-white font-medium text-base rounded-lg">
+            Pesan Servis AC
+        </a>
+    </div>
+    @endguest
+
     <!-- Kaki Halaman (Footer) -->
-    <footer class="bg-white border-t border-[#D6D3C9] py-4 sm:py-5 mt-8 sm:mt-10">
-        <div class="max-w-5xl mx-auto px-3 sm:px-4 text-center text-sm text-[#374151]">
-            Herlink &bull; Servis AC Masjid &amp; Musholla &bull; Layanan Perawatan Mandiri &bull; Terhubung WhatsApp &amp; Google Maps
+    <footer class="bg-white border-t border-gray-200 py-5 mt-10 mb-20 md:mb-0">
+        <div class="max-w-5xl mx-auto px-4 text-center text-xs text-gray-500">
+            Sistem Servis AC Masjid & Musholla &bull; Layanan Perawatan Mandiri &bull; Terhubung WhatsApp & Google Maps
         </div>
     </footer>
 

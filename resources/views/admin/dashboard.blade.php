@@ -119,9 +119,12 @@
             if (res.ok) {
                 const data = await res.json();
                 this.techSchedules = data.technicians || [];
+            } else {
+                window.showFetchError(res, 'Gagal memuat jadwal teknisi. Silakan coba lagi.');
             }
         } catch (e) {
             console.error(e);
+            window.showToast('Gagal terhubung ke server saat memuat jadwal teknisi.', 'error', 7000);
         } finally {
             this.loadingSchedules = false;
         }
@@ -211,6 +214,12 @@
         return 'Transfer Bank';
     },
 
+    // Teknisi sedang bentrok bila sudah punya tugas aktif di tanggal & sesi yang dipilih.
+    techHasConflict(tech) {
+        const schedule = this.techSchedules.find(t => t.id == tech.id);
+        return !!(schedule && schedule.tasks && schedule.tasks.some(task => task.service_time === this.assignTime));
+    },
+
     openPay(order) {
         if (!order.payment_method) {
             order.payment_method = 'transfer';
@@ -250,25 +259,26 @@
     }
 }">
 
-    <!-- Header Meja Admin -->
-    <div class="bg-white rounded-2xl border border-[#D6D3C9] border-t-4 border-t-[#164236] p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5">
-        <div class="space-y-1">
-            <span class="block text-xs font-bold uppercase tracking-wider text-[#164236]">
-                Meja Operasional
-            </span>
-            <h1 class="text-xl sm:text-2xl font-bold text-[#111827] leading-snug">Meja Kerja Operasional Servis AC</h1>
-            <p class="text-sm text-[#374151]">Penjadwalan teknisi, pemantauan pekerjaan di masjid, dan verifikasi pelunasan.</p>
+    <!-- Header Meja Admin Bersih Sesuai Panduan Section 5.3 -->
+    <div class="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Meja Kerja Operasional Servis AC</h1>
+            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Penjadwalan teknisi, pemantauan pekerjaan di masjid, dan verifikasi pelunasan.</p>
         </div>
-        <div class="w-full sm:w-auto shrink-0 flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1.5 bg-[#FAF9F6] sm:bg-transparent border border-[#E7E5DC] sm:border-0 rounded-xl px-3 py-2 sm:p-0 text-xs sm:text-sm">
-            <span class="text-[#164236] font-bold sm:px-3 sm:py-1.5 sm:bg-[#EBF2EE] sm:rounded-xl sm:border sm:border-[#164236]/20 whitespace-nowrap">
-                {{ now()->locale('id')->translatedFormat('l, d F Y') }}
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="px-3 py-1.5 bg-[#EBF2EE] text-[#1E3E34] font-semibold rounded-md border border-[#1E3E34]/20">
+                {{ now()->translatedFormat('l, d F Y') }}
             </span>
-            <span class="text-right min-w-0 leading-tight">
-                <span class="block sm:inline text-[11px] sm:text-sm text-[#374151] font-medium">
-                    Petugas<span class="hidden sm:inline">:</span>
-                </span>
-                <strong class="block sm:inline text-[#111827] truncate">{{ Auth::user()->name }}</strong>
-            </span>
+            <span class="text-gray-500 font-medium">Petugas: <strong>{{ Auth::user()->name }}</strong></span>
+            <form method="POST" action="{{ route('admin.demo.toggle') }}" class="inline">
+                @csrf
+                <input type="hidden" name="enabled" value="{{ $demoMode ? '0' : '1' }}">
+                <button type="submit"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold rounded-md border transition-colors cursor-pointer {{ $demoMode ? 'bg-green-50 text-green-700 border-green-300 hover:bg-green-100' : 'bg-gray-50 text-gray-600 border-gray-300 hover:bg-gray-100' }}">
+                    <span class="w-2 h-2 rounded-full {{ $demoMode ? 'bg-green-500' : 'bg-gray-400' }}"></span>
+                    Mode Demo: {{ $demoMode ? 'ON' : 'OFF' }}
+                </button>
+            </form>
         </div>
     </div>
 
@@ -927,11 +937,15 @@
                             <td class="py-4 px-4 text-right">
                                 <div class="w-[198px] ml-auto flex flex-col items-stretch gap-1.5">
                                     @if($order->status === 'pesanan_baru')
-                                        <div class="w-full space-y-1.5">
-                                            <button type="button"
-                                                    @click="openAssign({{ Js::from($order) }})"
-                                                    class="btn-cta-sheen w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap">
-                                                Tugaskan Teknisi
+                                        <button type="button" 
+                                                @click="openAssign({{ Js::from($order) }})"
+                                                class="px-3 py-1.5 rounded-md bg-[#1E3E34] hover:bg-[#142B24] text-white font-medium text-xs transition-colors cursor-pointer">
+                                            Tugaskan
+                                        </button>
+                                        <form method="POST" action="{{ route('admin.order.cancel', $order->id) }}" data-confirm='{ "title": "Batalkan Pesanan", "message": "Batalkan pesanan ini?", "confirmLabel": "Ya, batalkan", "cancelLabel": "Batal" }' class="inline">
+                                            @csrf
+                                            <button type="submit" class="px-2 py-1.5 text-gray-500 hover:text-red-700 text-xs font-medium cursor-pointer">
+                                                Batal
                                             </button>
                                             <div class="flex items-center gap-1.5">
                                                 <a href="{{ $order->waVerificationUrl() }}"
@@ -1139,7 +1153,9 @@
                                 :class="selectedTechConflict ? 'border-red-500 focus:border-red-600' : 'border-[#A8A29E] focus:border-[#164236]'">
                             <option value="">-- Pilih Teknisi --</option>
                             @foreach($technicians as $tech)
-                                <option value="{{ $tech->id }}" x-text="getTechOptionLabel({{ Js::from($tech) }})">
+                                <option value="{{ $tech->id }}" 
+                                        :disabled="techHasConflict({{ Js::from($tech) }})"
+                                        x-text="getTechOptionLabel({{ Js::from($tech) }})">
                                     {{ $tech->name }} ({{ $tech->phone }})
                                 </option>
                             @endforeach
@@ -1339,15 +1355,41 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
-                        <button type="button"
-                                @click="showPayModal = false"
-                                class="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-bold text-[#111827] border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] rounded-xl cursor-pointer transition-colors">
-                            Batal
-                        </button>
-                        <button type="submit"
-                                class="btn-cta-sheen w-full sm:w-auto min-h-[46px] px-5 py-2.5 text-sm font-bold text-white bg-[#164236] hover:bg-[#103128] rounded-xl cursor-pointer transition-colors shadow-xs">
-                            Verifikasi Lunas &amp; Buat Kuitansi
+                    <!-- Pilih Metode Bayar -->
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-medium text-gray-800">Konfirmasi Metode Pembayaran:</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="border border-gray-300 rounded-lg p-2.5 text-center cursor-pointer text-xs font-medium hover:border-[#1E3E34]"
+                                   :class="selectedOrder.payment_method === 'transfer' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold' : ''">
+                                <input type="radio" name="payment_method" value="transfer" x-model="selectedOrder.payment_method" class="mb-1 block mx-auto">
+                                <span>Transfer</span>
+                            </label>
+                            <label class="border border-gray-300 rounded-lg p-2.5 text-center cursor-pointer text-xs font-medium hover:border-[#1E3E34]"
+                                   :class="selectedOrder.payment_method === 'qris' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold' : ''">
+                                <input type="radio" name="payment_method" value="qris" x-model="selectedOrder.payment_method" class="mb-1 block mx-auto">
+                                <span>QRIS</span>
+                            </label>
+                            <label class="border border-gray-300 rounded-lg p-2.5 text-center cursor-pointer text-xs font-medium hover:border-[#1E3E34]"
+                                   :class="selectedOrder.payment_method === 'cash' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold' : ''">
+                                <input type="radio" name="payment_method" value="cash" x-model="selectedOrder.payment_method" class="mb-1 block mx-auto">
+                                <span>Tunai</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- H2: Password confirmation for payment verification -->
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-medium text-gray-800">Konfirmasi Kata Sandi Admin:</label>
+                        <input type="password" name="password" required
+                               class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white"
+                               placeholder="Masukkan kata sandi Anda untuk verifikasi">
+                        <p class="text-[11px] text-gray-500">Wajib diisi untuk memverifikasi pembayaran dan menerbitkan kuitansi.</p>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button type="button" @click="showPayModal = false" class="px-4 py-2.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg cursor-pointer">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 text-xs font-semibold text-white bg-[#1E3E34] hover:bg-[#142B24] rounded-lg cursor-pointer transition-colors">
+                            Verifikasi Lunas & Buat Kuitansi
                         </button>
                     </div>
                 </form>
@@ -1394,10 +1436,10 @@
                                 Ketuk Perbesar
                             </span>
                         </div>
-                        <div class="p-3 text-sm space-y-2">
-                            <p class="text-[#111827] font-semibold" x-text="photo.caption || 'Tanpa keterangan'"></p>
-                            <div class="flex items-center justify-end pt-2 border-t border-[#E7E5DC]">
-                                <form :action="'/admin/order/foto/' + photo.id" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus foto bukti servis ini?')">
+                        <div class="p-3 text-xs space-y-2">
+                            <p class="text-gray-800 font-medium" x-text="photo.caption || 'Tanpa keterangan'"></p>
+                            <div class="flex items-center justify-end pt-1.5 border-t border-gray-100">
+                                <form :action="'/admin/order/foto/' + photo.id" method="POST" data-confirm='{ "title": "Hapus Foto Bukti", "message": "Apakah Anda yakin ingin menghapus foto bukti servis ini?", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="min-h-[38px] px-3 py-1 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 font-bold text-xs cursor-pointer">

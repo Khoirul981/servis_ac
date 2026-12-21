@@ -140,7 +140,7 @@
                                             class="min-h-[40px] px-3.5 py-1.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">
                                         Edit
                                     </button>
-                                    <form method="POST" action="{{ route('admin.masjids.destroy', $masjid->id) }}" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data masjid {{ addslashes($masjid->name) }}?')">
+                                    <form method="POST" action="{{ route('admin.masjids.destroy', $masjid->id) }}" class="inline" data-confirm='{ "title": "Hapus Masjid", "message": "Apakah Anda yakin ingin menghapus data masjid {{ addslashes($masjid->name) }}? Tindakan ini tidak dapat dibatalkan.", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="min-h-[40px] px-3.5 py-1.5 rounded-xl border-2 border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">

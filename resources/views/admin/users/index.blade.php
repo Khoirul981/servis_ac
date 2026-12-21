@@ -69,14 +69,20 @@
             @endif
         </div>
 
-        <div class="space-y-3">
-            @forelse($users as $user)
-                <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <strong class="text-base font-bold text-[#111827]">{{ $user->name }}</strong>
-                            @if($user->id === auth()->id())
-                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]">Anda</span>
+                            <button type="button" 
+                                    onclick="openEditUserModal({{ $user->id }}, '{{ addslashes($user->name) }}', '{{ addslashes($user->email) }}', '{{ $user->phone }}', '{{ $user->role }}')"
+                                    class="px-2.5 py-1 rounded-md border border-gray-300 hover:bg-gray-50 text-gray-700 font-medium transition-colors cursor-pointer text-xs">
+                                Edit
+                            </button>
+
+                            @if($user->id !== auth()->id())
+                                <form method="POST" action="{{ route('admin.users.destroy', $user->id) }}" class="inline" data-confirm='{ "title": "Hapus Akun Petugas", "message": "Apakah Anda yakin ingin menghapus akun petugas {{ addslashes($user->name) }}? Tindakan ini tidak dapat dibatalkan.", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="px-2.5 py-1 rounded-md border border-red-200 text-red-600 hover:bg-red-50 font-medium transition-colors cursor-pointer text-xs">
+                                        Hapus
+                                    </button>
+                                </form>
                             @endif
                         </div>
                         <span class="text-[#374151] font-mono block mt-1 text-sm">{{ $user->email }} &bull; {{ $user->phone ?? '-' }}</span>

@@ -92,16 +92,16 @@ class EndToEndWorkflowTest extends TestCase
         $this->assertEquals(Order::STATUS_DIKERJAKAN, $order->status);
 
         // =========================================================================
-        // TAHAP 5: Teknisi mengunggah foto bukti servis (minimal 1 sebelum & 1 sesudah)
+        // TAHAP 5: Teknisi mengunggah foto bukti servis (sebelum DAN sesudah - keduanya wajib)
         // =========================================================================
-        $fotoSebelum = UploadedFile::fake()->image('sebelum_cuci.jpg', 800, 600);
+        $fotoSebelum = UploadedFile::fake()->image('bukti_sebelum.jpg', 800, 600);
         $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/foto', [
             'photo' => $fotoSebelum,
             'photo_type' => 'sebelum',
-            'caption' => 'Kondisi evaporator kotor sebelum dicuci',
+            'caption' => 'Kondisi AC sebelum servis',
         ])->assertRedirect();
 
-        $fotoSesudah = UploadedFile::fake()->image('hasil_cuci.jpg', 800, 600);
+        $fotoSesudah = UploadedFile::fake()->image('bukti_sesudah.jpg', 800, 600);
         $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/foto', [
             'photo' => $fotoSesudah,
             'photo_type' => 'sesudah',
@@ -151,6 +151,7 @@ class EndToEndWorkflowTest extends TestCase
         // =========================================================================
         $responseBayar = $this->actingAs($admin)->post('/admin/order/' . $order->id . '/pay', [
             'payment_method' => 'qris',
+            'password' => 'password123',
         ]);
 
         $responseBayar->assertRedirect('/admin/order/' . $order->id . '/receipt');

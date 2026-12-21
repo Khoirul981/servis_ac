@@ -5,16 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Order;
 use App\Models\OrderPhoto;
+use App\Models\Setting;
 use App\Models\User;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\ImageUploadService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Spatie\Activitylog\Facades\Activity;
 
 class AdminController extends Controller
 {
@@ -57,14 +59,17 @@ class AdminController extends Controller
 
         match ($activeTab) {
             'berjalan' => $ordersQuery->whereIn('status', [Order::STATUS_DIJADWALKAN, Order::STATUS_DIKERJAKAN])
-                ->orderByRaw("CASE WHEN status = 'dikerjakan' THEN 1 ELSE 2 END")
+                ->orderByRaw('CASE WHEN status = ? THEN 1 ELSE 2 END', [Order::STATUS_DIKERJAKAN])
                 ->orderBy('service_date'),
             'verifikasi_bukti', 'menunggu_bayar', Order::STATUS_MENUNGGU_BAYAR => $ordersQuery->whereIn('status', [
                     Order::STATUS_PEKERJAAN_SELESAI,
                     Order::STATUS_MENUNGGU_VERIFIKASI,
                     Order::STATUS_MENUNGGU_BAYAR,
                 ])
-                ->orderByRaw("CASE WHEN status = 'menunggu_verifikasi' THEN 1 WHEN status = 'pekerjaan_selesai' THEN 2 ELSE 3 END")
+                ->orderByRaw(
+                    'CASE WHEN status = ? THEN 1 WHEN status = ? THEN 2 ELSE 3 END',
+                    [Order::STATUS_MENUNGGU_VERIFIKASI, Order::STATUS_PEKERJAAN_SELESAI],
+                )
                 ->latest('updated_at'),
             Order::STATUS_SELESAI => $ordersQuery->whereIn('status', [Order::STATUS_SELESAI, Order::STATUS_BATAL])
                 ->latest('paid_at'),
@@ -101,7 +106,26 @@ class AdminController extends Controller
         // Daftar teknisi aktif untuk dropdown penugasan
         $technicians = User::where('role', User::ROLE_TECHNICIAN)->orderBy('name')->get();
 
-        return view('admin.dashboard', compact('orders', 'counts', 'activeTab', 'technicians', 'search'));
+        $demoMode = Setting::demoMode();
+
+        return view('admin.dashboard', compact('orders', 'counts', 'activeTab', 'technicians', 'demoMode'));
+    }
+
+    /**
+     * Aktif / nonaktifkan Mode Demo (menampilkan daftar akun uji coba di halaman login).
+     */
+    public function toggleDemoMode(Request $request): RedirectResponse
+    {
+        $enabled = $request->boolean('enabled');
+
+        Setting::setDemoMode($enabled);
+
+        return back()->with(
+            'success',
+            $enabled
+                ? 'Mode Demo diaktifkan. Daftar akun uji coba kini tampil di halaman login.'
+                : 'Mode Demo dinonaktifkan. Daftar akun uji coba disembunyikan dari halaman login.'
+        );
     }
 
     /**
@@ -111,8 +135,9 @@ class AdminController extends Controller
     {
         $order = Order::findOrFail($id);
 
+        // Hanya pesanan baru atau yang sudah dijadwalkan yang dapat dijadwalkan ulang.
         if (! in_array($order->status, [Order::STATUS_PESANAN_BARU, Order::STATUS_DIJADWALKAN], true)) {
-            return back()->with('error', 'Jadwal tidak dapat diubah karena teknisi sudah mulai bekerja atau pesanan telah diproses lebih lanjut.');
+            return back()->with('error', 'Pesanan ini tidak dapat dijadwalkan ulang karena statusnya sudah berjalan atau final.');
         }
 
         $request->validate([
@@ -156,15 +181,18 @@ class AdminController extends Controller
             'status' => Order::STATUS_DIJADWALKAN,
         ]);
 
-        $order->load(['technician', 'masjid']);
-        $tglIndo = Carbon::parse($serviceDate)->translatedFormat('d F Y');
-        ActivityLog::record(
-            category: ActivityLog::CATEGORY_STATUS,
-            action: 'order.assigned',
-            title: $wasScheduled ? 'Memperbarui jadwal & teknisi' : 'Menugaskan teknisi & menetapkan jadwal kunjungan',
-            description: 'Teknisi: ' . ($order->technician?->name ?? '-') . " • Jadwal: {$tglIndo}, {$serviceTime}.",
-            order: $order,
-        );
+        Activity::performedOn($order)
+            ->withProperties([
+                'order_number' => $order->order_number,
+                'technician_id' => $technicianId,
+                'technician_name' => $order->technician->name,
+                'service_date' => $serviceDate,
+                'service_time' => $serviceTime,
+                'previous_status' => Order::STATUS_PESANAN_BARU,
+                'new_status' => Order::STATUS_DIJADWALKAN,
+            ])
+            ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
+            ->log('Order technician assigned');
 
         return back()->with('success', "Pesanan {$order->order_number} berhasil dijadwalkan dan ditugaskan ke {$order->technician->name}.");
     }
@@ -181,24 +209,26 @@ class AdminController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'phone']);
 
-        $busyOrders = Order::with('masjid:id,name')
+        // Semua pekerjaan aktif (tanpa filter tanggal) untuk menghitung beban kerja teknisi.
+        $activeOrders = Order::with('masjid:id,name')
             ->whereIn('status', [Order::STATUS_DIJADWALKAN, Order::STATUS_DIKERJAKAN])
-            ->whereDate('service_date', $date)
             ->when($excludeOrderId > 0, fn ($q) => $q->where('id', '!=', $excludeOrderId))
-            ->get(['id', 'technician_id', 'masjid_id', 'service_time', 'order_number', 'ac_count']);
+            ->get(['id', 'technician_id', 'masjid_id', 'service_date', 'service_time', 'order_number']);
 
-        $schedules = $technicians->map(function ($tech) use ($busyOrders) {
-            $assigned = $busyOrders->where('technician_id', $tech->id)->values();
-            $totalAcUnits = (int) $assigned->sum('ac_count');
+        $schedules = $technicians->map(function ($tech) use ($activeOrders, $date) {
+            $assigned = $activeOrders->where('technician_id', $tech->id)->values();
+
+            // Tugas untuk tanggal terpilih (dipakai deteksi bentrok sesi).
+            $tasksForDate = $assigned->filter(
+                fn ($o) => $o->service_date?->toDateString() === $date
+            )->values();
 
             return [
                 'id' => $tech->id,
                 'name' => $tech->name,
                 'phone' => $tech->phone,
                 'task_count' => $assigned->count(),
-                'total_ac_units' => $totalAcUnits,
-                'estimated_minutes' => $totalAcUnits * self::MINUTES_PER_AC_UNIT,
-                'tasks' => $assigned->map(fn ($o) => [
+                'tasks' => $tasksForDate->map(fn ($o) => [
                     'order_id' => $o->id,
                     'order_number' => $o->order_number,
                     'masjid_name' => $o->masjid?->name ?? 'Masjid',
@@ -217,15 +247,28 @@ class AdminController extends Controller
 
     /**
      * Verifikasi Pelunasan Pembayaran & Terbitkan Kuitansi.
+     * H2: Require password confirmation for admin payment verification
      */
     public function confirmPayment(Request $request, int $id): RedirectResponse
     {
         $order = Order::findOrFail($id);
 
+        // Verifikasi pembayaran hanya berlaku pada tahap setelah pekerjaan selesai.
+        if (! in_array($order->status, [
+            Order::STATUS_PEKERJAAN_SELESAI,
+            Order::STATUS_MENUNGGU_VERIFIKASI,
+            Order::STATUS_MENUNGGU_BAYAR,
+        ], true)) {
+            return back()->with('error', 'Pesanan ini belum berada pada tahap verifikasi pembayaran.');
+        }
+
         $request->validate([
             'payment_method' => ['required', 'in:transfer,qris,cash'],
+            'password' => ['required', 'string', 'current_password'], // H2: Password confirmation
         ], [
             'payment_method.required' => 'Pilih metode pembayaran yang diterima.',
+            'password.required' => 'Konfirmasi kata sandi wajib diisi untuk verifikasi pembayaran.',
+            'password.current_password' => 'Kata sandi yang dimasukkan tidak sesuai.',
         ]);
 
         $order->update([
@@ -234,14 +277,16 @@ class AdminController extends Controller
             'paid_at' => now(),
         ]);
 
-        $metodeLabel = self::resolvePaymentMethodLabel($order->payment_method);
-        ActivityLog::record(
-            category: ActivityLog::CATEGORY_PAYMENT,
-            action: 'payment.confirmed',
-            title: 'Memverifikasi pembayaran LUNAS & menerbitkan kuitansi resmi',
-            description: "Metode: {$metodeLabel} • Total dibayar: Rp " . number_format($order->grandTotal(), 0, ',', '.') . '.',
-            order: $order,
-        );
+        Activity::performedOn($order)
+            ->withProperties([
+                'order_number' => $order->order_number,
+                'payment_method' => $request->input('payment_method'),
+                'grand_total' => $order->grandTotal(),
+                'previous_status' => Order::STATUS_MENUNGGU_VERIFIKASI,
+                'new_status' => Order::STATUS_SELESAI,
+            ])
+            ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
+            ->log('Payment verified');
 
         return redirect()->route('admin.order.receipt', $order->id)
             ->with('success', "Pembayaran untuk {$order->order_number} berhasil diverifikasi LUNAS. Kuitansi resmi siap dikirim.");
@@ -254,32 +299,25 @@ class AdminController extends Controller
     {
         $order = Order::findOrFail($id);
 
-        if (! in_array($order->status, [Order::STATUS_PESANAN_BARU, Order::STATUS_DIJADWALKAN], true)) {
-            return back()->with('error', "Pesanan {$order->order_number} tidak dapat dibatalkan karena sudah dalam pengerjaan atau selesai.");
-        }
-
-        $validated = $request->validate([
-            'reason' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        $reason = trim((string) ($validated['reason'] ?? ''));
-        if ($reason === '') {
-            $reason = 'Atas permintaan pemesan';
+        // Pesanan yang sudah final tidak dapat dibatalkan lagi.
+        if (in_array($order->status, [Order::STATUS_SELESAI, Order::STATUS_BATAL], true)) {
+            return back()->with('error', 'Pesanan telah berstatus final dan tidak dapat dibatalkan.');
         }
 
         $order->update([
             'status' => Order::STATUS_BATAL,
-            'technician_id' => null,
-            'additional_notes' => trim(($order->additional_notes ?? '') . ' [Dibatalkan oleh Admin: ' . $reason . ']'),
+            'additional_notes' => trim(($order->additional_notes ?? '') . ' [Dibatalkan oleh Admin: ' . $request->input('reason', 'Atas permintaan pemesan') . ']'),
         ]);
 
-        ActivityLog::record(
-            category: ActivityLog::CATEGORY_STATUS,
-            action: 'order.cancelled',
-            title: 'Membatalkan pesanan',
-            description: "Alasan: {$reason}.",
-            order: $order,
-        );
+        Activity::performedOn($order)
+            ->withProperties([
+                'order_number' => $order->order_number,
+                'reason' => $request->input('reason', 'Atas permintaan pemesan'),
+                'previous_status' => $order->getOriginal('status'),
+                'new_status' => Order::STATUS_BATAL,
+            ])
+            ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
+            ->log('Order cancelled');
 
         return back()->with('success', "Pesanan {$order->order_number} telah dibatalkan.");
     }
@@ -614,6 +652,7 @@ class AdminController extends Controller
 
     /**
      * Perbarui Kategori & Keterangan Foto Bukti Servis oleh Admin.
+     * C3: Server-side MIME type verification using getMimeType() and GD getimagesize()
      */
     public function updatePhoto(Request $request, int $photo_id): RedirectResponse
     {
@@ -622,9 +661,8 @@ class AdminController extends Controller
         $validated = $request->validate([
             'photo_type' => ['required', 'in:sebelum,sesudah,sparepart'],
             'caption' => ['nullable', 'string', 'max:255'],
-            'photo' => ['nullable', 'image', 'max:5120'],
+            'photo' => ['nullable', 'file', 'max:5120'],
         ], [
-            'photo.image' => 'File pengganti harus berupa gambar.',
             'photo.max' => 'Ukuran foto maksimal 5 MB.',
         ]);
 
@@ -634,10 +672,17 @@ class AdminController extends Controller
         ];
 
         if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+
+            // C3: Server-side MIME type verification
+            if ($error = ImageUploadService::validate($file)) {
+                return back()->withErrors(['photo' => $error])->withInput();
+            }
+
             if ($photo->photo_url && Storage::disk('public')->exists($photo->photo_url)) {
                 Storage::disk('public')->delete($photo->photo_url);
             }
-            $payload['photo_url'] = $request->file('photo')->store('order_photos', 'public');
+            $payload['photo_url'] = ImageUploadService::store($file, 'order_photos', 'order', $photo->order_id);
         }
 
         $photo->update($payload);

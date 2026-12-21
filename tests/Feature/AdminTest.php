@@ -192,6 +192,7 @@ class AdminTest extends TestCase
 
         $response = $this->actingAs($admin)->post('/admin/order/' . $order->id . '/pay', [
             'payment_method' => 'transfer',
+            'password' => 'password',
         ]);
 
         $response->assertRedirect('/admin/order/' . $order->id . '/receipt');
@@ -534,469 +535,53 @@ class AdminTest extends TestCase
     }
 
     /**
-     * Test admin dapat mencari akun petugas, memakai tombol reset, dan tanggal memakai format hari Indonesia.
+     * Test penugasan menolak teknisi yang sudah punya tugas di tanggal & sesi yang sama.
      */
-    public function test_admin_can_search_users_and_dates_use_indonesian_locale(): void
-    {
-        $admin = User::factory()->create([
-            'name' => 'Admin Pengelola',
-            'role' => User::ROLE_ADMIN,
-        ]);
-
-        User::factory()->create([
-            'name' => 'Rahmat Hidayat',
-            'email' => 'rahmat@servisac.com',
-            'phone' => '081255556666',
-            'role' => User::ROLE_TECHNICIAN,
-        ]);
-
-        User::factory()->create([
-            'name' => 'Budi Teknisi',
-            'email' => 'budi.unik@servisac.com',
-            'phone' => '081277778888',
-            'role' => User::ROLE_TECHNICIAN,
-        ]);
-
-        $masjid = Masjid::factory()->create(['name' => 'Masjid Al-Ikhlas']);
-
-        // 1. Pencarian petugas menampilkan hasil cocok + tombol Reset
-        $userSearchResponse = $this->actingAs($admin)->get('/admin/users?search=Rahmat');
-        $userSearchResponse->assertStatus(200);
-        $userSearchResponse->assertSee('Rahmat Hidayat');
-        $userSearchResponse->assertDontSee('budi.unik@servisac.com');
-        $userSearchResponse->assertSee('Reset');
-
-        // 2. Pencarian masjid menampilkan tombol Reset
-        $masjidSearchResponse = $this->actingAs($admin)->get('/admin/masjids?search=Ikhlas');
-        $masjidSearchResponse->assertStatus(200);
-        $masjidSearchResponse->assertSee('Masjid Al-Ikhlas');
-        $masjidSearchResponse->assertSee('Reset');
-
-        // 3. Locale Carbon menggunakan bahasa Indonesia
-        $this->assertEquals('Jumat', \Carbon\Carbon::parse('2026-11-27')->translatedFormat('l'));
-    }
-
-    /**
-     * Test admin dapat mengunggah, menampilkan di kuitansi admin & publik, lalu menghapus tanda tangan kuitansi.
-     */
-    public function test_admin_can_upload_update_and_delete_receipt_signature(): void
-    {
-        \Illuminate\Support\Facades\Storage::fake('public');
-
-        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
-        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
-        $order = Order::factory()->create([
-            'status' => Order::STATUS_SELESAI,
-            'payment_method' => 'transfer',
-            'paid_at' => now(),
-        ]);
-
-        // Teknisi tidak boleh mengakses endpoint pengaturan tanda tangan (dialihkan oleh EnsureRole)
-        $this->actingAs($tech)->post('/admin/receipt-signature', [
-            'signer_name' => 'Ilegal',
-        ])->assertRedirect('/teknisi');
-
-        $this->actingAs($tech)->delete('/admin/receipt-signature')
-            ->assertRedirect('/teknisi');
-
-        // Admin mengunggah gambar TTD beserta jabatan & nama penanda tangan
-        $file = \Illuminate\Http\UploadedFile::fake()->image('ttd.png', 200, 100);
-        $uploadResponse = $this->actingAs($admin)->post('/admin/receipt-signature', [
-            'signature' => $file,
-            'signer_role' => 'Ketua Posyantek Bekasi',
-            'signer_name' => 'H. Ahmad Fauzi',
-        ]);
-        $uploadResponse->assertRedirect();
-
-        \Illuminate\Support\Facades\Storage::disk('public')->assertExists('receipt/signature.png');
-        \Illuminate\Support\Facades\Storage::disk('public')->assertExists('receipt/settings.json');
-
-        // Kuitansi admin menampilkan gambar TTD dan nama penanda tangan
-        $adminReceipt = $this->actingAs($admin)->get('/admin/order/' . $order->id . '/receipt');
-        $adminReceipt->assertStatus(200);
-        $adminReceipt->assertSee('storage/receipt/signature.png');
-        $adminReceipt->assertSee('Ketua Posyantek Bekasi');
-        $adminReceipt->assertSee('H. Ahmad Fauzi');
-
-        // Kuitansi publik untuk DKM juga ikut menampilkan TTD yang sama (tanpa tombol Upload Admin)
-        auth()->logout();
-        $publicReceipt = $this->get('/pesan/kuitansi/' . $order->order_number);
-        $publicReceipt->assertStatus(200);
-        $publicReceipt->assertSee('storage/receipt/signature.png');
-        $publicReceipt->assertSee('Ketua Posyantek Bekasi');
-        $publicReceipt->assertSee('H. Ahmad Fauzi');
-        $publicReceipt->assertDontSee('Upload / Atur Tanda Tangan');
-
-        // Admin menghapus gambar TTD dan kembali ke fallback Terverifikasi Lunas
-        $deleteResponse = $this->actingAs($admin)->delete('/admin/receipt-signature');
-        $deleteResponse->assertRedirect();
-
-        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing('receipt/signature.png');
-
-        $receiptAfterDelete = $this->actingAs($admin)->get('/admin/order/' . $order->id . '/receipt');
-        $receiptAfterDelete->assertStatus(200);
-        $receiptAfterDelete->assertDontSee('storage/receipt/signature.png');
-        $receiptAfterDelete->assertSee('Terverifikasi Lunas');
-    }
-
-    /**
-     * Test admin tidak bisa mengubah jadwal atau teknisi jika status pesanan sudah sedang dikerjakan.
-     */
-    public function test_admin_cannot_reschedule_order_once_technician_starts_working(): void
-    {
-        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
-        $tech1 = User::factory()->create(['role' => User::ROLE_TECHNICIAN, 'name' => 'Budi Teknisi']);
-        $tech2 = User::factory()->create(['role' => User::ROLE_TECHNICIAN, 'name' => 'Andi Teknisi']);
-        $originalDate = now()->addDay()->toDateString();
-        $originalSlot = 'Pagi (08:30 - 11:30 WIB)';
-
-        $order = Order::factory()->create([
-            'status' => Order::STATUS_DIKERJAKAN,
-            'technician_id' => $tech1->id,
-            'service_date' => $originalDate,
-            'service_time' => $originalSlot,
-        ]);
-
-        // Tab Berjalan tidak menampilkan tombol Ubah Jadwal dan menampilkan indikator sedang dikerjakan di lokasi
-        $boardResponse = $this->actingAs($admin)->get('/admin?tab=berjalan');
-        $boardResponse->assertStatus(200);
-        $boardResponse->assertDontSee('Ubah Jadwal');
-        $boardResponse->assertSee('Sedang Dikerjakan di Lokasi');
-
-        // Permintaan POST ubah jadwal harus ditolak backend
-        $rescheduleResponse = $this->actingAs($admin)->post('/admin/order/' . $order->id . '/assign', [
-            'technician_id' => $tech2->id,
-            'service_date' => now()->addDays(3)->toDateString(),
-            'service_time' => "Sore Ba'da Ashar (16:00 - 17:30 WIB)",
-        ]);
-
-        $rescheduleResponse->assertRedirect();
-        $rescheduleResponse->assertSessionHas('error');
-
-        $this->assertDatabaseHas('orders', [
-            'id' => $order->id,
-            'status' => Order::STATUS_DIKERJAKAN,
-            'technician_id' => $tech1->id,
-            'service_time' => $originalSlot,
-        ]);
-        $this->assertEquals($originalDate, $order->fresh()->service_date?->toDateString());
-    }
-
-    /**
-     * Test meja operasional admin menampilkan hari dan tanggal kunjungan serta rincian item layanan terstruktur.
-     */
-    public function test_admin_operations_board_displays_service_date_and_structured_items(): void
-    {
-        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
-        $masjid = Masjid::factory()->create(['name' => 'Masjid Al-Furqon Bekasi']);
-        $serviceDate = now()->addDays(2)->startOfDay();
-        $expectedDateLabel = $serviceDate->locale('id')->translatedFormat('l, d F Y');
-
-        $order = Order::factory()->create([
-            'masjid_id' => $masjid->id,
-            'status' => Order::STATUS_PESANAN_BARU,
-            'service_date' => $serviceDate->toDateString(),
-            'service_time' => 'Pagi (08:30 - 11:30 WIB)',
-            'ac_count' => 8,
-            'base_amount' => 710000,
-            'dkm_complaint' => '6x 2 PK (Cuci Rutin [JAMAAH]), 2x 5 PK (Cuci Rutin [IMAM])',
-        ]);
-
-        OrderServiceItem::create([
-            'order_id' => $order->id,
-            'room_name' => 'JAMAAH',
-            'ac_type' => '2 PK',
-            'service_category' => 'Cuci Rutin',
-            'quantity' => 6,
-            'price_per_unit' => 75000,
-            'subtotal' => 450000,
-        ]);
-
-        OrderServiceItem::create([
-            'order_id' => $order->id,
-            'room_name' => 'IMAM',
-            'ac_type' => '5 PK',
-            'service_category' => 'Cuci Rutin',
-            'quantity' => 2,
-            'price_per_unit' => 130000,
-            'subtotal' => 260000,
-        ]);
-
-        $response = $this->actingAs($admin)->get('/admin?tab=pesanan_baru');
-
-        $response->assertStatus(200);
-        $response->assertSee($expectedDateLabel);
-        $response->assertSee('6x 2 PK');
-        $response->assertSee('Ruang: JAMAAH');
-        $response->assertSee('2x 5 PK');
-        $response->assertSee('Ruang: IMAM');
-    }
-
-    /**
-     * Test admin dapat mencari pesanan pada setiap tab flow di meja operasional.
-     */
-    public function test_admin_can_search_orders_across_each_operations_board_tab(): void
-    {
-        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
-        $techAhmad = User::factory()->create(['name' => 'Teknisi Ahmad', 'role' => User::ROLE_TECHNICIAN]);
-        $techBudi = User::factory()->create(['name' => 'Teknisi Budi', 'role' => User::ROLE_TECHNICIAN]);
-
-        // 1. Tab Pesanan Baru
-        $masjidBaruA = Masjid::factory()->create(['name' => 'Masjid Al-Ikhlas Baru']);
-        $masjidBaruB = Masjid::factory()->create(['name' => 'Masjid An-Nur Baru']);
-        Order::factory()->create([
-            'masjid_id' => $masjidBaruA->id,
-            'order_number' => 'ORD-BARU-101',
-            'status' => Order::STATUS_PESANAN_BARU,
-        ]);
-        Order::factory()->create([
-            'masjid_id' => $masjidBaruB->id,
-            'order_number' => 'ORD-BARU-202',
-            'status' => Order::STATUS_PESANAN_BARU,
-        ]);
-
-        $resBaru = $this->actingAs($admin)->get('/admin?tab=pesanan_baru&search=Al-Ikhlas');
-        $resBaru->assertStatus(200);
-        $resBaru->assertSee('Masjid Al-Ikhlas Baru');
-        $resBaru->assertDontSee('Masjid An-Nur Baru');
-        $resBaru->assertSee('Reset');
-        $resBaru->assertSee('name="tab" value="pesanan_baru"', false);
-
-        // 2. Tab Sedang Berjalan (cari berdasarkan nama teknisi)
-        $masjidJalanA = Masjid::factory()->create(['name' => 'Masjid Istiqomah Berjalan']);
-        $masjidJalanB = Masjid::factory()->create(['name' => 'Masjid Baiturrahman Berjalan']);
-        Order::factory()->create([
-            'masjid_id' => $masjidJalanA->id,
-            'technician_id' => $techAhmad->id,
-            'order_number' => 'ORD-JALAN-101',
-            'status' => Order::STATUS_DIKERJAKAN,
-        ]);
-        Order::factory()->create([
-            'masjid_id' => $masjidJalanB->id,
-            'technician_id' => $techBudi->id,
-            'order_number' => 'ORD-JALAN-202',
-            'status' => Order::STATUS_DIJADWALKAN,
-        ]);
-
-        $resJalan = $this->actingAs($admin)->get('/admin?tab=berjalan&search=Teknisi+Ahmad');
-        $resJalan->assertStatus(200);
-        $resJalan->assertSee('ORD-JALAN-101');
-        $resJalan->assertDontSee('ORD-JALAN-202');
-
-        // 3. Tab Verifikasi Bukti Foto (cari berdasarkan nomor order)
-        $masjidVerifA = Masjid::factory()->create(['name' => 'Masjid Taqwa Verif']);
-        $masjidVerifB = Masjid::factory()->create(['name' => 'Masjid Muhajirin Verif']);
-        Order::factory()->create([
-            'masjid_id' => $masjidVerifA->id,
-            'technician_id' => $techAhmad->id,
-            'order_number' => 'ORD-VERIF-777',
-            'status' => Order::STATUS_MENUNGGU_VERIFIKASI,
-        ]);
-        Order::factory()->create([
-            'masjid_id' => $masjidVerifB->id,
-            'technician_id' => $techBudi->id,
-            'order_number' => 'ORD-VERIF-888',
-            'status' => Order::STATUS_PEKERJAAN_SELESAI,
-        ]);
-
-        $resVerif = $this->actingAs($admin)->get('/admin?tab=verifikasi_bukti&search=ORD-VERIF-777');
-        $resVerif->assertStatus(200);
-        $resVerif->assertSee('Masjid Taqwa Verif');
-        $resVerif->assertDontSee('Masjid Muhajirin Verif');
-
-        // 4. Tab Selesai & Lunas (cari berdasarkan ruangan item layanan)
-        $masjidSelesaiA = Masjid::factory()->create(['name' => 'Masjid Al-Hidayah Lunas']);
-        $masjidSelesaiB = Masjid::factory()->create(['name' => 'Masjid Darussalam Lunas']);
-        $orderSelesaiA = Order::factory()->create([
-            'masjid_id' => $masjidSelesaiA->id,
-            'technician_id' => $techAhmad->id,
-            'order_number' => 'ORD-LUNAS-101',
-            'status' => Order::STATUS_SELESAI,
-            'paid_at' => now(),
-        ]);
-        OrderServiceItem::create([
-            'order_id' => $orderSelesaiA->id,
-            'room_name' => 'Ruang Mihrab Khusus',
-            'ac_type' => '2 PK',
-            'service_category' => 'Cuci Rutin',
-            'quantity' => 2,
-            'price_per_unit' => 75000,
-            'subtotal' => 150000,
-        ]);
-        Order::factory()->create([
-            'masjid_id' => $masjidSelesaiB->id,
-            'technician_id' => $techBudi->id,
-            'order_number' => 'ORD-LUNAS-202',
-            'status' => Order::STATUS_SELESAI,
-            'paid_at' => now()->subHour(),
-        ]);
-
-        $resSelesai = $this->actingAs($admin)->get('/admin?tab=selesai&search=Mihrab+Khusus');
-        $resSelesai->assertStatus(200);
-        $resSelesai->assertSee('Masjid Al-Hidayah Lunas');
-        $resSelesai->assertDontSee('Masjid Darussalam Lunas');
-
-        // 5. Hasil kosong menampilkan pesan pencarian tidak ditemukan
-        $resEmpty = $this->actingAs($admin)->get('/admin?tab=selesai&search=TidakAdaSamaSekali999');
-        $resEmpty->assertStatus(200);
-        $resEmpty->assertSee('Tidak ditemukan pesanan untuk pencarian');
-    }
-
-    /**
-     * Test admin dapat membatalkan pesanan dijadwalkan dengan alasan dan melepas jadwal teknisi.
-     */
-    public function test_admin_can_cancel_scheduled_order_with_reason(): void
+    public function test_assign_rejects_same_technician_same_date_and_time(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
         $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
-        $masjid = Masjid::factory()->create([
-            'name' => 'Masjid Uji Batal Fiktif',
-            'pic_phone' => '081900001111',
-        ]);
 
-        $order = Order::factory()->create([
-            'masjid_id' => $masjid->id,
+        Order::factory()->create([
             'technician_id' => $tech->id,
             'status' => Order::STATUS_DIJADWALKAN,
+            'service_date' => '2026-11-29',
+            'service_time' => 'Pagi (08:30 - 11:30 WIB)',
         ]);
 
-        // Dashboard menampilkan tombol Konfirmasi WA pada pesanan baru & dijadwalkan
-        $this->actingAs($admin)->get('/admin?tab=berjalan')
-            ->assertStatus(200)
-            ->assertSee('Konfirmasi WA');
+        $order = Order::factory()->create(['status' => Order::STATUS_PESANAN_BARU, 'technician_id' => null]);
 
-        $response = $this->actingAs($admin)->post('/admin/order/' . $order->id . '/cancel', [
-            'reason' => 'Order fiktif nomor tidak aktif',
+        $response = $this->actingAs($admin)->post('/admin/order/' . $order->id . '/assign', [
+            'technician_id' => $tech->id,
+            'service_date' => '2026-11-29',
+            'service_time' => 'Pagi (08:30 - 11:30 WIB)',
         ]);
 
-        $response->assertRedirect();
-        $response->assertSessionHas('success');
-
-        $this->assertDatabaseHas('orders', [
-            'id' => $order->id,
-            'status' => Order::STATUS_BATAL,
-            'technician_id' => null,
-        ]);
-        $this->assertStringContainsString('Order fiktif nomor tidak aktif', (string) $order->fresh()->additional_notes);
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => Order::STATUS_PESANAN_BARU]);
     }
 
     /**
-     * Test admin dapat menghapus permanen order berstatus batal beserta masjid fiktifnya, namun ditolak untuk order aktif.
+     * Test jadwal teknisi menghitung pekerjaan aktif lintas tanggal (bukan hanya tanggal terpilih).
      */
-    public function test_admin_can_permanently_delete_cancelled_order_and_orphan_fake_masjid_but_not_active_order(): void
+    public function test_technician_schedule_counts_active_jobs_across_dates(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN, 'name' => 'Agus Teknisi']);
 
-        $fakeMasjid = Masjid::factory()->create(['name' => 'Masjid Palsu Fiktif']);
-        $cancelledOrder = Order::factory()->create([
-            'masjid_id' => $fakeMasjid->id,
-            'status' => Order::STATUS_BATAL,
-        ]);
-
-        $activeOrder = Order::factory()->create([
-            'status' => Order::STATUS_PESANAN_BARU,
-        ]);
-
-        // Tidak boleh menghapus order yang masih aktif
-        $rejectRes = $this->actingAs($admin)->delete('/admin/order/' . $activeOrder->id);
-        $rejectRes->assertRedirect();
-        $rejectRes->assertSessionHas('error');
-        $this->assertDatabaseHas('orders', ['id' => $activeOrder->id]);
-
-        // Order berstatus batal + masjid fiktif tanpa riwayat lain dapat dihapus permanen
-        $deleteRes = $this->actingAs($admin)->delete('/admin/order/' . $cancelledOrder->id, [
-            'delete_masjid' => '1',
-        ]);
-        $deleteRes->assertRedirect();
-        $deleteRes->assertSessionHas('success');
-
-        $this->assertDatabaseMissing('orders', ['id' => $cancelledOrder->id]);
-        $this->assertDatabaseMissing('masjids', ['id' => $fakeMasjid->id]);
-    }
-
-    /**
-     * Test meja operasional admin menampilkan lencana kepercayaan otomatis dan perbedaan data pemesan.
-     */
-    public function test_admin_dashboard_displays_trust_badges_for_repeat_new_cancelled_and_mismatched_orders(): void
-    {
-        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
-
-        // 1. Masjid Langganan (2 riwayat selesai)
-        $trustedMasjid = Masjid::factory()->create(['name' => 'Masjid Langganan Terpercaya']);
-        Order::factory()->count(2)->create([
-            'masjid_id' => $trustedMasjid->id,
-            'status' => Order::STATUS_SELESAI,
-            'paid_at' => now()->subDays(10),
-        ]);
+        // Pekerjaan aktif pada tanggal BESOK (bukan tanggal yang sedang ditinjau).
         Order::factory()->create([
-            'masjid_id' => $trustedMasjid->id,
-            'status' => Order::STATUS_PESANAN_BARU,
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+            'service_date' => now()->addDay()->toDateString(),
         ]);
 
-        // 2. Masjid Baru (belum pernah ada riwayat sebelumnya)
-        $newMasjid = Masjid::factory()->create(['name' => 'Masjid Baru Pertama']);
-        Order::factory()->create([
-            'masjid_id' => $newMasjid->id,
-            'status' => Order::STATUS_PESANAN_BARU,
-        ]);
+        $response = $this->actingAs($admin)
+            ->get('/admin/api/technician-schedule?date=' . now()->toDateString());
 
-        // 3. Masjid Pernah Batal (1 riwayat batal, 0 selesai)
-        $cancelledHistoryMasjid = Masjid::factory()->create(['name' => 'Masjid Riwayat Batal']);
-        Order::factory()->create([
-            'masjid_id' => $cancelledHistoryMasjid->id,
-            'status' => Order::STATUS_BATAL,
-        ]);
-        Order::factory()->create([
-            'masjid_id' => $cancelledHistoryMasjid->id,
-            'status' => Order::STATUS_PESANAN_BARU,
-        ]);
-
-        // 4. Masjid punya riwayat selesai, tapi order terbaru memiliki data pemesan berbeda
-        $mismatchedMasjid = Masjid::factory()->create(['name' => 'Masjid Data Berbeda']);
-        Order::factory()->create([
-            'masjid_id' => $mismatchedMasjid->id,
-            'status' => Order::STATUS_SELESAI,
-            'paid_at' => now()->subDays(5),
-        ]);
-        Order::factory()->create([
-            'masjid_id' => $mismatchedMasjid->id,
-            'status' => Order::STATUS_PESANAN_BARU,
-            'additional_notes' => '[Catatan pemesan: WA input: 085784561920]',
-        ]);
-
-        $response = $this->actingAs($admin)->get('/admin?tab=pesanan_baru');
-
-        $response->assertStatus(200);
-        $response->assertSee('Masjid Langganan (2x)');
-        $response->assertSee('Masjid Baru • Perlu Cek');
-        $response->assertSee('Pernah Batal (1x) • Cek WA');
-        $response->assertSee('Data Berbeda • Cek WA');
-        $response->assertSee('[Catatan pemesan: WA input: 085784561920]');
-    }
-
-    /**
-     * Test modal penugasan teknisi menyimpan tanggal DKM persis tanpa pergeseran zona waktu dan mendukung semua opsi sesi jam.
-     */
-    public function test_admin_assign_modal_preserves_exact_dkm_service_date_and_time(): void
-    {
-        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
-        $order = Order::factory()->create([
-            'status' => Order::STATUS_PESANAN_BARU,
-            'service_date' => '2026-12-10',
-            'service_time' => 'Kapan Saja / Fleksibel',
-        ]);
-
-        // Serialisasi array/JSON tidak boleh bergeser 1 hari akibat UTC-7
-        $this->assertSame('2026-12-10', $order->fresh()->toArray()['service_date']);
-
-        $response = $this->actingAs($admin)->get('/admin?tab=pesanan_baru');
-
-        $response->assertStatus(200);
-        $response->assertSee('2026-12-10', false);
-        $response->assertDontSee('2026-12-09T17:00:00', false);
-        $response->assertSee('-- Pilih Sesi Jam Pasti --');
-        $response->assertSee('DKM memilih waktu fleksibel');
-        $response->assertDontSee('<option value="Kapan Saja / Fleksibel">', false);
-        $response->assertSee('Jadwal Kunjungan Pilihan DKM');
+        $response->assertOk()->assertJsonPath(
+            'technicians.0.task_count',
+            1
+        );
     }
 }

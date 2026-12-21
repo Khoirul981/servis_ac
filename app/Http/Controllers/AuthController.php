@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use Spatie\Activitylog\Facades\Activity;
 
 class AuthController extends Controller
 {
@@ -23,7 +26,9 @@ class AuthController extends Controller
                 : redirect()->route('technician.dashboard');
         }
 
-        return view('auth.login');
+        $demoMode = Setting::demoMode();
+
+        return view('auth.login', compact('demoMode'));
     }
 
     /**
@@ -43,8 +48,20 @@ class AuthController extends Controller
         $password = $credentials['password'];
         $remember = $request->boolean('remember');
 
-        // Deteksi apakah input berupa alamat email atau nomor telepon
-        $field = filter_var($loginInput, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
+        // Deteksi apakah input berupa alamat email atau nomor telepon.
+        // Nomor telepon dinormalkan ke awalan "08" agar cocok dengan data tersimpan.
+        if (filter_var($loginInput, FILTER_VALIDATE_EMAIL)) {
+            $field = 'email';
+        } else {
+            $field = 'phone';
+            $digits = preg_replace('/[^0-9]/', '', $loginInput);
+            if (str_starts_with($digits, '628')) {
+                $digits = '08' . substr($digits, 3);
+            } elseif (str_starts_with($digits, '8')) {
+                $digits = '0' . $digits;
+            }
+            $loginInput = $digits;
+        }
 
         if (Auth::attempt([$field => $loginInput, 'password' => $password], $remember)) {
             $request->session()->regenerate();
@@ -52,8 +69,14 @@ class AuthController extends Controller
             /** @var User $user */
             $user = Auth::user();
 
-            $intended = $request->session()->pull('url.intended');
-            $intendedPath = is_string($intended) ? (string) parse_url($intended, PHP_URL_PATH) : '';
+            // Log successful login
+            Activity::log('User logged in')
+                ->subject($user)
+                ->withProperties([
+                    'ip' => $request->ip(),
+                    'user_agent' => $request->userAgent(),
+                    'role' => $user->role,
+                ]);
 
             if ($user->isAdmin()) {
                 $targetUrl = str_starts_with($intendedPath, '/admin')
@@ -72,6 +95,14 @@ class AuthController extends Controller
                 ->with('success', 'Selamat datang, ' . $user->name . ' (Teknisi Lapangan)!');
         }
 
+        // Log failed login attempt
+        Activity::withProperties([
+                'login_input' => $loginInput,
+                'ip' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ])
+            ->log('Failed login attempt');
+
         return back()->withInput($request->only('login', 'remember'))
             ->withErrors([
                 'login' => 'Email/No. HP atau kata sandi tidak cocok. Silakan periksa kembali.',
@@ -83,6 +114,18 @@ class AuthController extends Controller
      */
     public function logout(Request $request): RedirectResponse
     {
+        $user = Auth::user();
+
+        if ($user) {
+            Activity::performedOn($user)
+                ->withProperties([
+                    'ip' => $request->ip(),
+                    'user_agent' => $request->userAgent(),
+                    'role' => $user->role,
+                ])
+                ->log('User logged out');
+        }
+
         Auth::logout();
 
         $request->session()->invalidate();

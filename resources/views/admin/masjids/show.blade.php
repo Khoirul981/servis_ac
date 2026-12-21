@@ -30,7 +30,7 @@
                         class="flex-1 md:flex-none whitespace-nowrap min-h-[42px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
                     Edit Profil Masjid
                 </button>
-                <form method="POST" action="{{ route('admin.masjids.destroy', $masjid->id) }}" class="flex-1 md:flex-none" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data masjid {{ addslashes($masjid->name) }} beserta seluruh unit AC-nya?')">
+                <form method="POST" action="{{ route('admin.masjids.destroy', $masjid->id) }}" class="inline" data-confirm='{ "title": "Hapus Masjid", "message": "Apakah Anda yakin ingin menghapus data masjid {{ addslashes($masjid->name) }} beserta seluruh unit AC-nya? Tindakan ini tidak dapat dibatalkan.", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="w-full md:w-auto whitespace-nowrap min-h-[42px] px-4 py-2 rounded-xl border border-red-300 bg-white text-red-700 text-sm font-bold hover:bg-red-50 cursor-pointer transition-colors">
@@ -85,7 +85,7 @@
                                 class="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold transition-colors cursor-pointer text-xs">
                             Edit
                         </button>
-                        <form method="POST" action="{{ route('admin.masjids.ac.destroy', $unit->id) }}" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus unit AC di {{ addslashes($unit->room_name) }}?')">
+                        <form method="POST" action="{{ route('admin.masjids.ac.destroy', $unit->id) }}" class="inline" data-confirm='{ "title": "Hapus Unit AC", "message": "Apakah Anda yakin ingin menghapus unit AC di {{ addslashes($unit->room_name) }}?", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="min-h-[38px] px-3 py-1.5 rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold transition-colors cursor-pointer text-xs">

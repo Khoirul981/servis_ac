@@ -8,13 +8,14 @@ use App\Models\Order;
 use App\Models\OrderPhoto;
 use App\Models\OrderServiceItem;
 use App\Models\OrderSparepart;
-use App\Services\AcPricingService;
+use App\Services\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Spatie\Activitylog\Facades\Activity;
 
 class TechnicianController extends Controller
 {
@@ -87,13 +88,14 @@ class TechnicianController extends Controller
                 'status' => Order::STATUS_DIKERJAKAN,
             ]);
 
-            ActivityLog::record(
-                category: ActivityLog::CATEGORY_STATUS,
-                action: 'order.started',
-                title: 'Teknisi tiba di lokasi & mulai pengerjaan',
-                description: 'Status pesanan diperbarui dari Dijadwalkan menjadi Sedang Dikerjakan.',
-                order: $order,
-            );
+            Activity::performedOn($order)
+                ->withProperties([
+                    'order_number' => $order->order_number,
+                    'previous_status' => Order::STATUS_DIJADWALKAN,
+                    'new_status' => Order::STATUS_DIKERJAKAN,
+                ])
+                ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
+                ->log('Order work started');
         }
 
         return back()->with('success', 'Status diperbarui: Anda sedang mengerjakan servis di lokasi.');
@@ -119,13 +121,14 @@ class TechnicianController extends Controller
                 'status' => Order::STATUS_DIJADWALKAN,
             ]);
 
-            ActivityLog::record(
-                category: ActivityLog::CATEGORY_STATUS,
-                action: 'order.reverted',
-                title: 'Status kedatangan teknisi dibatalkan',
-                description: 'Status pesanan dikembalikan dari Sedang Dikerjakan menjadi Dijadwalkan.',
-                order: $order,
-            );
+            Activity::performedOn($order)
+                ->withProperties([
+                    'order_number' => $order->order_number,
+                    'previous_status' => Order::STATUS_DIKERJAKAN,
+                    'new_status' => Order::STATUS_DIJADWALKAN,
+                ])
+                ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
+                ->log('Order work reverted');
         }
 
         return back()->with('success', 'Status pengerjaan dibatalkan. Pesanan kembali ke status dijadwalkan.');
@@ -133,6 +136,7 @@ class TechnicianController extends Controller
 
     /**
      * Tombol 2: Unggah Foto Bukti Servis (Sebelum / Sesudah / Sparepart).
+     * C3: Server-side MIME type verification using getMimeType() and GD getimagesize()
      */
     public function uploadPhoto(Request $request, int $id): RedirectResponse
     {
@@ -147,17 +151,22 @@ class TechnicianController extends Controller
         }
 
         $request->validate([
-            'photo' => ['required', 'image', 'max:5120'], // Max 5MB (di browser sudah dikompres < 1MB)
+            'photo' => ['required', 'file', 'max:5120'], // Max 5MB
             'photo_type' => ['required', 'in:sebelum,sesudah,sparepart'],
             'caption' => ['nullable', 'string', 'max:255'],
         ], [
             'photo.required' => 'Foto bukti servis wajib dipilih atau diambil melalui kamera.',
-            'photo.image' => 'File harus berupa gambar foto.',
             'photo.max' => 'Ukuran foto maksimal 5 MB.',
         ]);
 
         $file = $request->file('photo');
-        $path = $file->store('order_photos', 'public');
+
+        // C3: Server-side MIME type verification
+        if ($error = ImageUploadService::validate($file)) {
+            return back()->withErrors(['photo' => $error])->withInput();
+        }
+
+        $path = ImageUploadService::store($file, 'order_photos', 'order', $order->id);
 
         OrderPhoto::create([
             'order_id' => $order->id,
@@ -171,6 +180,7 @@ class TechnicianController extends Controller
 
     /**
      * Perbarui Kategori & Keterangan Foto Bukti Servis.
+     * C3: Server-side MIME type verification using getMimeType() and GD getimagesize()
      */
     public function updatePhoto(Request $request, int $photo_id): RedirectResponse
     {
@@ -187,9 +197,8 @@ class TechnicianController extends Controller
         $validated = $request->validate([
             'photo_type' => ['required', 'in:sebelum,sesudah,sparepart'],
             'caption' => ['nullable', 'string', 'max:255'],
-            'photo' => ['nullable', 'image', 'max:5120'],
+            'photo' => ['nullable', 'file', 'max:5120'],
         ], [
-            'photo.image' => 'File pengganti harus berupa gambar.',
             'photo.max' => 'Ukuran foto maksimal 5 MB.',
         ]);
 
@@ -199,10 +208,17 @@ class TechnicianController extends Controller
         ];
 
         if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+
+            // C3: Server-side MIME type verification
+            if ($error = ImageUploadService::validate($file)) {
+                return back()->withErrors(['photo' => $error])->withInput();
+            }
+
             if ($photo->photo_url && Storage::disk('public')->exists($photo->photo_url)) {
                 Storage::disk('public')->delete($photo->photo_url);
             }
-            $payload['photo_url'] = $request->file('photo')->store('order_photos', 'public');
+            $payload['photo_url'] = ImageUploadService::store($file, 'order_photos', 'order', $photo->order_id);
         }
 
         $photo->update($payload);
@@ -637,8 +653,9 @@ class TechnicianController extends Controller
 
     /**
      * Tombol 4: Konfirmasi Selesai Pekerjaan Servis (dikerjakan -> pekerjaan_selesai).
-     * Wajib ada minimal 1 foto Sebelum DAN minimal 1 foto Sesudah terunggah di Langkah 2.
+     * Wajib ada minimal 1 foto "Sebelum" DAN 1 foto "Sesudah" terunggah di Langkah 2.
      * Setelah ini, data pengerjaan fisik TERKUNCI dan teknisi dialihkan ke halaman pelaporan pembayaran terpisah.
+     * H3: Server-side workflow enforcement - check photos count > 0 and status === dikerjakan
      */
     public function completeWork(Request $request, int $id): RedirectResponse
     {
@@ -652,25 +669,33 @@ class TechnicianController extends Controller
             return redirect()->route('technician.order.payment', $order->id);
         }
 
-        // Validasi: Wajib ada minimal 1 foto Sebelum dan 1 foto Sesudah sebelum bisa diselesaikan
-        $hasBeforePhoto = $order->photos->where('photo_type', 'sebelum')->isNotEmpty();
-        $hasAfterPhoto = $order->photos->where('photo_type', 'sesudah')->isNotEmpty();
+        // H3: Server-side workflow enforcement
+        // Check status === 'dikerjakan'
+        if ($order->status !== Order::STATUS_DIKERJAKAN) {
+            return back()->with('error', 'Pekerjaan hanya bisa diselesaikan dari status "Sedang Dikerjakan".');
+        }
 
-        if (! $hasBeforePhoto || ! $hasAfterPhoto) {
-            $missing = [];
-            if (! $hasBeforePhoto) {
-                $missing[] = 'minimal 1 foto Sebelum servis';
-            }
-            if (! $hasAfterPhoto) {
-                $missing[] = 'minimal 1 foto Sesudah servis';
-            }
+        // Check required photo types: sebelum AND sesudah
+        if (!$order->hasSebelumPhoto()) {
+            return back()->with('error', 'Wajib mengunggah minimal 1 foto "Sebelum" (sebelum servis) sebelum menyelesaikan pekerjaan.');
+        }
 
-            return back()->with('error', 'Pekerjaan belum bisa diselesaikan: Mohon unggah ' . implode(' dan ', $missing) . ' di Langkah 2!');
+        if (!$order->hasSesudahPhoto()) {
+            return back()->with('error', 'Wajib mengunggah minimal 1 foto "Sesudah" (sesudah servis) sebelum menyelesaikan pekerjaan.');
         }
 
         $order->update([
             'status' => Order::STATUS_PEKERJAAN_SELESAI,
         ]);
+
+        Activity::performedOn($order)
+            ->withProperties([
+                'order_number' => $order->order_number,
+                'previous_status' => Order::STATUS_DIKERJAKAN,
+                'new_status' => Order::STATUS_PEKERJAAN_SELESAI,
+            ])
+            ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
+            ->log('Order work completed');
 
         // Perbarui tanggal servis terakhir di master masjid
         $order->masjid->update([
@@ -706,6 +731,8 @@ class TechnicianController extends Controller
 
     /**
      * Unggah Foto Bukti Pembayaran dari DKM ke Admin (status -> menunggu_verifikasi).
+     * C3: Server-side MIME type verification using getMimeType() and GD getimagesize()
+     * Cash payments require handover photo proof (foto kedua tangan memegang uang).
      */
     public function uploadPaymentProof(Request $request, int $id): RedirectResponse
     {
@@ -715,18 +742,27 @@ class TechnicianController extends Controller
             abort(403);
         }
 
-        $proofRule = empty($order->payment_proof) ? 'required' : 'nullable';
+        // Pesanan yang sudah final (lunas/selesai atau dibatalkan) tidak boleh dikembalikan
+        // ke tahap verifikasi pembayaran lagi.
+        if (in_array($order->status, [Order::STATUS_SELESAI, Order::STATUS_BATAL], true)) {
+            return back()->with('error', 'Pesanan telah berstatus final dan tidak dapat diubah lagi.');
+        }
 
-        $validated = $request->validate([
+        // Semua metode pembayaran wajib melampirkan bukti (transfer/QRIS: tangkapan layar,
+        // tunai: foto serah terima uang). Pesanan tidak boleh selesai tanpa bukti pembayaran.
+        $rules = [
             'payment_method' => ['required', 'in:transfer,qris,cash'],
-            'payment_proof' => [$proofRule, 'image', 'max:5120'],
-        ], [
+            'payment_proof' => ['required', 'file', 'max:5120'],
+        ];
+
+        $messages = [
             'payment_method.required' => 'Pilih metode pembayaran yang digunakan pengurus DKM.',
             'payment_method.in' => 'Metode pembayaran tidak valid.',
-            'payment_proof.required' => 'Foto bukti pembayaran wajib dilampirkan sebelum mengirim ke Admin.',
-            'payment_proof.image' => 'File bukti transfer/pembayaran harus berupa gambar foto.',
-            'payment_proof.max' => 'Ukuran foto bukti transfer maksimal 5 MB.',
-        ]);
+            'payment_proof.required' => 'Foto bukti pembayaran wajib dilampirkan (tangkapan layar transfer/QRIS atau foto serah terima uang tunai).',
+            'payment_proof.max' => 'Ukuran foto bukti pembayaran maksimal 5 MB.',
+        ];
+
+        $validated = $request->validate($rules, $messages);
 
         $payload = [
             'payment_method' => $validated['payment_method'],
@@ -734,22 +770,30 @@ class TechnicianController extends Controller
         ];
 
         if ($request->hasFile('payment_proof')) {
+            $file = $request->file('payment_proof');
+
+            // C3: Server-side MIME type verification
+            if ($error = ImageUploadService::validate($file)) {
+                return back()->withErrors(['payment_proof' => $error])->withInput();
+            }
+
             if ($order->payment_proof && Storage::disk('public')->exists($order->payment_proof)) {
                 Storage::disk('public')->delete($order->payment_proof);
             }
-            $payload['payment_proof'] = $request->file('payment_proof')->store('payment_proofs', 'public');
+            $payload['payment_proof'] = ImageUploadService::store($file, 'payment_proofs', 'payment', $order->id);
         }
 
         $order->update($payload);
 
-        $metodeLabel = AdminController::resolvePaymentMethodLabel($validated['payment_method']);
-        ActivityLog::record(
-            category: ActivityLog::CATEGORY_PAYMENT,
-            action: 'payment.proof_uploaded',
-            title: 'Mengunggah foto bukti pembayaran',
-            description: "Metode: {$metodeLabel} • Total tagihan: Rp " . number_format($order->grandTotal(), 0, ',', '.') . '. Menunggu verifikasi Admin.',
-            order: $order,
-        );
+        Activity::performedOn($order)
+            ->withProperties([
+                'order_number' => $order->order_number,
+                'payment_method' => $validated['payment_method'],
+                'previous_status' => Order::STATUS_PEKERJAAN_SELESAI,
+                'new_status' => Order::STATUS_MENUNGGU_VERIFIKASI,
+            ])
+            ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
+            ->log('Payment proof uploaded');
 
         return redirect()->route('technician.order.payment', $order->id)
             ->with('success', 'Foto bukti pembayaran berhasil dikirim ke Admin. Status pesanan kini menunggu verifikasi Admin.');

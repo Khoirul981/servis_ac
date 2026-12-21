@@ -180,6 +180,48 @@ class Order extends Model
     }
 
     /**
+     * Cek apakah foto "Sebelum" (sebelum servis) sudah diunggah.
+     */
+    public function hasSebelumPhoto(): bool
+    {
+        return $this->photos()->where('photo_type', 'sebelum')->exists();
+    }
+
+    /**
+     * Cek apakah foto "Sesudah" (sesudah servis) sudah diunggah.
+     */
+    public function hasSesudahPhoto(): bool
+    {
+        return $this->photos()->where('photo_type', 'sesudah')->exists();
+    }
+
+    /**
+     * Cek apakah kedua foto wajib (sebelum DAN sesudah) sudah diunggah.
+     */
+    public function hasRequiredPhotos(): bool
+    {
+        return $this->hasSebelumPhoto() && $this->hasSesudahPhoto();
+    }
+
+    /**
+     * Validasi apakah bukti pembayaran memenuhi syarat berdasarkan metode pembayaran.
+     * Cash memerlukan foto bukti serah terima (handover proof).
+     * Transfer/QRIS opsional tapi direkomendasikan.
+     */
+    public function validatePaymentProofRequirements(string $paymentMethod, ?string $paymentProof = null): array
+    {
+        $errors = [];
+
+        if ($paymentMethod === 'cash') {
+            if (empty($paymentProof)) {
+                $errors[] = 'Pembayaran tunai (cash) wajib melampirkan foto bukti serah terima uang (foto kedua tangan memegang uang) sebagai bukti handover.';
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
      * Get human-friendly Indonesian status label.
      */
     public function statusLabel(): string

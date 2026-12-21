@@ -28,7 +28,7 @@ class MasterUserController extends Controller
             })
             ->orderByRaw("CASE WHEN role = 'admin' THEN 1 ELSE 2 END")
             ->orderBy('name')
-            ->get();
+            ->paginate(25);
 
         return view('admin.users.index', compact('users', 'search'));
     }
@@ -43,15 +43,15 @@ class MasterUserController extends Controller
             'email' => ['required', 'email', 'unique:users,email'],
             'phone' => ['required', 'string', 'regex:/^(08|628|\+628)[0-9]{8,12}$/', 'unique:users,phone'],
             'role' => ['required', 'in:admin,technician'],
-            'password' => ['required', 'string', 'min:6'],
+            'password' => ['required', 'string', 'min:8'],
         ], [
             'name.required' => 'Nama lengkap petugas wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.unique' => 'Alamat email sudah terdaftar pada pengguna lain.',
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
             'phone.unique' => 'Nomor WhatsApp sudah terdaftar pada pengguna lain.',
-            'phone.regex' => 'Format nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit). Contoh: 081234567890.',
-            'password.min' => 'Kata sandi minimal 6 karakter.',
+            'phone.regex' => 'Format nomor WhatsApp tidak valid. Gunakan format contoh: 081234567890.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
         ]);
 
         $cleanPhone = preg_replace('/[^0-9]/', '', (string) $request->input('phone'));
@@ -91,15 +91,15 @@ class MasterUserController extends Controller
             'email' => ['required', 'email', 'unique:users,email,' . $user->id],
             'phone' => ['required', 'string', 'regex:/^(08|628|\+628)[0-9]{8,12}$/', 'unique:users,phone,' . $user->id],
             'role' => ['required', 'in:admin,technician'],
-            'password' => ['nullable', 'string', 'min:6'],
+            'password' => ['nullable', 'string', 'min:8'],
         ], [
             'name.required' => 'Nama lengkap petugas wajib diisi.',
             'email.required' => 'Alamat email wajib diisi.',
             'email.unique' => 'Alamat email sudah terdaftar pada pengguna lain.',
             'phone.required' => 'Nomor WhatsApp wajib diisi.',
             'phone.unique' => 'Nomor WhatsApp sudah terdaftar pada pengguna lain.',
-            'phone.regex' => 'Format nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit). Contoh: 081234567890.',
-            'password.min' => 'Kata sandi minimal 6 karakter jika ingin diubah.',
+            'phone.regex' => 'Format nomor WhatsApp tidak valid. Gunakan format contoh: 081234567890.',
+            'password.min' => 'Kata sandi minimal 8 karakter jika ingin diubah.',
         ]);
 
         $cleanPhone = preg_replace('/[^0-9]/', '', (string) $validated['phone']);

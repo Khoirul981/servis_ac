@@ -17,6 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Demo Mode
+    |--------------------------------------------------------------------------
+    |
+    | Saat aktif (true), halaman login menampilkan daftar akun uji coba cepat.
+    | Admin dapat mengubahnya lewat tombol di Meja Operasional; nilai tersimpan
+    | di tabel settings akan menimpa default env ini.
+    |
+    */
+
+    'demo_mode' => (bool) env('DEMO_MODE', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
