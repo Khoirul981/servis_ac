@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderPhoto;
 use App\Models\OrderServiceItem;
 use App\Models\OrderSparepart;
+use App\Services\AcPricingService;
 use App\Services\ImageUploadService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -688,14 +689,13 @@ class TechnicianController extends Controller
             'status' => Order::STATUS_PEKERJAAN_SELESAI,
         ]);
 
-        Activity::performedOn($order)
-            ->withProperties([
-                'order_number' => $order->order_number,
-                'previous_status' => Order::STATUS_DIKERJAKAN,
-                'new_status' => Order::STATUS_PEKERJAAN_SELESAI,
-            ])
-            ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
-            ->log('Order work completed');
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_STATUS,
+            action: 'order.completed',
+            title: 'Menyelesaikan pekerjaan servis & mengunci data',
+            description: "Pekerjaan selesai dan data terkunci.",
+            order: $order,
+        );
 
         // Perbarui tanggal servis terakhir di master masjid
         $order->masjid->update([
@@ -750,9 +750,12 @@ class TechnicianController extends Controller
 
         // Semua metode pembayaran wajib melampirkan bukti (transfer/QRIS: tangkapan layar,
         // tunai: foto serah terima uang). Pesanan tidak boleh selesai tanpa bukti pembayaran.
+        // Jika bukti sudah ada, pembaruan metode pembayaran boleh tanpa unggah ulang file.
+        $proofRule = empty($order->payment_proof) ? 'required' : 'nullable';
+
         $rules = [
             'payment_method' => ['required', 'in:transfer,qris,cash'],
-            'payment_proof' => ['required', 'file', 'max:5120'],
+            'payment_proof' => [$proofRule, 'file', 'max:5120'],
         ];
 
         $messages = [
@@ -785,15 +788,14 @@ class TechnicianController extends Controller
 
         $order->update($payload);
 
-        Activity::performedOn($order)
-            ->withProperties([
-                'order_number' => $order->order_number,
-                'payment_method' => $validated['payment_method'],
-                'previous_status' => Order::STATUS_PEKERJAAN_SELESAI,
-                'new_status' => Order::STATUS_MENUNGGU_VERIFIKASI,
-            ])
-            ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
-            ->log('Payment proof uploaded');
+        $metodeLabel = AdminController::resolvePaymentMethodLabel($validated['payment_method']);
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_PAYMENT,
+            action: 'payment.proof_uploaded',
+            title: 'Mengunggah foto bukti pembayaran',
+            description: "Metode: {$metodeLabel} • Total tagihan: Rp " . number_format($order->grandTotal(), 0, ',', '.') . '. Menunggu verifikasi Admin.',
+            order: $order,
+        );
 
         return redirect()->route('technician.order.payment', $order->id)
             ->with('success', 'Foto bukti pembayaran berhasil dikirim ke Admin. Status pesanan kini menunggu verifikasi Admin.');

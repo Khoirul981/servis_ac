@@ -33,6 +33,7 @@
                        name="login" 
                        id="login" 
                        value="{{ old('login') }}" 
+                       autocomplete="username"
                        required 
                        autofocus
                        placeholder="Contoh: admin@servisac.com atau 081234567890" 
@@ -81,10 +82,64 @@
                             Masuk untuk mengelola penjadwalan servis, dokumentasi lapangan, dan kuitansi digital masjid.
                         </p>
                     </div>
+                </div>
 
-        <!-- Akun Demo Cepat (Quick Fill) untuk Pengujian - hanya tampil saat Mode Demo aktif -->
-        @if($demoMode)
-        <div class="mt-6 pt-5 border-t border-gray-100" x-data>
+                <!-- Kolom Form Kanan -->
+                <div class="md:col-span-7 p-5 sm:p-8">
+                    <h1 id="login-heading" class="text-xl sm:text-2xl font-bold text-gray-900">Masuk ke Sistem</h1>
+                    <p class="text-sm text-gray-600 mt-1 mb-5">Khusus Admin Pengelola dan Teknisi Lapangan</p>
+
+                    <form method="POST" action="{{ route('login.post') }}" class="space-y-4">
+                        @csrf
+
+                        <!-- Input Password -->
+                        <div class="space-y-1.5" x-data="{ show: false }">
+                            <div class="flex items-center justify-between">
+                                <label for="password" class="block text-sm font-medium text-gray-900">
+                                    Kata Sandi
+                                </label>
+                                <button type="button"
+                                        @click="show = !show"
+                                        tabindex="-1"
+                                        class="text-xs font-medium text-gray-500 hover:text-gray-800 cursor-pointer">
+                                    <span x-text="show ? 'Sembunyikan' : 'Tampilkan'"></span>
+                                </button>
+                            </div>
+                            <input :type="show ? 'text' : 'password'"
+                                   name="password"
+                                   id="password"
+                                   autocomplete="current-password"
+                                   required
+                                   placeholder="Masukkan kata sandi akun"
+                                   class="w-full min-h-[46px] px-4 py-3 bg-white border {{ $errors->has('password') ? 'border-red-400 bg-red-50/50' : 'border-gray-300' }} rounded-lg text-gray-900 text-base placeholder-gray-400 focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34]">
+                            @error('password')
+                                <p class="text-xs font-semibold text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <!-- Ingat Saya -->
+                        <label class="flex items-center gap-2 cursor-pointer select-none py-1">
+                            <input type="checkbox" name="remember" class="w-4 h-4 rounded text-[#1E3E34] focus:ring-[#1E3E34] border-gray-300">
+                            <span class="text-sm font-normal text-gray-700">Ingat saya di perangkat ini</span>
+                        </label>
+
+                        <button type="submit"
+                                class="w-full min-h-[48px] py-3 px-6 bg-[#1E3E34] hover:bg-[#142B24] text-white font-medium text-base rounded-lg transition-colors focus:ring-2 focus:ring-[#1E3E34] focus:ring-offset-2 flex items-center justify-center cursor-pointer">
+                            Masuk Sekarang
+                        </button>
+                    </form>
+
+                    <div class="mt-6 text-center">
+                        <a href="{{ route('home') }}" class="text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors">
+                            &larr; Kembali ke Formulir Pemesanan
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Akun Demo Cepat (Quick Fill) untuk Pengujian - hanya tampil saat Mode Demo aktif -->
+            @if($demoMode)
+            <div class="bg-white rounded-2xl border border-[#D6D3C9] p-5" x-data>
             <p class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2.5 text-center">Akun Uji Coba Cepat (Klik untuk Isi):</p>
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" 
@@ -106,8 +161,10 @@
                     <span class="block text-[11px] text-gray-500 truncate">agus@servisac.com</span>
                 </button>
             </div>
+            </div>
+            @endif
         </div>
-        @endif
+    </main>
 
     <!-- Kaki Halaman Minimalis -->
     <footer class="py-4 px-4 text-center text-xs text-[#6B7280]">

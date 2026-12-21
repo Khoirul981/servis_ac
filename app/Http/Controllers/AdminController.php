@@ -181,18 +181,15 @@ class AdminController extends Controller
             'status' => Order::STATUS_DIJADWALKAN,
         ]);
 
-        Activity::performedOn($order)
-            ->withProperties([
-                'order_number' => $order->order_number,
-                'technician_id' => $technicianId,
-                'technician_name' => $order->technician->name,
-                'service_date' => $serviceDate,
-                'service_time' => $serviceTime,
-                'previous_status' => Order::STATUS_PESANAN_BARU,
-                'new_status' => Order::STATUS_DIJADWALKAN,
-            ])
-            ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
-            ->log('Order technician assigned');
+        $order->load(['technician', 'masjid']);
+        $tglIndo = Carbon::parse($serviceDate)->translatedFormat('d F Y');
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_STATUS,
+            action: 'order.assigned',
+            title: $wasScheduled ? 'Memperbarui jadwal & teknisi' : 'Menugaskan teknisi & menetapkan jadwal kunjungan',
+            description: 'Teknisi: ' . ($order->technician?->name ?? '-') . " • Jadwal: {$tglIndo}, {$serviceTime}.",
+            order: $order,
+        );
 
         return back()->with('success', "Pesanan {$order->order_number} berhasil dijadwalkan dan ditugaskan ke {$order->technician->name}.");
     }
@@ -213,7 +210,7 @@ class AdminController extends Controller
         $activeOrders = Order::with('masjid:id,name')
             ->whereIn('status', [Order::STATUS_DIJADWALKAN, Order::STATUS_DIKERJAKAN])
             ->when($excludeOrderId > 0, fn ($q) => $q->where('id', '!=', $excludeOrderId))
-            ->get(['id', 'technician_id', 'masjid_id', 'service_date', 'service_time', 'order_number']);
+            ->get(['id', 'technician_id', 'masjid_id', 'service_date', 'service_time', 'order_number', 'ac_count']);
 
         $schedules = $technicians->map(function ($tech) use ($activeOrders, $date) {
             $assigned = $activeOrders->where('technician_id', $tech->id)->values();
@@ -223,11 +220,15 @@ class AdminController extends Controller
                 fn ($o) => $o->service_date?->toDateString() === $date
             )->values();
 
+            $totalAcUnits = (int) $assigned->sum('ac_count');
+
             return [
                 'id' => $tech->id,
                 'name' => $tech->name,
                 'phone' => $tech->phone,
                 'task_count' => $assigned->count(),
+                'total_ac_units' => $totalAcUnits,
+                'estimated_minutes' => $totalAcUnits * self::MINUTES_PER_AC_UNIT,
                 'tasks' => $tasksForDate->map(fn ($o) => [
                     'order_id' => $o->id,
                     'order_number' => $o->order_number,
@@ -277,16 +278,14 @@ class AdminController extends Controller
             'paid_at' => now(),
         ]);
 
-        Activity::performedOn($order)
-            ->withProperties([
-                'order_number' => $order->order_number,
-                'payment_method' => $request->input('payment_method'),
-                'grand_total' => $order->grandTotal(),
-                'previous_status' => Order::STATUS_MENUNGGU_VERIFIKASI,
-                'new_status' => Order::STATUS_SELESAI,
-            ])
-            ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
-            ->log('Payment verified');
+        $metodeLabel = self::resolvePaymentMethodLabel($order->payment_method);
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_PAYMENT,
+            action: 'payment.confirmed',
+            title: 'Memverifikasi pembayaran LUNAS & menerbitkan kuitansi resmi',
+            description: "Metode: {$metodeLabel} • Total dibayar: Rp " . number_format($order->grandTotal(), 0, ',', '.') . '.',
+            order: $order,
+        );
 
         return redirect()->route('admin.order.receipt', $order->id)
             ->with('success', "Pembayaran untuk {$order->order_number} berhasil diverifikasi LUNAS. Kuitansi resmi siap dikirim.");
@@ -304,20 +303,20 @@ class AdminController extends Controller
             return back()->with('error', 'Pesanan telah berstatus final dan tidak dapat dibatalkan.');
         }
 
+        $reason = $request->input('reason', 'Atas permintaan pemesan');
+
         $order->update([
             'status' => Order::STATUS_BATAL,
-            'additional_notes' => trim(($order->additional_notes ?? '') . ' [Dibatalkan oleh Admin: ' . $request->input('reason', 'Atas permintaan pemesan') . ']'),
+            'additional_notes' => trim(($order->additional_notes ?? '') . ' [Dibatalkan oleh Admin: ' . $reason . ']'),
         ]);
 
-        Activity::performedOn($order)
-            ->withProperties([
-                'order_number' => $order->order_number,
-                'reason' => $request->input('reason', 'Atas permintaan pemesan'),
-                'previous_status' => $order->getOriginal('status'),
-                'new_status' => Order::STATUS_BATAL,
-            ])
-            ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
-            ->log('Order cancelled');
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_STATUS,
+            action: 'order.cancelled',
+            title: 'Membatalkan pesanan',
+            description: "Alasan: {$reason}.",
+            order: $order,
+        );
 
         return back()->with('success', "Pesanan {$order->order_number} telah dibatalkan.");
     }

@@ -66,6 +66,9 @@ class AuthController extends Controller
         if (Auth::attempt([$field => $loginInput, 'password' => $password], $remember)) {
             $request->session()->regenerate();
 
+            $intended = $request->session()->pull('url.intended');
+            $intendedPath = is_string($intended) ? (string) parse_url($intended, PHP_URL_PATH) : '';
+
             /** @var User $user */
             $user = Auth::user();
 

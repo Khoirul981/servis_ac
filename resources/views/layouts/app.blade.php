@@ -34,11 +34,15 @@
                             </a>
                             <a href="{{ route('admin.masjids.index') }}"
                                class="px-3 py-1.5 rounded-md transition-colors {{ request()->routeIs('admin.masjids.*') ? 'bg-[#1E3E34] text-white font-semibold' : 'text-gray-700 hover:text-gray-900' }}">
-                                Data Masjid & AC
+                                Data Masjid &amp; AC
                             </a>
                             <a href="{{ route('admin.users.index') }}"
                                class="px-3 py-1.5 rounded-md transition-colors {{ request()->routeIs('admin.users.*') ? 'bg-[#1E3E34] text-white font-semibold' : 'text-gray-700 hover:text-gray-900' }}">
                                 Akun Petugas
+                            </a>
+                            <a href="{{ route('admin.activity-logs.index') }}"
+                               class="px-3 py-1.5 rounded-md transition-colors {{ request()->routeIs('admin.activity-logs.*') ? 'bg-[#1E3E34] text-white font-semibold' : 'text-gray-700 hover:text-gray-900' }}">
+                                Log Aktivitas
                             </a>
                         </nav>
 

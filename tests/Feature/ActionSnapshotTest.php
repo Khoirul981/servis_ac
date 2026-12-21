@@ -146,7 +146,7 @@ class ActionSnapshotTest extends TestCase
             'new_masjid_name' => 'Masjid Baru Uji',
             'address' => 'Jl. Baru No. 2',
             'pic_name' => 'Bapak Baru',
-            'pic_phone' => '081234567890',
+            'pic_phone' => '081284561920',
             'service_items' => [
                 ['ac_type' => '1 PK', 'service_category' => 'Cuci Rutin', 'room_name' => 'Shaf Depan', 'quantity' => 2],
             ],

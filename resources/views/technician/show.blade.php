@@ -431,6 +431,9 @@
     <!-- ========================================================================= -->
     <!-- LANGKAH 3: BIAYA TAMBAHAN SPAREPART / SUKU CADANG -->
     <!-- ========================================================================= -->
+    @php
+        $hasSpareparts = $order->spareparts->isNotEmpty() || $order->additional_amount > 0;
+    @endphp
     <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm space-y-4"
          x-data="{
              showAddForm: false,
@@ -459,10 +462,6 @@
                         class="text-xs font-semibold text-[#1E3E34] hover:underline cursor-pointer">
                     <span x-text="showAddForm ? 'Tutup Form' : '+ Tambah Suku Cadang'"></span>
                 </button>
-            @else
-                <span class="px-2.5 py-1 rounded text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
-                    Terkunci
-                </span>
             @elseif($hasSpareparts)
                 <button type="button"
                         x-show="!showAddForm"
@@ -473,6 +472,10 @@
                     </svg>
                     <span>Tambah</span>
                 </button>
+            @else
+                <span class="px-2.5 py-1 rounded text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+                    Terkunci
+                </span>
             @endif
         </div>
 
@@ -709,17 +712,6 @@
                     Konfirmasi Pekerjaan Servis Selesai & Kunci Data
                 </button>
             </form>
-            @else
-            <!-- Indikator Pekerjaan Fisik Telah Selesai -->
-            <div class="p-4 rounded-xl bg-[#DCFCE7] border border-[#86EFAC] text-xs space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-[#15803D] font-bold flex items-center gap-1.5">
-                        <span class="w-2.5 h-2.5 rounded-full bg-[#15803D]"></span>
-                        Pekerjaan servis telah selesai dikerjakan di lokasi.
-                    </span>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#15803D] text-white">LOKASI SELESAI</span>
-                </div>
-            </div>
         @else
             <div class="p-4 sm:p-5 rounded-xl bg-[#DCFCE7] border border-[#86EFAC] space-y-3">
                 <div class="flex items-center justify-between gap-2">

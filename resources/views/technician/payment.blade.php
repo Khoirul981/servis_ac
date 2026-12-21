@@ -246,7 +246,6 @@
                             </p>
                         </div>
                     </div>
-                @endif
 
                     <!-- Unggah Foto Bukti Transfer / Pembayaran -->
                     <div class="space-y-2">

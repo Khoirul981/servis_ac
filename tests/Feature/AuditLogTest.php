@@ -160,6 +160,7 @@ class AuditLogTest extends TestCase
         $order->update(['status' => Order::STATUS_MENUNGGU_VERIFIKASI]);
         $this->actingAs($admin)->post('/admin/order/' . $order->id . '/pay', [
             'payment_method' => 'qris',
+            'password' => 'password',
         ])->assertRedirect();
 
         $this->assertDatabaseHas('activity_logs', [
@@ -276,7 +277,7 @@ class AuditLogTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Operasional');
-        $response->assertSee('Masjid &amp; AC', false);
+        $response->assertSee('Data Masjid & AC');
         $response->assertSee('Petugas');
         $response->assertSee('Log Aktivitas');
         $response->assertSee('Riwayat Pesanan');

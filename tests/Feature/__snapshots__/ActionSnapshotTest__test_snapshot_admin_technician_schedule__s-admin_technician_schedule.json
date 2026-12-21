@@ -6,6 +6,8 @@
             "name": "Teknisi Uji",
             "phone": "081298765432",
             "task_count": 1,
+            "total_ac_units": 1,
+            "estimated_minutes": 40,
             "tasks": []
         }
     ]

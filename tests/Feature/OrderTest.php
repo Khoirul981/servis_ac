@@ -108,7 +108,7 @@ class OrderTest extends TestCase
             'new_masjid_name' => 'Spam Masjid',
             'address' => 'Spam Address',
             'pic_name' => 'Bot',
-            'pic_phone' => '081234567890',
+            'pic_phone' => '081284561920',
             'dkm_complaint' => 'Cuci Rutin',
             'ac_count' => 1,
         ]);
@@ -154,7 +154,7 @@ class OrderTest extends TestCase
     {
         $admin = User::factory()->create([
             'role' => User::ROLE_ADMIN,
-            'phone' => '081234567890',
+            'phone' => '081284561920',
         ]);
 
         $masjid = Masjid::factory()->create([
@@ -303,7 +303,7 @@ class OrderTest extends TestCase
         $this->get('/pesan/kuitansi/SO-20261121-009')->assertForbidden();
 
         // Cek link pesanan di pesan WhatsApp kuitansi
-        $receiptResponse->assertSee(route('order.status', ['order_number' => 'SO-20261121-009']), false);
+        $receiptResponse->assertSee(rawurlencode(route('order.status', ['order_number' => 'SO-20261121-009'])), false);
     }
 
     /**
@@ -452,8 +452,8 @@ class OrderTest extends TestCase
      */
     public function test_order_rejects_ac_unit_not_belonging_to_masjid(): void
     {
-        $masjidA = Masjid::factory()->create(['name' => 'Masjid A', 'pic_phone' => '081234567890']);
-        $masjidB = Masjid::factory()->create(['name' => 'Masjid B', 'pic_phone' => '081234567891']);
+        $masjidA = Masjid::factory()->create(['name' => 'Masjid A', 'pic_phone' => '081284561920']);
+        $masjidB = Masjid::factory()->create(['name' => 'Masjid B', 'pic_phone' => '081374829105']);
 
         $foreignUnit = \App\Models\AcUnit::create([
             'masjid_id' => $masjidA->id,
@@ -467,7 +467,7 @@ class OrderTest extends TestCase
             'masjid_id' => $masjidB->id,
             'address' => 'Jl. B',
             'pic_name' => 'Pak B',
-            'pic_phone' => '081234567891',
+            'pic_phone' => '081374829105',
             'service_items' => [
                 [
                     'ac_type' => '1 PK',
@@ -488,7 +488,7 @@ class OrderTest extends TestCase
      */
     public function test_order_rejects_quantity_exceeding_registered_units(): void
     {
-        $masjid = Masjid::factory()->create(['name' => 'Masjid Terbatas', 'pic_phone' => '081234567890']);
+        $masjid = Masjid::factory()->create(['name' => 'Masjid Terbatas', 'pic_phone' => '081284561920']);
         \App\Models\AcUnit::create([
             'masjid_id' => $masjid->id,
             'room_name' => 'Ruang Utama',
@@ -502,7 +502,7 @@ class OrderTest extends TestCase
             'masjid_id' => $masjid->id,
             'address' => 'Jl. Terbatas',
             'pic_name' => 'Pak C',
-            'pic_phone' => '081234567890',
+            'pic_phone' => '081284561920',
             'service_items' => [
                 [
                     'ac_type' => '1 PK',
@@ -522,7 +522,7 @@ class OrderTest extends TestCase
             'masjid_id' => $masjid->id,
             'address' => 'Jl. Terbatas',
             'pic_name' => 'Pak C',
-            'pic_phone' => '081234567890',
+            'pic_phone' => '081284561920',
             'service_items' => [
                 [
                     'ac_type' => '1 PK',
@@ -569,7 +569,7 @@ class OrderTest extends TestCase
     {
         $admin = User::factory()->create([
             'role' => User::ROLE_ADMIN,
-            'phone' => '081234567890',
+            'phone' => '081284561920',
         ]);
         $masjid = Masjid::factory()->create([
             'name' => 'Masjid WA',
@@ -590,6 +590,6 @@ class OrderTest extends TestCase
         // Kontak cocok -> redirect ke WhatsApp Admin (server-side)
         $response = $this->get('/pesan/whatsapp/SO-20261121-556?contact=081234509876');
         $response->assertStatus(302);
-        $this->assertStringStartsWith('https://wa.me/6281234567890', (string) $response->headers->get('Location'));
+        $this->assertStringStartsWith('https://wa.me/6281284561920', (string) $response->headers->get('Location'));
     }
 }
