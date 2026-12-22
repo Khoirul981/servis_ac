@@ -386,7 +386,7 @@
 
     <!-- Judul Halaman -->
     <div class="text-center space-y-1.5 pt-1">
-        <span class="inline-block bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C] text-xs font-bold px-3 py-1 rounded-full">
+        <span class="inline-block bg-[#FEF7E6] text-[#925E12] border border-[#925E12] text-xs font-bold px-3 py-1 rounded-full">
             Layanan Resmi Perawatan AC Masjid
         </span>
         <h1 class="text-2xl font-bold text-[#111827] tracking-tight">
@@ -398,7 +398,7 @@
     </div>
 
     <!-- 2 Tab Besar: Pesan Servis Baru vs Cek Status Pesanan -->
-    <div class="grid grid-cols-2 gap-1.5 sm:gap-2 bg-white p-1 sm:p-1.5 rounded-2xl border-2 border-[#D6D3C9] shadow-xs">
+    <div class="grid grid-cols-2 gap-1.5 sm:gap-2 bg-white p-1 sm:p-1.5 rounded-2xl border-2 border-[#78716C] shadow-xs">
         <button type="button"
                 @click="activeMode = 'pesan'"
                 :class="activeMode === 'pesan' ? 'bg-[#164236] text-white font-bold shadow-xs border-b-[3px] border-[#C68B2C]' : 'bg-transparent text-[#111827] hover:bg-[#FEF7E6] font-semibold'"
@@ -416,7 +416,7 @@
     <!-- ========================================================================= -->
     <!-- TAB 2: CEK STATUS PESANAN (FOKUS & LEGA) -->
     <!-- ========================================================================= -->
-    <div x-show="activeMode === 'lacak'" x-cloak class="bg-white rounded-2xl border-2 border-[#D6D3C9] border-t-4 border-t-[#C68B2C] p-4 sm:p-6 shadow-sm space-y-4">
+    <div x-show="activeMode === 'lacak'" x-cloak class="bg-white rounded-2xl border-2 border-[#78716C] border-t-4 border-t-[#C68B2C] p-4 sm:p-6 shadow-sm space-y-4">
         <div class="space-y-1">
             <h2 class="text-xl font-bold text-[#111827]">Cek Status Pesanan Anda</h2>
             <p class="text-sm sm:text-base text-[#374151] leading-relaxed">
@@ -435,7 +435,7 @@
                        value="{{ old('track_order_number', request('order_number')) }}"
                        required
                        placeholder="Contoh: SO-{{ now()->format('Ymd') }}-A1B2C3"
-                       class="w-full min-h-[52px] px-4 py-3 bg-white border-2 {{ $errors->has('track_order_number') ? 'border-red-500 bg-red-50' : 'border-[#A8A29E]' }} rounded-xl text-[#111827] text-base sm:text-lg font-mono font-bold placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
+                       class="w-full min-h-[52px] px-4 py-3 bg-white border-2 {{ $errors->has('track_order_number') ? 'border-red-500 bg-red-50' : 'border-[#78716C]' }} rounded-xl text-[#111827] text-base sm:text-lg font-mono font-bold placeholder-[#1F2937] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
                 @error('track_order_number')
                     <p class="text-sm text-red-700 font-semibold">{{ $message }}</p>
                 @enderror
@@ -473,10 +473,10 @@
             <div class="flex items-center justify-between gap-1">
                 <template x-for="s in steps" :key="s.n">
                     <button type="button" @click="goToStep(s.n)"
-                            :class="step === s.n ? 'bg-[#1E3E34] text-white shadow-sm' : (s.n <= maxStep ? 'bg-[#EBF2EE] text-[#1E3E34]' : 'bg-gray-100 text-gray-400')"
+                            :class="step === s.n ? 'bg-[#1E3E34] text-white shadow-sm' : (s.n <= maxStep ? 'bg-[#EBF2EE] text-[#1E3E34]' : 'bg-gray-100 text-[#111827]')"
                             class="flex-1 min-h-[42px] px-1 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5">
                         <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0"
-                              :class="step === s.n ? 'bg-white text-[#1E3E34]' : (s.n < step ? 'bg-[#1E3E34] text-white' : 'bg-gray-200 text-gray-500')"
+                              :class="step === s.n ? 'bg-white text-[#1E3E34]' : (s.n < step ? 'bg-[#1E3E34] text-white' : 'bg-gray-200 text-[#111827]')"
                               x-text="s.n < step ? '✓' : s.n"></span>
                         <span class="hidden sm:inline" x-text="s.label"></span>
                     </button>
@@ -485,7 +485,7 @@
 
             <!-- BAGIAN 1: LOKASI MASJID -->
             <div id="order-step-1" x-show="step === 1" x-cloak class="space-y-4">
-                <div class="pb-2 border-b border-gray-100">
+                <div class="pb-2 border-b border-[#78716C]">
                     <h2 class="text-base font-semibold text-gray-900">
                         1. Lokasi Masjid atau Musholla
                     </h2>
@@ -496,7 +496,7 @@
                     <button type="button"
                             @click="switchMasjidMode('0')"
                             :aria-pressed="isNewMasjid === '0'"
-                            :class="isNewMasjid === '0' ? 'border-[#164236] bg-[#EBF2EE] ring-2 ring-[#164236]/15 shadow-xs' : 'border-[#D6D3C9] bg-[#FAF9F6] hover:border-[#164236]/55 hover:bg-[#EBF2EE]/45'"
+                            :class="isNewMasjid === '0' ? 'border-[#164236] bg-[#EBF2EE] ring-2 ring-[#164236]/15 shadow-xs' : 'border-[#78716C] bg-[#FAF9F6] hover:border-[#164236]/55 hover:bg-[#EBF2EE]/45'"
                             class="min-h-[86px] sm:min-h-[96px] p-3 sm:p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all flex flex-col justify-between">
                         <div class="flex items-center justify-between gap-2 w-full">
                             <span :class="isNewMasjid === '0' ? 'bg-[#164236] text-white' : 'bg-[#EBF2EE] text-[#164236] border border-[#164236]/20'"
@@ -506,7 +506,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
                                 </svg>
                             </span>
-                            <span :class="isNewMasjid === '0' ? 'bg-[#164236] text-white' : 'bg-white border-2 border-[#A8A29E]'"
+                            <span :class="isNewMasjid === '0' ? 'bg-[#164236] text-white' : 'bg-white border-2 border-[#78716C]'"
                                   class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors"
                                   aria-hidden="true">
                                 <svg x-show="isNewMasjid === '0'" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
@@ -524,10 +524,10 @@
                     <button type="button"
                             @click="switchMasjidMode('1')"
                             :aria-pressed="isNewMasjid === '1'"
-                            :class="isNewMasjid === '1' ? 'border-solid border-[#C68B2C] bg-[#FEF7E6] ring-2 ring-[#C68B2C]/20 shadow-xs' : 'border-dashed border-[#C68B2C]/65 bg-white hover:border-[#C68B2C] hover:bg-[#FEF7E6]/50'"
+                            :class="isNewMasjid === '1' ? 'border-solid border-[#925E12] bg-[#FEF7E6] ring-2 ring-[#C68B2C]/20 shadow-xs' : 'border-dashed border-[#78716C] bg-white hover:border-[#78716C] hover:bg-[#FEF7E6]/50'"
                             class="min-h-[86px] sm:min-h-[96px] p-3 sm:p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all flex flex-col justify-between">
                         <div class="flex items-center justify-between gap-2 w-full">
-                            <span :class="isNewMasjid === '1' ? 'bg-[#925E12] text-white' : 'bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]/35'"
+                            <span :class="isNewMasjid === '1' ? 'bg-[#925E12] text-white' : 'bg-[#FEF7E6] text-[#925E12] border border-[#925E12]/35'"
                                   class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                                   aria-hidden="true">
                                 <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -561,16 +561,16 @@
                            @focus="showDropdown = true; searchMasjid()"
                            @input="searchMasjid(); showDropdown = true"
                            placeholder="Ketik nama masjid (contoh: Al-Muhajirin)"
-                           class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base font-medium placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
+                           class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base font-medium placeholder-[#1F2937] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
 
                     <!-- Kotak Rekomendasi Autocomplete Lega -->
                     <div x-show="showDropdown && filteredMasjids.length > 0"
                          @click.away="showDropdown = false"
-                         class="absolute z-30 left-0 right-0 mt-1 bg-white border-2 border-[#C68B2C] rounded-xl shadow-lg max-h-64 overflow-y-auto">
+                         class="absolute z-30 left-0 right-0 mt-1 bg-white border-2 border-[#78716C] rounded-xl shadow-lg max-h-64 overflow-y-auto">
                         <template x-for="item in filteredMasjids" :key="item.id">
                             <button type="button"
                                     @click="selectMasjid(item)"
-                                    class="w-full text-left px-4 py-3.5 hover:bg-[#FEF7E6] border-b border-[#D6D3C9] last:border-0 transition-colors cursor-pointer">
+                                    class="w-full text-left px-4 py-3.5 hover:bg-[#FEF7E6] border-b border-[#78716C] last:border-0 transition-colors cursor-pointer">
                                 <span class="block text-base font-bold text-[#111827]" x-text="item.name"></span>
                                 <span class="block text-sm text-[#374151] mt-0.5" x-text="item.address"></span>
                             </button>
@@ -593,7 +593,7 @@
                                id="new_masjid_name"
                                x-model="newMasjidName"
                                placeholder="Contoh: Masjid Jamie Al-Barkah"
-                               class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
+                               class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base placeholder-[#1F2937] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
                         @error('new_masjid_name')
                             <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
                         @enderror
@@ -609,7 +609,7 @@
                                   x-model="address"
                                   required
                                   placeholder="Contoh: Jl. Melati No. 12, RT 03/RW 05, Kel. Sukamaju, Kec. Cilodong, Depok"
-                                  class="w-full px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30"></textarea>
+                                  class="w-full px-4 py-3 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base placeholder-[#1F2937] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30"></textarea>
                         @error('address')
                             <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
                         @enderror
@@ -628,14 +628,14 @@
                                       x-text="'Total ' + selectedMasjidUnits.reduce((acc, u) => acc + (parseInt(u.quantity) || 1), 0) + ' Unit'"></span>
                             </div>
 
-                            <div class="divide-y divide-[#D6D3C9] bg-white rounded-xl border border-[#D6D3C9] overflow-hidden text-sm sm:text-base">
+                            <div class="divide-y divide-[#78716C] bg-white rounded-xl border border-[#78716C] overflow-hidden text-sm sm:text-base">
                                 <template x-for="unit in selectedMasjidUnits" :key="unit.id">
                                     <div class="p-2.5 sm:p-3 flex items-center justify-between gap-2">
                                         <div class="min-w-0">
                                             <strong class="text-[#111827] block" x-text="unit.room_name"></strong>
                                             <span class="text-[#374151] text-sm" x-text="(unit.brand ? unit.brand + ' • ' : '') + unit.ac_type"></span>
                                         </div>
-                                        <span class="px-2.5 py-1 rounded-lg bg-[#F6F5F0] border border-[#D6D3C9] text-[#111827] font-bold text-xs sm:text-sm whitespace-nowrap shrink-0"
+                                        <span class="px-2.5 py-1 rounded-lg bg-[#F6F5F0] border border-[#78716C] text-[#111827] font-bold text-xs sm:text-sm whitespace-nowrap shrink-0"
                                               x-text="(unit.quantity || 1) + ' Unit'"></span>
                                     </div>
                                 </template>
@@ -653,7 +653,7 @@
                     </template>
 
                     <template x-if="selectedMasjidUnits.length === 0">
-                        <div class="p-4 rounded-xl bg-[#F6F5F0] border border-[#D6D3C9] text-sm text-[#374151]">
+                        <div class="p-4 rounded-xl bg-[#F6F5F0] border border-[#78716C] text-sm text-[#111827]">
                             <strong class="text-[#111827] block">Belum ada daftar unit AC tersimpan untuk masjid ini.</strong>
                             <span>Teknisi kami akan mencatat kapasitas PK unit AC saat datang ke lokasi.</span>
                         </div>
@@ -663,7 +663,7 @@
 
             <!-- BAGIAN 2: KONTAK -->
             <div id="order-step-2" x-show="step === 2" x-cloak class="space-y-4 pt-2">
-                <h2 class="text-base font-semibold text-gray-900 pb-2 border-b border-gray-100">
+                <h2 class="text-base font-semibold text-gray-900 pb-2 border-b border-[#78716C]">
                     2. Siapa yang Memesan?
                 </h2>
 
@@ -675,10 +675,10 @@
                             <button type="button"
                                     @click="contactRole = role.value"
                                     :aria-pressed="contactRole === role.value"
-                                    :class="contactRole === role.value ? 'border-[#164236] bg-[#EBF2EE] ring-2 ring-[#164236]/15' : 'border-[#D6D3C9] bg-[#FAF9F6] hover:border-[#164236]/55'"
+                                    :class="contactRole === role.value ? 'border-[#164236] bg-[#EBF2EE] ring-2 ring-[#164236]/15' : 'border-[#78716C] bg-[#FAF9F6] hover:border-[#164236]/55'"
                                     class="min-h-[52px] px-4 py-3 rounded-xl border-2 text-left font-bold text-sm sm:text-base text-[#111827] flex items-center justify-between gap-3 cursor-pointer transition-all">
                                 <span x-text="role.label"></span>
-                                <span :class="contactRole === role.value ? 'bg-[#164236] text-white' : 'bg-white border-2 border-[#A8A29E]'"
+                                <span :class="contactRole === role.value ? 'bg-[#164236] text-white' : 'bg-white border-2 border-[#78716C]'"
                                       class="w-5 h-5 rounded-full flex items-center justify-center shrink-0" aria-hidden="true">
                                     <svg x-show="contactRole === role.value" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
@@ -689,7 +689,7 @@
                     </div>
                 </div>
 
-                <div class="pt-3 border-t border-[#D6D3C9] space-y-4">
+                <div class="pt-3 border-t border-[#78716C] space-y-4">
                     <div class="space-y-1.5">
                         <label for="pic_name" class="block text-base font-bold text-[#111827]">
                             Nama Lengkap <span class="text-red-600" aria-hidden="true">*</span>
@@ -700,7 +700,7 @@
                                x-model="picName"
                                required
                                placeholder="Contoh: Bapak H. Bambang"
-                               class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
+                               class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base placeholder-[#1F2937] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
                         @error('pic_name')
                             <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
                         @enderror
@@ -713,7 +713,7 @@
                             </label>
                             <span x-show="picPhone.length > 0"
                                   x-cloak
-                                  class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]"
+                                  class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-[#FEF7E6] text-[#925E12] border border-[#925E12]"
                                   x-text="picPhone.length + ' digit'"></span>
                         </div>
                         <span id="pic_phone-hint" class="block text-xs sm:text-sm text-[#374151]">
@@ -736,7 +736,7 @@
                                data-error="pic_phone-error"
                                @error('pic_phone') aria-invalid="true" @enderror
                                placeholder="081284561920"
-                               class="wa-phone-input w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base font-mono font-bold placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
+                               class="wa-phone-input w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base font-mono font-bold placeholder-[#1F2937] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
                         <p id="pic_phone-error" class="wa-phone-error text-xs sm:text-sm font-semibold text-red-700 mt-1">
                             Nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit).
                         </p>
@@ -749,7 +749,7 @@
 
             <!-- BAGIAN 3: RINCIAN AC & KATEGORI LAYANAN SERVIS -->
             <div id="order-step-3" x-show="step === 3" x-cloak class="space-y-4 pt-2">
-                <div class="pb-2 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="pb-2 border-b border-[#78716C] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                         <h2 class="text-base font-semibold text-gray-900">
                             3. Rincian AC & Kategori Layanan Servis
@@ -762,7 +762,7 @@
                     <!-- Daftar Baris Item AC -->
                     <div class="space-y-5">
                         <template x-for="(row, index) in serviceRows" :key="index">
-                            <div :class="index % 2 === 0 ? 'border-[#164236]/45 bg-white' : 'border-[#C68B2C] bg-[#FFFDF7]'"
+                            <div :class="index % 2 === 0 ? 'border-[#78716C] bg-white' : 'border-[#78716C] bg-[#FFFDF7]'"
                                  class="rounded-2xl border-2 overflow-hidden shadow-sm">
                                 <input type="hidden" :name="'service_items[' + index + '][ac_type]'" :value="row.ac_type">
                                 <input type="hidden" :name="'service_items[' + index + '][service_category]'" :value="row.service_category">
@@ -788,7 +788,7 @@
                                     <button type="button"
                                             x-show="serviceRows.length > 1"
                                             @click="removeRow(index)"
-                                            class="min-h-[34px] px-3 py-1 rounded-lg bg-white/95 hover:bg-red-50 text-red-700 border border-red-200 font-bold text-xs sm:text-sm shrink-0 cursor-pointer">
+                                            class="min-h-[34px] px-3 py-1 rounded-lg bg-white/95 hover:bg-red-50 text-red-700 border border-red-500 font-bold text-xs sm:text-sm shrink-0 cursor-pointer">
                                         Hapus
                                     </button>
                                 </div>
@@ -804,7 +804,7 @@
                                             <template x-for="pk in pkOptions" :key="pk">
                                                 <button type="button"
                                                         @click="row.ac_type = pk"
-                                                        :class="row.ac_type === pk ? 'bg-[#164236] text-[#FEF7E6] border-[#C68B2C] font-bold shadow-xs' : 'bg-white text-[#111827] border-[#A8A29E] hover:bg-[#FEF7E6] hover:border-[#C68B2C] font-semibold'"
+                                                        :class="row.ac_type === pk ? 'bg-[#164236] text-[#FEF7E6] border-[#C68B2C] font-bold shadow-xs' : 'bg-white text-[#111827] border-[#78716C] hover:bg-[#FEF7E6] hover:border-[#78716C] font-semibold'"
                                                         class="min-h-[44px] px-1.5 py-2 rounded-xl border-2 text-xs sm:text-sm transition-colors cursor-pointer text-center"
                                                         x-text="pk">
                                                 </button>
@@ -821,7 +821,7 @@
                                             <template x-for="cat in categoriesMeta" :key="cat.key">
                                                 <button type="button"
                                                         @click="row.service_category = cat.key"
-                                                        :class="row.service_category === cat.key ? 'border-[#C68B2C] bg-[#FEF7E6]' : 'border-[#D6D3C9] bg-white hover:border-[#A8A29E]'"
+                                                        :class="row.service_category === cat.key ? 'border-[#925E12] bg-[#FEF7E6]' : 'border-[#78716C] bg-white hover:border-[#78716C]'"
                                                         class="w-full p-3 sm:p-3.5 rounded-xl border-2 text-left cursor-pointer transition-colors flex items-center justify-between gap-2.5 sm:gap-3">
                                                     <div>
                                                         <span class="block font-bold text-sm sm:text-base text-[#111827]" x-text="cat.title"></span>
@@ -846,7 +846,7 @@
                                     <div class="flex items-center gap-1.5">
                                         <button type="button" 
                                                 @click="if (row.quantity > 1) row.quantity--" 
-                                                class="w-10 h-10 rounded-lg bg-white border border-gray-300 text-gray-800 hover:bg-gray-100 font-bold text-lg flex items-center justify-center cursor-pointer">
+                                                class="w-10 h-10 rounded-lg bg-white border border-[#78716C] text-gray-800 hover:bg-gray-100 font-bold text-lg flex items-center justify-center cursor-pointer">
                                             &minus;
                                         </button>
                                         <input type="number" 
@@ -854,7 +854,7 @@
                                                min="1" 
                                                :max="rowMaxQty(row)" 
                                                @change="if (!row.quantity || row.quantity < 1) row.quantity = 1; if (row.quantity > rowMaxQty(row)) row.quantity = rowMaxQty(row);"
-                                               class="w-16 h-10 text-center rounded-lg border border-gray-300 bg-white font-bold text-sm text-gray-900 outline-none focus:border-[#1E3E34]">
+                                               class="w-16 h-10 text-center rounded-lg border border-[#78716C] bg-white font-bold text-sm text-gray-900 outline-none focus:border-[#1E3E34]">
                                         <button type="button" 
                                                 @click="if (row.quantity < rowMaxQty(row)) row.quantity++" 
                                                 :class="row.quantity >= rowMaxQty(row) ? 'bg-gray-300 cursor-not-allowed' : 'bg-[#1E3E34] hover:bg-[#142B24]'"
@@ -869,9 +869,9 @@
                             </div>
 
                                 <!-- Footer Subtotal Baris -->
-                                <div :class="index % 2 === 0 ? 'bg-[#F6F5F0] border-t border-[#D6D3C9]' : 'bg-[#FEF7E6]/70 border-t border-[#C68B2C]/35'"
+                                <div :class="index % 2 === 0 ? 'bg-[#F6F5F0] border-t border-[#78716C]' : 'bg-[#FEF7E6]/70 border-t border-[#C68B2C]/35'"
                                      class="px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-1 text-sm sm:text-base">
-                                    <span class="text-[#374151]">
+                                    <span class="text-[#111827]">
                                         Tarif: <strong class="text-[#111827]" x-text="'Rp ' + formatRupiah(getRowRate(row)) + ' / unit'"></strong>
                                     </span>
                                     <span class="font-bold text-[#164236]" x-text="'Subtotal: Rp ' + formatRupiah(getRowSubtotal(row))"></span>
@@ -883,7 +883,7 @@
                     <!-- Tombol Tambah Jenis AC Lain -->
                     <button type="button"
                             @click="addRow()"
-                            class="w-full min-h-[52px] py-3 px-4 rounded-xl border-2 border-dashed border-[#C68B2C] bg-[#FEF7E6] hover:bg-[#C68B2C] hover:text-white text-[#925E12] font-bold text-base flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                            class="w-full min-h-[52px] py-3 px-4 rounded-xl border-2 border-dashed border-[#925E12] bg-[#FEF7E6] hover:bg-[#925E12] hover:text-white text-[#925E12] font-bold text-base flex items-center justify-center gap-2 cursor-pointer transition-colors">
                         <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                         </svg>
@@ -894,7 +894,7 @@
 
             <!-- BAGIAN 4: JADWAL -->
             <div id="order-step-4" x-show="step === 4" x-cloak class="space-y-4 pt-2">
-                <h2 class="text-base font-semibold text-gray-900 pb-2 border-b border-gray-100">
+                <h2 class="text-base font-semibold text-gray-900 pb-2 border-b border-[#78716C]">
                     4. Jadwal Kedatangan
                 </h2>
 
@@ -908,7 +908,7 @@
                            x-model="serviceDate"
                            value="{{ old('service_date', now()->addDay()->toDateString()) }}"
                            min="{{ now()->toDateString() }}"
-                           class="w-full min-h-[50px] px-4 py-2.5 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base font-semibold focus:outline-none focus:border-[#164236]">
+                           class="w-full min-h-[50px] px-4 py-2.5 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base font-semibold focus:outline-none focus:border-[#164236]">
                 </div>
 
                 <div class="space-y-2">
@@ -918,7 +918,7 @@
                     <select name="service_time"
                             id="service_time"
                             x-model="serviceTime"
-                            class="w-full min-h-[46px] px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#1E3E34]">
+                            class="w-full min-h-[46px] px-4 py-2.5 bg-white border border-[#78716C] rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#1E3E34]">
                         <template x-for="opt in serviceTimeOptions" :key="opt.value">
                             <option :value="opt.value" x-text="opt.label + ' — ' + opt.hint"></option>
                         </template>
@@ -934,25 +934,25 @@
                            id="notes"
                            x-model="notes"
                            placeholder="Contoh: Butuh tangga tinggi untuk ruang sholat utama"
-                           class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236]">
+                           class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base placeholder-[#1F2937] focus:outline-none focus:border-[#164236]">
                 </div>
             </div>
 
             <!-- BAGIAN 5: RINGKASAN (READ-ONLY) & KIRIM -->
             <div id="order-step-5" x-show="step === 5" x-cloak class="space-y-4 pt-2">
-                <h2 class="text-base font-semibold text-gray-900 pb-2 border-b border-gray-100">
+                <h2 class="text-base font-semibold text-gray-900 pb-2 border-b border-[#78716C]">
                     5. Periksa Ringkasan Pesanan
                 </h2>
 
                 <div class="bg-white border-2 border-[#164236] border-t-4 border-t-[#C68B2C] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
-                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#78716C]">
                         <h3 class="text-lg sm:text-xl font-bold text-[#111827]">Ringkasan Pesanan Anda</h3>
-                        <span class="px-2.5 py-1 rounded-md bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C] text-xs font-bold whitespace-nowrap shrink-0">
+                        <span class="px-2.5 py-1 rounded-md bg-[#FEF7E6] text-[#925E12] border border-[#925E12] text-xs font-bold whitespace-nowrap shrink-0">
                             Siap Ditinjau
                         </span>
                     </div>
 
-                    <div class="space-y-1.5 text-sm sm:text-base text-[#374151] pb-3 border-b border-[#D6D3C9]">
+                    <div class="space-y-1.5 text-sm sm:text-base text-[#374151] pb-3 border-b border-[#78716C]">
                         <div>Masjid: <strong class="text-[#111827]" x-text="selectedMasjidDisplay"></strong></div>
                         <div x-show="isNewMasjid === '1'">Alamat: <strong class="text-[#111827]" x-text="address || 'Belum diisi'"></strong></div>
                         <div>Pemesan: <strong class="text-[#111827]" x-text="contactRoleLabel + ' — ' + (picName || 'Belum diisi')"></strong></div>
@@ -974,7 +974,7 @@
                         </template>
                     </div>
 
-                    <div class="pt-3 border-t-2 border-[#D6D3C9] flex items-center justify-between gap-2">
+                    <div class="pt-3 border-t-2 border-[#78716C] flex items-center justify-between gap-2">
                         <div>
                             <span class="block text-base font-bold text-[#111827]">Perkiraan Biaya Awal</span>
                             <span class="block text-xs sm:text-sm text-[#374151]">*Belum pasti, menyesuaikan kondisi di lokasi</span>
@@ -991,7 +991,7 @@
 
                 @if(!empty($turnstileSiteKey))
                     <!-- Verifikasi Keamanan Otomatis (Cloudflare Turnstile) -->
-                    <div class="bg-white rounded-2xl border border-[#D6D3C9] p-4 shadow-xs space-y-2.5">
+                    <div class="bg-white rounded-2xl border border-[#78716C] p-4 shadow-xs space-y-2.5">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-sm font-bold text-[#111827]">Verifikasi Keamanan Otomatis</span>
                             <span class="text-[11px] font-semibold text-[#164236] bg-[#EBF2EE] border border-[#164236]/20 px-2 py-0.5 rounded-md">Anti-Bot</span>
@@ -1010,7 +1010,7 @@
             <!-- Navigasi Langkah -->
             <div class="flex items-center justify-between gap-3 pt-2">
                 <button type="button" x-show="step > 1" x-cloak @click="prevStep()"
-                        class="min-h-[48px] px-5 py-3 rounded-lg border border-gray-300 bg-white text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors cursor-pointer">
+                        class="min-h-[48px] px-5 py-3 rounded-lg border border-[#78716C] bg-white text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors cursor-pointer">
                     &larr; Kembali
                 </button>
                 <button type="button" x-show="step < steps.length" x-cloak @click="nextStep()"
@@ -1030,7 +1030,7 @@
             x-ref="confirmDialog"
             closedby="any"
             aria-labelledby="order-confirm-title"
-            class="m-auto w-[min(94vw,30rem)] rounded-2xl border border-[#D6D3C9] bg-white p-0 text-[#111827] shadow-2xl overflow-hidden">
+            class="m-auto w-[min(94vw,30rem)] rounded-2xl border border-[#78716C] bg-white p-0 text-[#111827] shadow-2xl overflow-hidden">
         <!-- Header Zamrud Motif Kisi Halus + Aksen Emas -->
         <div class="emerald-lattice-bg bg-[#164236] border-b-[3px] border-[#C68B2C] px-5 py-4 text-white flex items-start justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
@@ -1059,7 +1059,7 @@
         <!-- Isi Slip Ringkasan Pesanan -->
         <div class="p-4 sm:p-5 space-y-3.5 max-h-[65dvh] overflow-y-auto">
             <!-- Kartu Masjid & Pengurus -->
-            <div class="p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E7E5DC] flex items-start justify-between gap-3">
+            <div class="p-3.5 rounded-xl bg-[#FAF9F6] border border-[#78716C] flex items-start justify-between gap-3">
                 <div class="flex items-start gap-2.5 min-w-0">
                     <span class="w-9 h-9 rounded-lg bg-[#EBF2EE] text-[#164236] border border-[#164236]/20 flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1074,49 +1074,49 @@
                         <span class="block text-xs font-mono text-[#164236] font-semibold mt-0.5" x-text="picPhone"></span>
                     </div>
                 </div>
-                <span class="px-2.5 py-1 rounded-md bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]/60 text-[11px] font-bold whitespace-nowrap shrink-0">
+                <span class="px-2.5 py-1 rounded-md bg-[#FEF7E6] text-[#925E12] border border-[#925E12]/60 text-[11px] font-bold whitespace-nowrap shrink-0">
                     Siap Dikirim
                 </span>
             </div>
 
             <!-- 2 Tile Jadwal Kunjungan -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div class="p-3 rounded-xl bg-[#FAF9F6] border border-[#E7E5DC] flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-lg bg-white border border-[#D6D3C9] text-[#164236] flex items-center justify-center shrink-0" aria-hidden="true">
+                <div class="p-3 rounded-xl bg-[#FAF9F6] border border-[#78716C] flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-white border border-[#78716C] text-[#164236] flex items-center justify-center shrink-0" aria-hidden="true">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
                         </svg>
                     </span>
                     <div class="min-w-0">
-                        <span class="block text-[11px] font-semibold text-[#6B7280]">Hari &amp; Tanggal</span>
+                        <span class="block text-[11px] font-semibold text-[#1F2937]">Hari &amp; Tanggal</span>
                         <strong class="block text-xs sm:text-sm text-[#111827] leading-snug" x-text="formattedServiceDate"></strong>
                     </div>
                 </div>
-                <div class="p-3 rounded-xl bg-[#FAF9F6] border border-[#E7E5DC] flex items-center gap-2.5">
-                    <span class="w-8 h-8 rounded-lg bg-white border border-[#D6D3C9] text-[#925E12] flex items-center justify-center shrink-0" aria-hidden="true">
+                <div class="p-3 rounded-xl bg-[#FAF9F6] border border-[#78716C] flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-white border border-[#78716C] text-[#925E12] flex items-center justify-center shrink-0" aria-hidden="true">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                         </svg>
                     </span>
                     <div class="min-w-0">
-                        <span class="block text-[11px] font-semibold text-[#6B7280]">Waktu Kunjungan</span>
+                        <span class="block text-[11px] font-semibold text-[#1F2937]">Waktu Kunjungan</span>
                         <strong class="block text-xs sm:text-sm text-[#111827] leading-snug" x-text="serviceTime"></strong>
                     </div>
                 </div>
             </div>
 
             <!-- Rincian Item Layanan AC (Sama Lengkapnya dengan Ringkasan) -->
-            <div class="rounded-xl border border-[#E7E5DC] bg-white overflow-hidden">
-                <div class="px-3.5 py-2 bg-[#FAF9F6] border-b border-[#E7E5DC] flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-[#374151]">Rincian Layanan AC</span>
+            <div class="rounded-xl border border-[#78716C] bg-white overflow-hidden">
+                <div class="px-3.5 py-2 bg-[#FAF9F6] border-b border-[#78716C] flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-[#1F2937]">Rincian Layanan AC</span>
                     <span class="px-2 py-0.5 rounded-md bg-[#EBF2EE] text-[#164236] border border-[#164236]/20 text-xs font-bold" x-text="totalUnits + ' Unit AC'"></span>
                 </div>
-                <div class="divide-y divide-[#E7E5DC] text-xs sm:text-sm">
+                <div class="divide-y divide-[#78716C] text-xs sm:text-sm">
                     <template x-for="(row, idx) in serviceRows" :key="'confirm-' + idx">
                         <div class="px-3.5 py-2.5 flex items-start justify-between gap-3">
                             <div class="min-w-0 space-y-0.5">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="px-1.5 py-0.5 rounded bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]/45 font-bold text-[11px]"
+                                    <span class="px-1.5 py-0.5 rounded bg-[#FEF7E6] text-[#925E12] border border-[#925E12]/45 font-bold text-[11px]"
                                           x-text="row.quantity + 'x ' + row.ac_type"></span>
                                     <strong class="text-[#111827]" x-text="row.service_category"></strong>
                                 </div>
@@ -1129,8 +1129,8 @@
             </div>
 
             <!-- Catatan Tambahan (Jika Diisi) -->
-            <div x-show="notes.trim() !== ''" x-cloak class="px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#E7E5DC] text-xs sm:text-sm">
-                <span class="text-[#6B7280] font-semibold">Catatan Tambahan:</span>
+            <div x-show="notes.trim() !== ''" x-cloak class="px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] border border-[#78716C] text-xs sm:text-sm">
+                <span class="text-[#1F2937] font-semibold">Catatan Tambahan:</span>
                 <p class="text-[#111827] font-medium mt-0.5" x-text="notes"></p>
             </div>
 
@@ -1145,17 +1145,17 @@
             </div>
 
             <!-- Pengingat WhatsApp -->
-            <div class="px-3.5 py-2.5 rounded-xl bg-[#FEF7E6] border border-[#C68B2C]/45 text-xs text-[#925E12] leading-relaxed">
+            <div class="px-3.5 py-2.5 rounded-xl bg-[#FEF7E6] border border-[#925E12]/45 text-xs text-[#925E12] leading-relaxed">
                 Pastikan nomor WhatsApp aktif agar Admin dapat segera mengonfirmasi jadwal kedatangan teknisi.
             </div>
         </div>
 
         <!-- Bar Aksi Modal -->
-        <div class="px-4 sm:px-5 py-3.5 bg-[#FAF9F6] border-t border-[#E7E5DC] grid grid-cols-2 gap-2.5">
+        <div class="px-4 sm:px-5 py-3.5 bg-[#FAF9F6] border-t border-[#78716C] grid grid-cols-2 gap-2.5">
             <button type="button"
                     autofocus
                     @click="closeConfirmModal()"
-                    class="w-full min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-sm cursor-pointer transition-colors">
+                    class="w-full min-h-[46px] px-4 py-2 rounded-xl border border-[#78716C] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-sm cursor-pointer transition-colors">
                 Periksa Lagi
             </button>
             <button type="button"
