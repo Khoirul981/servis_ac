@@ -203,7 +203,7 @@
 
                 <!-- Total Akhir -->
                 <div class="bg-[#164236] text-white px-3.5 py-3.5 flex items-center justify-between gap-2 print:py-2.5">
-                    <span class="font-bold text-[#F2C96B] text-xs sm:text-sm uppercase tracking-wider">TOTAL DIBAYARKAN</span>
+                    <span class="font-bold text-[#D8E7DF] text-xs sm:text-sm uppercase tracking-wider">TOTAL DIBAYARKAN</span>
                     <span class="font-extrabold text-white text-lg sm:text-xl whitespace-nowrap">Rp {{ number_format($order->grandTotal(), 0, ',', '.') }}</span>
                 </div>
             </div>

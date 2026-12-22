@@ -2,24 +2,26 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AcUnit;
 use App\Models\ActivityLog;
+use App\Models\AcUnit;
 use App\Models\Order;
 use App\Models\OrderPhoto;
 use App\Models\OrderServiceItem;
 use App\Models\OrderSparepart;
 use App\Services\AcPricingService;
 use App\Services\ImageUploadService;
+use App\Services\ReceiptService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Spatie\Activitylog\Facades\Activity;
 
 class TechnicianController extends Controller
 {
+    public function __construct(private readonly ReceiptService $receiptService) {}
+
     /**
      * Beranda Tugas Teknisi (Mobile View).
      */
@@ -64,7 +66,7 @@ class TechnicianController extends Controller
         }
 
         // Tautan navigasi Google Maps
-        $encodedAddress = urlencode($order->masjid->name . ', ' . $order->masjid->address);
+        $encodedAddress = urlencode($order->masjid->name.', '.$order->masjid->address);
         $mapsUrl = "https://www.google.com/maps/search/?api=1&query={$encodedAddress}";
 
         // Tautan WhatsApp ke DKM/Marbot
@@ -89,14 +91,17 @@ class TechnicianController extends Controller
                 'status' => Order::STATUS_DIKERJAKAN,
             ]);
 
-            Activity::performedOn($order)
-                ->withProperties([
+            ActivityLog::record(
+                category: ActivityLog::CATEGORY_STATUS,
+                action: 'order.work_started',
+                title: 'Mulai pengerjaan di lokasi',
+                order: $order,
+                meta: [
                     'order_number' => $order->order_number,
                     'previous_status' => Order::STATUS_DIJADWALKAN,
                     'new_status' => Order::STATUS_DIKERJAKAN,
-                ])
-                ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
-                ->log('Order work started');
+                ],
+            );
         }
 
         return back()->with('success', 'Status diperbarui: Anda sedang mengerjakan servis di lokasi.');
@@ -122,14 +127,17 @@ class TechnicianController extends Controller
                 'status' => Order::STATUS_DIJADWALKAN,
             ]);
 
-            Activity::performedOn($order)
-                ->withProperties([
+            ActivityLog::record(
+                category: ActivityLog::CATEGORY_STATUS,
+                action: 'order.work_reverted',
+                title: 'Batalkan status tiba di lokasi',
+                order: $order,
+                meta: [
                     'order_number' => $order->order_number,
                     'previous_status' => Order::STATUS_DIKERJAKAN,
                     'new_status' => Order::STATUS_DIJADWALKAN,
-                ])
-                ->when(Auth::user(), fn ($log) => $log->causedBy(Auth::user()))
-                ->log('Order work reverted');
+                ],
+            );
         }
 
         return back()->with('success', 'Status pengerjaan dibatalkan. Pesanan kembali ke status dijadwalkan.');
@@ -295,7 +303,7 @@ class TechnicianController extends Controller
                 category: ActivityLog::CATEGORY_SPAREPART,
                 action: 'sparepart.created',
                 title: 'Menambahkan biaya suku cadang',
-                description: "{$qty}x {$itemName} (Rp " . number_format($subtotal, 0, ',', '.') . '). Total tagihan menjadi Rp ' . number_format($order->grandTotal(), 0, ',', '.') . '.',
+                description: "{$qty}x {$itemName} (Rp ".number_format($subtotal, 0, ',', '.').'). Total tagihan menjadi Rp '.number_format($order->grandTotal(), 0, ',', '.').'.',
                 order: $order,
             );
 
@@ -328,7 +336,7 @@ class TechnicianController extends Controller
             category: ActivityLog::CATEGORY_SPAREPART,
             action: 'sparepart.created',
             title: 'Mencatat biaya tambahan suku cadang',
-            description: trim((string) $request->input('additional_notes')) . ' (Rp ' . number_format((float) $request->input('additional_amount'), 0, ',', '.') . ').',
+            description: trim((string) $request->input('additional_notes')).' (Rp '.number_format((float) $request->input('additional_amount'), 0, ',', '.').').',
             order: $order,
         );
 
@@ -360,7 +368,7 @@ class TechnicianController extends Controller
             'price.required' => 'Harga satuan wajib diisi.',
         ]);
 
-        $oldSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp " . number_format((float) $sparepart->subtotal, 0, ',', '.') . ')';
+        $oldSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp ".number_format((float) $sparepart->subtotal, 0, ',', '.').')';
         $subtotal = (float) $validated['price'] * (int) $validated['quantity'];
 
         $sparepart->update([
@@ -372,7 +380,7 @@ class TechnicianController extends Controller
 
         $sparepart->order->recalculateSpareparts();
 
-        $newSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp " . number_format($subtotal, 0, ',', '.') . ')';
+        $newSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp ".number_format($subtotal, 0, ',', '.').')';
         ActivityLog::record(
             category: ActivityLog::CATEGORY_SPAREPART,
             action: 'sparepart.updated',
@@ -382,7 +390,7 @@ class TechnicianController extends Controller
             meta: [
                 'before' => $oldSummary,
                 'after' => $newSummary,
-                'impact' => 'Total tagihan kini Rp ' . number_format($sparepart->order->grandTotal(), 0, ',', '.'),
+                'impact' => 'Total tagihan kini Rp '.number_format($sparepart->order->grandTotal(), 0, ',', '.'),
             ],
         );
 
@@ -405,7 +413,7 @@ class TechnicianController extends Controller
         }
 
         $order = $sparepart->order;
-        $deletedSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp " . number_format((float) $sparepart->subtotal, 0, ',', '.') . ')';
+        $deletedSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp ".number_format((float) $sparepart->subtotal, 0, ',', '.').')';
         $sparepart->delete();
         $order->recalculateSpareparts();
 
@@ -417,7 +425,7 @@ class TechnicianController extends Controller
             order: $order,
             meta: [
                 'before' => $deletedSummary,
-                'impact' => 'Total tagihan kini Rp ' . number_format($order->grandTotal(), 0, ',', '.'),
+                'impact' => 'Total tagihan kini Rp '.number_format($order->grandTotal(), 0, ',', '.'),
             ],
         );
 
@@ -561,7 +569,7 @@ class TechnicianController extends Controller
     {
         $roomText = $item->room_name ? " [{$item->room_name}]" : '';
 
-        return "{$item->quantity}x {$item->ac_type} {$item->service_category}{$roomText} (Rp " . number_format((float) $item->subtotal, 0, ',', '.') . ')';
+        return "{$item->quantity}x {$item->ac_type} {$item->service_category}{$roomText} (Rp ".number_format((float) $item->subtotal, 0, ',', '.').')';
     }
 
     /**
@@ -571,13 +579,13 @@ class TechnicianController extends Controller
     {
         $delta = $newAmount - $oldAmount;
         if ($delta > 0) {
-            return 'Biaya awal disesuaikan +Rp ' . number_format($delta, 0, ',', '.') . ' menjadi Rp ' . number_format($newAmount, 0, ',', '.') . ' (tarif resmi)';
+            return 'Biaya awal disesuaikan +Rp '.number_format($delta, 0, ',', '.').' menjadi Rp '.number_format($newAmount, 0, ',', '.').' (tarif resmi)';
         }
         if ($delta < 0) {
-            return 'Biaya awal disesuaikan -Rp ' . number_format(abs($delta), 0, ',', '.') . ' menjadi Rp ' . number_format($newAmount, 0, ',', '.') . ' (tarif resmi)';
+            return 'Biaya awal disesuaikan -Rp '.number_format(abs($delta), 0, ',', '.').' menjadi Rp '.number_format($newAmount, 0, ',', '.').' (tarif resmi)';
         }
 
-        return 'Biaya awal tetap Rp ' . number_format($newAmount, 0, ',', '.') . ' (tarif resmi)';
+        return 'Biaya awal tetap Rp '.number_format($newAmount, 0, ',', '.').' (tarif resmi)';
     }
 
     /**
@@ -677,11 +685,11 @@ class TechnicianController extends Controller
         }
 
         // Check required photo types: sebelum AND sesudah
-        if (!$order->hasSebelumPhoto()) {
+        if (! $order->hasSebelumPhoto()) {
             return back()->with('error', 'Wajib mengunggah minimal 1 foto "Sebelum" (sebelum servis) sebelum menyelesaikan pekerjaan.');
         }
 
-        if (!$order->hasSesudahPhoto()) {
+        if (! $order->hasSesudahPhoto()) {
             return back()->with('error', 'Wajib mengunggah minimal 1 foto "Sesudah" (sesudah servis) sebelum menyelesaikan pekerjaan.');
         }
 
@@ -693,7 +701,7 @@ class TechnicianController extends Controller
             category: ActivityLog::CATEGORY_STATUS,
             action: 'order.completed',
             title: 'Menyelesaikan pekerjaan servis & mengunci data',
-            description: "Pekerjaan selesai dan data terkunci.",
+            description: 'Pekerjaan selesai dan data terkunci.',
             order: $order,
         );
 
@@ -788,12 +796,12 @@ class TechnicianController extends Controller
 
         $order->update($payload);
 
-        $metodeLabel = AdminController::resolvePaymentMethodLabel($validated['payment_method']);
+        $metodeLabel = $this->receiptService->resolvePaymentMethodLabel($validated['payment_method']);
         ActivityLog::record(
             category: ActivityLog::CATEGORY_PAYMENT,
             action: 'payment.proof_uploaded',
             title: 'Mengunggah foto bukti pembayaran',
-            description: "Metode: {$metodeLabel} • Total tagihan: Rp " . number_format($order->grandTotal(), 0, ',', '.') . '. Menunggu verifikasi Admin.',
+            description: "Metode: {$metodeLabel} • Total tagihan: Rp ".number_format($order->grandTotal(), 0, ',', '.').'. Menunggu verifikasi Admin.',
             order: $order,
         );
 

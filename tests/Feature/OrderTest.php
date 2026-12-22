@@ -2,12 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\AcUnit;
 use App\Models\Masjid;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
@@ -55,6 +54,7 @@ class OrderTest extends TestCase
             'service_date' => now()->addDay()->toDateString(),
             'service_time' => 'Pagi (08:30 - 11:30 WIB)',
             'notes' => 'Tolong bawa tangga lipat',
+            'contact_role' => 'marbot',
         ]);
 
         $this->assertDatabaseHas('orders', [
@@ -62,10 +62,11 @@ class OrderTest extends TestCase
             'status' => Order::STATUS_PESANAN_BARU,
             'ac_count' => 2,
             'base_amount' => 150000, // 75.000 x 2
+            'contact_role' => 'marbot',
         ]);
 
         $order = Order::latest()->first();
-        $response->assertRedirect('/pesan/status/' . $order->order_number);
+        $response->assertRedirect('/pesan/status/'.$order->order_number);
     }
 
     /**
@@ -94,7 +95,7 @@ class OrderTest extends TestCase
         ]);
 
         $order = Order::latest()->first();
-        $response->assertRedirect('/pesan/status/' . $order->order_number);
+        $response->assertRedirect('/pesan/status/'.$order->order_number);
     }
 
     /**
@@ -170,7 +171,7 @@ class OrderTest extends TestCase
             'dkm_complaint' => 'Cuci Rutin',
         ]);
 
-        $response = $this->get('/pesan/sukses/' . $order->order_number);
+        $response = $this->get('/pesan/sukses/'.$order->order_number);
 
         $response->assertStatus(200);
         $response->assertSee('SO-20261121-777');
@@ -228,11 +229,11 @@ class OrderTest extends TestCase
         ]);
 
         // Admin verifikasi pembayaran
-        $responsePay = $this->actingAs($admin)->post('/admin/order/' . $order->id . '/pay', [
+        $responsePay = $this->actingAs($admin)->post('/admin/order/'.$order->id.'/pay', [
             'payment_method' => 'transfer',
             'password' => 'password',
         ]);
-        $responsePay->assertRedirect('/admin/order/' . $order->id . '/receipt');
+        $responsePay->assertRedirect('/admin/order/'.$order->id.'/receipt');
 
         // Refresh model dan cek status
         $order->refresh();
@@ -271,11 +272,11 @@ class OrderTest extends TestCase
         ]);
 
         // Cek halaman kuitansi admin (ada tombol Kembali ke Meja Admin, Unduh PDF, Kirim ke WhatsApp DKM, dan tidak ada tautan halaman pesanan di UI kuitansi)
-        $receiptResponse = $this->actingAs($admin)->get('/admin/order/' . $order->id . '/receipt');
+        $receiptResponse = $this->actingAs($admin)->get('/admin/order/'.$order->id.'/receipt');
         $receiptResponse->assertStatus(200);
         $receiptResponse->assertSee('Kembali ke Meja Admin');
         $receiptResponse->assertSee('Unduh PDF');
-        $receiptResponse->assertSee('/admin/order/' . $order->id . '/receipt/pdf', false);
+        $receiptResponse->assertSee('/admin/order/'.$order->id.'/receipt/pdf', false);
         $receiptResponse->assertDontSee('Cetak Kuitansi');
         $receiptResponse->assertSee('Kirim ke WhatsApp DKM');
         $receiptResponse->assertDontSee('Halaman Pesanan (Status: Sudah Dibayar)');
@@ -307,6 +308,43 @@ class OrderTest extends TestCase
     }
 
     /**
+     * Test PDF kuitansi publik memakai otorisasi yang sama dengan halaman kuitansi.
+     */
+    public function test_public_receipt_pdf_requires_authorization(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $masjid = Masjid::factory()->create(['pic_phone' => '081233445566']);
+        $order = Order::create([
+            'order_number' => 'SO-20261121-010',
+            'masjid_id' => $masjid->id,
+            'status' => Order::STATUS_SELESAI,
+            'payment_method' => 'cash',
+            'paid_at' => now(),
+            'ac_count' => 1,
+            'base_amount' => 75000,
+            'dkm_complaint' => 'Cuci Rutin',
+        ]);
+
+        // Tanpa tanda tangan & tanpa login => ditolak
+        $this->get('/pesan/kuitansi/SO-20261121-010/pdf')->assertForbidden();
+
+        // Signed URL => diizinkan
+        $signedPdf = URL::temporarySignedRoute('order.public_receipt.pdf', now()->addDays(30), ['order_number' => 'SO-20261121-010']);
+        $pdfResponse = $this->get($signedPdf);
+        $pdfResponse->assertOk();
+        $pdfResponse->assertHeader('content-type', 'application/pdf');
+
+        // Admin login => diizinkan tanpa tanda tangan
+        auth()->logout();
+        $this->actingAs($admin)->get('/pesan/kuitansi/SO-20261121-010/pdf')->assertOk();
+
+        // Order belum lunas => ditolak walau bertanda tangan
+        $order->update(['status' => Order::STATUS_MENUNGGU_BAYAR]);
+        auth()->logout();
+        $this->get($signedPdf)->assertForbidden();
+    }
+
+    /**
      * Test pelacakan nomor registrasi yang salah atau tidak ada mengembalikan pesan error validasi.
      */
     public function test_tracking_invalid_order_number_returns_validation_error(): void
@@ -323,7 +361,7 @@ class OrderTest extends TestCase
     {
         $masjid = Masjid::factory()->create(['name' => 'Masjid Raya Bintaro']);
 
-        \App\Models\AcUnit::create([
+        AcUnit::create([
             'masjid_id' => $masjid->id,
             'room_name' => 'Ruang Sholat Utama',
             'ac_type' => '2 PK',
@@ -423,10 +461,10 @@ class OrderTest extends TestCase
         $this->assertNotNull($order);
         $this->assertCount(5, $order->serviceItems);
 
-        $response->assertRedirect('/pesan/status/' . $order->order_number);
+        $response->assertRedirect('/pesan/status/'.$order->order_number);
 
         // Verifikasi halaman status menampilkan rincian tiap item
-        $statusResponse = $this->get('/pesan/status/' . $order->order_number);
+        $statusResponse = $this->get('/pesan/status/'.$order->order_number);
         $statusResponse->assertStatus(200);
         $statusResponse->assertSee('Cuci Rutin (2 PK)');
         $statusResponse->assertSee('Ruang Utama');
@@ -455,7 +493,7 @@ class OrderTest extends TestCase
         $masjidA = Masjid::factory()->create(['name' => 'Masjid A', 'pic_phone' => '081284561920']);
         $masjidB = Masjid::factory()->create(['name' => 'Masjid B', 'pic_phone' => '081374829105']);
 
-        $foreignUnit = \App\Models\AcUnit::create([
+        $foreignUnit = AcUnit::create([
             'masjid_id' => $masjidA->id,
             'room_name' => 'Ruang A',
             'ac_type' => '1 PK',
@@ -489,7 +527,7 @@ class OrderTest extends TestCase
     public function test_order_rejects_quantity_exceeding_registered_units(): void
     {
         $masjid = Masjid::factory()->create(['name' => 'Masjid Terbatas', 'pic_phone' => '081284561920']);
-        \App\Models\AcUnit::create([
+        AcUnit::create([
             'masjid_id' => $masjid->id,
             'room_name' => 'Ruang Utama',
             'ac_type' => '1 PK',

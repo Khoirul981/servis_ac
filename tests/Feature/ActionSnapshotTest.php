@@ -22,11 +22,13 @@ use Tests\TestCase;
  */
 class ActionSnapshotTest extends TestCase
 {
-    use RefreshDatabase;
     use MatchesSnapshots;
+    use RefreshDatabase;
 
     private User $admin;
+
     private User $tech;
+
     private Masjid $masjid;
 
     protected function setUp(): void
@@ -77,7 +79,7 @@ class ActionSnapshotTest extends TestCase
     private function makeOrder(array $overrides = []): Order
     {
         return Order::create(array_merge([
-            'order_number' => 'SO-20261128-' . str_pad((string) (Order::count() + 1), 6, '0', STR_PAD_LEFT),
+            'order_number' => 'SO-20261128-'.str_pad((string) (Order::count() + 1), 6, '0', STR_PAD_LEFT),
             'masjid_id' => $this->masjid->id,
             'technician_id' => null,
             'status' => Order::STATUS_PESANAN_BARU,
@@ -94,6 +96,8 @@ class ActionSnapshotTest extends TestCase
     {
         $html = preg_replace('/(<input[^>]*name="_token"[^>]*value=")[^"]*(")/', '$1TOKEN$2', $html);
         $html = preg_replace('/(<meta name="csrf-token" content=")[^"]*(")/', '$1TOKEN$2', $html);
+        // Signed URL punya expires+signature yang berubah tiap waktu kunci, bukan bagian yang diuji di sini.
+        $html = preg_replace('/((?:expires|signature)=)[^&"\s]*/', '$1REDACTED', $html);
 
         return $html;
     }
@@ -119,7 +123,7 @@ class ActionSnapshotTest extends TestCase
     {
         $response->assertStatus(302);
         $location = $this->normalizeText((string) $response->headers->get('Location'));
-        $this->assertMatchesTextSnapshot('302 ' . $location, $name);
+        $this->assertMatchesTextSnapshot('302 '.$location, $name);
     }
 
     // ===================== PUBLIC ORDER =====================
@@ -157,33 +161,33 @@ class ActionSnapshotTest extends TestCase
     public function test_snapshot_order_track(): void
     {
         $order = $this->makeOrder();
-        $response = $this->get('/pesan/lacak?order_number=' . $order->order_number . '&contact=081234509876');
+        $response = $this->get('/pesan/lacak?order_number='.$order->order_number.'&contact=081234509876');
         $this->snapRedirect($response, 'public_order_track');
     }
 
     public function test_snapshot_order_status(): void
     {
         $order = $this->makeOrder();
-        $this->snapHtml($this->get('/pesan/status/' . $order->order_number), 'public_order_status');
+        $this->snapHtml($this->get('/pesan/status/'.$order->order_number), 'public_order_status');
     }
 
     public function test_snapshot_order_success(): void
     {
         $order = $this->makeOrder();
-        $this->snapHtml($this->get('/pesan/sukses/' . $order->order_number), 'public_order_success');
+        $this->snapHtml($this->get('/pesan/sukses/'.$order->order_number), 'public_order_success');
     }
 
     public function test_snapshot_public_receipt(): void
     {
         $order = $this->makeOrder(['status' => Order::STATUS_SELESAI, 'paid_at' => now()]);
         // Admin yang login boleh membuka kuitansi tanpa signed URL.
-        $this->snapHtml($this->actingAs($this->admin)->get('/pesan/kuitansi/' . $order->order_number), 'public_receipt');
+        $this->snapHtml($this->actingAs($this->admin)->get('/pesan/kuitansi/'.$order->order_number), 'public_receipt');
     }
 
     public function test_snapshot_whatsapp_redirect(): void
     {
         $order = $this->makeOrder();
-        $response = $this->get('/pesan/whatsapp/' . $order->order_number . '?contact=081234509876');
+        $response = $this->get('/pesan/whatsapp/'.$order->order_number.'?contact=081234509876');
         $this->snapRedirect($response, 'public_whatsapp_redirect');
     }
 
@@ -223,7 +227,7 @@ class ActionSnapshotTest extends TestCase
     public function test_snapshot_admin_assign(): void
     {
         $order = $this->makeOrder();
-        $response = $this->actingAs($this->admin)->post('/admin/order/' . $order->id . '/assign', [
+        $response = $this->actingAs($this->admin)->post('/admin/order/'.$order->id.'/assign', [
             'technician_id' => $this->tech->id,
             'service_date' => '2026-11-29',
             'service_time' => 'Pagi (08:30 - 11:30 WIB)',
@@ -234,7 +238,7 @@ class ActionSnapshotTest extends TestCase
     public function test_snapshot_admin_pay(): void
     {
         $order = $this->makeOrder(['status' => Order::STATUS_MENUNGGU_BAYAR]);
-        $response = $this->actingAs($this->admin)->post('/admin/order/' . $order->id . '/pay', [
+        $response = $this->actingAs($this->admin)->post('/admin/order/'.$order->id.'/pay', [
             'payment_method' => 'transfer',
             'password' => 'password',
         ]);
@@ -244,14 +248,14 @@ class ActionSnapshotTest extends TestCase
     public function test_snapshot_admin_cancel(): void
     {
         $order = $this->makeOrder();
-        $response = $this->actingAs($this->admin)->post('/admin/order/' . $order->id . '/cancel');
+        $response = $this->actingAs($this->admin)->post('/admin/order/'.$order->id.'/cancel');
         $this->snapRedirect($response, 'admin_cancel');
     }
 
     public function test_snapshot_admin_receipt(): void
     {
         $order = $this->makeOrder(['status' => Order::STATUS_MENUNGGU_BAYAR]);
-        $this->snapHtml($this->actingAs($this->admin)->get('/admin/order/' . $order->id . '/receipt'), 'admin_receipt');
+        $this->snapHtml($this->actingAs($this->admin)->get('/admin/order/'.$order->id.'/receipt'), 'admin_receipt');
     }
 
     public function test_snapshot_admin_masjids_index(): void
@@ -272,12 +276,12 @@ class ActionSnapshotTest extends TestCase
 
     public function test_snapshot_admin_masjids_show(): void
     {
-        $this->snapHtml($this->actingAs($this->admin)->get('/admin/masjids/' . $this->masjid->id), 'admin_masjids_show');
+        $this->snapHtml($this->actingAs($this->admin)->get('/admin/masjids/'.$this->masjid->id), 'admin_masjids_show');
     }
 
     public function test_snapshot_admin_masjids_update(): void
     {
-        $response = $this->actingAs($this->admin)->put('/admin/masjids/' . $this->masjid->id, [
+        $response = $this->actingAs($this->admin)->put('/admin/masjids/'.$this->masjid->id, [
             'name' => 'Masjid Al Uji (Diperbarui)',
             'address' => 'Jl. Uji No. 1',
             'pic_name' => 'Bapak Uji',
@@ -289,13 +293,13 @@ class ActionSnapshotTest extends TestCase
     public function test_snapshot_admin_masjids_destroy(): void
     {
         $masjid = $this->makeOrder()->masjid;
-        $response = $this->actingAs($this->admin)->delete('/admin/masjids/' . $masjid->id);
+        $response = $this->actingAs($this->admin)->delete('/admin/masjids/'.$masjid->id);
         $this->snapRedirect($response, 'admin_masjids_destroy');
     }
 
     public function test_snapshot_admin_ac_store(): void
     {
-        $response = $this->actingAs($this->admin)->post('/admin/masjids/' . $this->masjid->id . '/ac', [
+        $response = $this->actingAs($this->admin)->post('/admin/masjids/'.$this->masjid->id.'/ac', [
             'room_name' => 'Lantai 2',
             'ac_type' => '2 PK',
             'brand' => 'Daikin',
@@ -307,7 +311,7 @@ class ActionSnapshotTest extends TestCase
     public function test_snapshot_admin_ac_update(): void
     {
         $unit = $this->masjid->acUnits()->first();
-        $response = $this->actingAs($this->admin)->put('/admin/ac/' . $unit->id, [
+        $response = $this->actingAs($this->admin)->put('/admin/ac/'.$unit->id, [
             'room_name' => 'Ruang Utama',
             'ac_type' => '1.5 PK',
             'brand' => 'Panasonic',
@@ -319,7 +323,7 @@ class ActionSnapshotTest extends TestCase
     public function test_snapshot_admin_ac_destroy(): void
     {
         $unit = $this->masjid->acUnits()->first();
-        $response = $this->actingAs($this->admin)->delete('/admin/ac/' . $unit->id);
+        $response = $this->actingAs($this->admin)->delete('/admin/ac/'.$unit->id);
         $this->snapRedirect($response, 'admin_ac_destroy');
     }
 
@@ -342,7 +346,7 @@ class ActionSnapshotTest extends TestCase
 
     public function test_snapshot_admin_users_update(): void
     {
-        $response = $this->actingAs($this->admin)->put('/admin/users/' . $this->tech->id, [
+        $response = $this->actingAs($this->admin)->put('/admin/users/'.$this->tech->id, [
             'name' => 'Teknisi Uji (Diperbarui)',
             'email' => 'tech@test.com',
             'phone' => '081298765432',
@@ -361,7 +365,7 @@ class ActionSnapshotTest extends TestCase
             'role' => User::ROLE_TECHNICIAN,
             'password' => bcrypt('password'),
         ]);
-        $response = $this->actingAs($this->admin)->delete('/admin/users/' . $user->id);
+        $response = $this->actingAs($this->admin)->delete('/admin/users/'.$user->id);
         $this->snapRedirect($response, 'admin_users_destroy');
     }
 
@@ -370,7 +374,7 @@ class ActionSnapshotTest extends TestCase
         Storage::fake('public');
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
         $photo = OrderPhoto::create(['order_id' => $order->id, 'photo_url' => 'x.jpg', 'photo_type' => 'sebelum', 'caption' => 'Awal']);
-        $response = $this->actingAs($this->admin)->put('/admin/order/foto/' . $photo->id, [
+        $response = $this->actingAs($this->admin)->put('/admin/order/foto/'.$photo->id, [
             'photo_type' => 'sesudah',
             'caption' => 'Update',
             'photo' => UploadedFile::fake()->image('u.jpg'),
@@ -383,7 +387,7 @@ class ActionSnapshotTest extends TestCase
         Storage::fake('public');
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
         $photo = OrderPhoto::create(['order_id' => $order->id, 'photo_url' => 'x.jpg', 'photo_type' => 'sebelum']);
-        $response = $this->actingAs($this->admin)->delete('/admin/order/foto/' . $photo->id);
+        $response = $this->actingAs($this->admin)->delete('/admin/order/foto/'.$photo->id);
         $this->snapRedirect($response, 'admin_photo_destroy');
     }
 
@@ -404,26 +408,26 @@ class ActionSnapshotTest extends TestCase
     public function test_snapshot_technician_show(): void
     {
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIJADWALKAN]);
-        $this->snapHtml($this->actingAs($this->tech)->get('/teknisi/order/' . $order->id), 'technician_show');
+        $this->snapHtml($this->actingAs($this->tech)->get('/teknisi/order/'.$order->id), 'technician_show');
     }
 
     public function test_snapshot_technician_start(): void
     {
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIJADWALKAN]);
-        $this->snapRedirect($this->actingAs($this->tech)->post('/teknisi/order/' . $order->id . '/mulai'), 'technician_start');
+        $this->snapRedirect($this->actingAs($this->tech)->post('/teknisi/order/'.$order->id.'/mulai'), 'technician_start');
     }
 
     public function test_snapshot_technician_revert(): void
     {
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
-        $this->snapRedirect($this->actingAs($this->tech)->post('/teknisi/order/' . $order->id . '/batal-mulai'), 'technician_revert');
+        $this->snapRedirect($this->actingAs($this->tech)->post('/teknisi/order/'.$order->id.'/batal-mulai'), 'technician_revert');
     }
 
     public function test_snapshot_technician_photo_upload(): void
     {
         Storage::fake('public');
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
-        $response = $this->actingAs($this->tech)->post('/teknisi/order/' . $order->id . '/foto', [
+        $response = $this->actingAs($this->tech)->post('/teknisi/order/'.$order->id.'/foto', [
             'photo' => UploadedFile::fake()->image('p.jpg'),
             'photo_type' => 'sebelum',
         ]);
@@ -435,7 +439,7 @@ class ActionSnapshotTest extends TestCase
         Storage::fake('public');
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
         $photo = OrderPhoto::create(['order_id' => $order->id, 'photo_url' => 'x.jpg', 'photo_type' => 'sebelum']);
-        $response = $this->actingAs($this->tech)->put('/teknisi/order/foto/' . $photo->id, [
+        $response = $this->actingAs($this->tech)->put('/teknisi/order/foto/'.$photo->id, [
             'photo_type' => 'sesudah',
             'caption' => 'Update',
             'photo' => UploadedFile::fake()->image('u.jpg'),
@@ -448,13 +452,13 @@ class ActionSnapshotTest extends TestCase
         Storage::fake('public');
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
         $photo = OrderPhoto::create(['order_id' => $order->id, 'photo_url' => 'x.jpg', 'photo_type' => 'sebelum']);
-        $this->snapRedirect($this->actingAs($this->tech)->delete('/teknisi/order/foto/' . $photo->id), 'technician_photo_destroy');
+        $this->snapRedirect($this->actingAs($this->tech)->delete('/teknisi/order/foto/'.$photo->id), 'technician_photo_destroy');
     }
 
     public function test_snapshot_technician_sparepart_add(): void
     {
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
-        $response = $this->actingAs($this->tech)->post('/teknisi/order/' . $order->id . '/sparepart', [
+        $response = $this->actingAs($this->tech)->post('/teknisi/order/'.$order->id.'/sparepart', [
             'item_name' => 'Kapasitor',
             'quantity' => 2,
             'price' => 25000,
@@ -466,7 +470,7 @@ class ActionSnapshotTest extends TestCase
     {
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
         $sp = OrderSparepart::create(['order_id' => $order->id, 'item_name' => 'Kapasitor', 'quantity' => 1, 'price' => 25000, 'subtotal' => 25000]);
-        $response = $this->actingAs($this->tech)->put('/teknisi/order/sparepart/' . $sp->id, [
+        $response = $this->actingAs($this->tech)->put('/teknisi/order/sparepart/'.$sp->id, [
             'item_name' => 'Kapasitor 2',
             'quantity' => 3,
             'price' => 30000,
@@ -478,20 +482,20 @@ class ActionSnapshotTest extends TestCase
     {
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
         $sp = OrderSparepart::create(['order_id' => $order->id, 'item_name' => 'Kapasitor', 'quantity' => 1, 'price' => 25000, 'subtotal' => 25000]);
-        $this->snapRedirect($this->actingAs($this->tech)->delete('/teknisi/order/sparepart/' . $sp->id), 'technician_sparepart_item_destroy');
+        $this->snapRedirect($this->actingAs($this->tech)->delete('/teknisi/order/sparepart/'.$sp->id), 'technician_sparepart_item_destroy');
     }
 
     public function test_snapshot_technician_sparepart_destroy(): void
     {
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
         OrderSparepart::create(['order_id' => $order->id, 'item_name' => 'Kapasitor', 'quantity' => 1, 'price' => 25000, 'subtotal' => 25000]);
-        $this->snapRedirect($this->actingAs($this->tech)->delete('/teknisi/order/' . $order->id . '/sparepart'), 'technician_sparepart_destroy');
+        $this->snapRedirect($this->actingAs($this->tech)->delete('/teknisi/order/'.$order->id.'/sparepart'), 'technician_sparepart_destroy');
     }
 
     public function test_snapshot_technician_ac_store(): void
     {
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
-        $response = $this->actingAs($this->tech)->post('/teknisi/order/' . $order->id . '/ac', [
+        $response = $this->actingAs($this->tech)->post('/teknisi/order/'.$order->id.'/ac', [
             'room_name' => 'Ruang Baru',
             'ac_type' => '1 PK',
             'brand' => 'LG',
@@ -504,7 +508,7 @@ class ActionSnapshotTest extends TestCase
     {
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
         $unit = AcUnit::create(['masjid_id' => $this->masjid->id, 'room_name' => 'Ruang', 'ac_type' => '1 PK', 'quantity' => 1]);
-        $response = $this->actingAs($this->tech)->put('/teknisi/order/' . $order->id . '/ac/' . $unit->id, [
+        $response = $this->actingAs($this->tech)->put('/teknisi/order/'.$order->id.'/ac/'.$unit->id, [
             'room_name' => 'Ruang Uji',
             'ac_type' => '2 PK',
             'brand' => 'LG',
@@ -517,7 +521,7 @@ class ActionSnapshotTest extends TestCase
     {
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
         $unit = AcUnit::create(['masjid_id' => $this->masjid->id, 'room_name' => 'Ruang', 'ac_type' => '1 PK', 'quantity' => 1]);
-        $this->snapRedirect($this->actingAs($this->tech)->delete('/teknisi/order/' . $order->id . '/ac/' . $unit->id), 'technician_ac_destroy');
+        $this->snapRedirect($this->actingAs($this->tech)->delete('/teknisi/order/'.$order->id.'/ac/'.$unit->id), 'technician_ac_destroy');
     }
 
     public function test_snapshot_technician_complete(): void
@@ -525,20 +529,20 @@ class ActionSnapshotTest extends TestCase
         Storage::fake('public');
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_DIKERJAKAN]);
         OrderPhoto::create(['order_id' => $order->id, 'photo_url' => 'x.jpg', 'photo_type' => 'sebelum']);
-        $this->snapRedirect($this->actingAs($this->tech)->post('/teknisi/order/' . $order->id . '/selesai'), 'technician_complete');
+        $this->snapRedirect($this->actingAs($this->tech)->post('/teknisi/order/'.$order->id.'/selesai'), 'technician_complete');
     }
 
     public function test_snapshot_technician_payment_view(): void
     {
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_MENUNGGU_BAYAR]);
-        $this->snapHtml($this->actingAs($this->tech)->get('/teknisi/order/' . $order->id . '/pembayaran'), 'technician_payment_view');
+        $this->snapHtml($this->actingAs($this->tech)->get('/teknisi/order/'.$order->id.'/pembayaran'), 'technician_payment_view');
     }
 
     public function test_snapshot_technician_report_payment(): void
     {
         Storage::fake('public');
         $order = $this->makeOrder(['technician_id' => $this->tech->id, 'status' => Order::STATUS_MENUNGGU_BAYAR]);
-        $response = $this->actingAs($this->tech)->post('/teknisi/order/' . $order->id . '/lapor-bayar', [
+        $response = $this->actingAs($this->tech)->post('/teknisi/order/'.$order->id.'/lapor-bayar', [
             'payment_method' => 'transfer',
             'payment_proof' => UploadedFile::fake()->image('b.jpg'),
         ]);

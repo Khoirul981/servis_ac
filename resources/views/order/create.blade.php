@@ -22,9 +22,7 @@
 <div class="max-w-[560px] mx-auto py-2 sm:py-4 space-y-4"
      x-data="{
         activeMode: '{{ ($errors->has('track_order_number') || request('order_number')) ? 'lacak' : 'pesan' }}',
-        wizardStep: {{ ($errors->hasAny(['service_date', 'cf-turnstile-response']) && !$errors->hasAny(['masjid_id', 'new_masjid_name', 'address', 'pic_name', 'pic_phone'])) ? 3 : 1 }},
         stepError: '',
-        confirmedSubmit: false,
         isSubmitting: false,
         turnstileEnabled: {{ !empty($turnstileSiteKey) ? 'true' : 'false' }},
 
@@ -43,6 +41,17 @@
         serviceDate: @js(old('service_date', now()->addDay()->toDateString())),
         serviceTime: @js(old('service_time', 'Pagi (08:30 - 11:30 WIB)')),
         notes: @js(old('notes', '')),
+        contactRole: @js(old('contact_role', 'dkm')),
+        contactRoles: [
+            { value: 'dkm', label: 'Pengurus DKM' },
+            { value: 'marbot', label: 'Marbot / Penjaga Masjid' },
+            { value: 'warga', label: 'Warga di Masjid / Musholla' },
+        ],
+
+        get contactRoleLabel() {
+            const found = this.contactRoles.find(r => r.value === this.contactRole);
+            return found ? found.label : 'Pengurus DKM';
+        },
 
         pkOptions: ['0.5 PK', '0.75 PK', '1 PK', '1.5 PK', '2 PK', '2.5 PK', '3 PK', '5 PK'],
 
@@ -293,18 +302,15 @@
             }
             return false;
         },
-        decrement() {
-            if (this.acCount > 1) this.acCount--;
-        },
-
         // Langkah-langkah Formulir Bertahap
         step: 1,
-        maxStep: 1,
+        maxStep: 5,
         steps: [
-            { n: 1, label: 'Lokasi Masjid' },
+            { n: 1, label: 'Lokasi' },
             { n: 2, label: 'Kontak' },
             { n: 3, label: 'Rincian AC' },
             { n: 4, label: 'Jadwal' },
+            { n: 5, label: 'Ringkasan' },
         ],
         validateStep(n) {
             if (n === 1 && this.isNewMasjid === '0' && !this.selectedMasjidId) {
@@ -315,6 +321,7 @@
             if (panel) {
                 const fields = panel.querySelectorAll('input[required], select[required], textarea[required]');
                 for (const f of fields) {
+                    if (f.offsetParent === null) continue;
                     if (!f.checkValidity()) {
                         f.reportValidity();
                         f.focus();
@@ -326,9 +333,8 @@
         },
         nextStep() {
             if (!this.validateStep(this.step)) return;
-            if (this.step < 4) {
+            if (this.step < this.steps.length) {
                 this.step++;
-                this.maxStep = Math.max(this.maxStep, this.step);
                 this.scrollToTop();
             }
         },
@@ -339,11 +345,23 @@
             }
         },
         goToStep(n) {
-            if (n < 1 || n > 4 || n === this.step || n > this.maxStep) return;
+            if (n < 1 || n > this.steps.length || n === this.step || n > this.maxStep) return;
             if (n < this.step || this.validateStep(this.step)) {
                 this.step = n;
                 this.scrollToTop();
             }
+        },
+        openConfirmModal() {
+            if (!this.validateStep(this.step)) return;
+            this.$refs.confirmDialog.showModal();
+        },
+        closeConfirmModal() {
+            this.$refs.confirmDialog.close();
+        },
+        confirmAndSubmit() {
+            this.isSubmitting = true;
+            this.$refs.confirmDialog.close();
+            this.$refs.orderForm.submit();
         },
         scrollToTop() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -355,9 +373,15 @@
             let found = masjids.find(m => m.id == {{ old('masjid_id') }});
             if (found) { selectMasjid(found); }
         @endif
-        @error('pic_name') step = 2; maxStep = 2; @enderror
-        @error('pic_phone') step = 2; maxStep = 2; @enderror
-        @error('service_items') step = 3; maxStep = 3; @enderror
+        @error('masjid_id') step = 1; @enderror
+        @error('new_masjid_name') step = 1; @enderror
+        @error('address') step = 1; @enderror
+        @error('pic_name') step = 2; @enderror
+        @error('pic_phone') step = 2; @enderror
+        @error('contact_role') step = 2; @enderror
+        @error('service_items') step = 3; @enderror
+        @error('service_date') step = 4; @enderror
+        @error('cf-turnstile-response') step = 5; @enderror
      ">
 
     <!-- Judul Halaman -->
@@ -410,7 +434,7 @@
                        name="order_number"
                        value="{{ old('track_order_number', request('order_number')) }}"
                        required
-                       placeholder="Contoh: SO-{{ now()->format('Ymd') }}-001"
+                       placeholder="Contoh: SO-{{ now()->format('Ymd') }}-A1B2C3"
                        class="w-full min-h-[52px] px-4 py-3 bg-white border-2 {{ $errors->has('track_order_number') ? 'border-red-500 bg-red-50' : 'border-[#A8A29E]' }} rounded-xl text-[#111827] text-base sm:text-lg font-mono font-bold placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
                 @error('track_order_number')
                     <p class="text-sm text-red-700 font-semibold">{{ $message }}</p>
@@ -428,42 +452,9 @@
         </form>
     </div>
 
-        <div x-show="openTrack" x-cloak class="mt-3 pt-3 border-t border-gray-100 space-y-2">
-            <form method="GET" action="{{ route('order.track') }}" class="flex flex-col sm:flex-row gap-2">
-                <div class="flex-1">
-                    <input type="text" 
-                           name="order_number" 
-                           value="{{ old('track_order_number', request('order_number')) }}" 
-                           required 
-                           placeholder="Masukkan Nomor Registrasi (contoh: SO-{{ now()->format('Ymd') }}-001)" 
-                           class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border {{ $errors->has('track_order_number') ? 'border-red-400 bg-red-50/30' : 'border-gray-300 bg-white' }} text-xs text-gray-900 font-mono outline-none focus:border-[#1E3E34]">
-                </div>
-                <div class="flex-1">
-                    <input type="text" 
-                           name="contact" 
-                           value="{{ old('contact', request('contact')) }}" 
-                           required 
-                           placeholder="Nomor WhatsApp saat pemesanan (untuk verifikasi)" 
-                           class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border {{ $errors->has('contact') ? 'border-red-400 bg-red-50/30' : 'border-gray-300 bg-white' }} text-xs text-gray-900 outline-none focus:border-[#1E3E34]">
-                </div>
-                <!-- C2: Honeypot field - hidden from humans, filled by bots -->
-                <input type="text" name="website" tabindex="-1" autocomplete="off" style="display:none;" aria-hidden="true">
-                <button type="submit" 
-                        class="min-h-[44px] px-5 py-2.5 bg-[#1E3E34] hover:bg-[#142B24] text-white rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap">
-                    Lihat Pesanan
-                </button>
-            </form>
-            @error('track_order_number')
-                <p class="text-xs text-red-600 font-medium">{{ $message }}</p>
-            @enderror
-            @error('contact')
-                <p class="text-xs text-red-600 font-medium">{{ $message }}</p>
-            @enderror
-        </div>
-
     <!-- Kartu Formulir Solid (Tanpa Glassmorphism) -->
     <div class="bg-white rounded-xl border border-gray-200 p-5 sm:p-7 shadow-sm">
-        <form method="POST" action="{{ route('order.store') }}" class="space-y-6" novalidate @submit.prevent="step < 4 ? nextStep() : $el.submit()">
+        <form method="POST" action="{{ route('order.store') }}" class="space-y-6" novalidate x-ref="orderForm" @submit.prevent="step < steps.length ? nextStep() : openConfirmModal()">
             @csrf
 
             <!-- Kolom Jebakan Honeypot untuk Bot Spam -->
@@ -476,6 +467,7 @@
             <input type="hidden" name="dkm_complaint" :value="complaintSummary">
             <input type="hidden" name="ac_count" :value="totalUnits">
             <input type="hidden" name="service_time" :value="serviceTime">
+            <input type="hidden" name="contact_role" :value="contactRole">
 
             <!-- Indikator Langkah Formulir -->
             <div class="flex items-center justify-between gap-1">
@@ -493,21 +485,6 @@
 
             <!-- BAGIAN 1: LOKASI MASJID -->
             <div id="order-step-1" x-show="step === 1" x-cloak class="space-y-4">
-                <!-- Pilihan Mode: Masjid Terdaftar / Masjid Baru -->
-                <div class="grid grid-cols-2 p-1 bg-gray-200/80 rounded-xl text-xs sm:text-sm font-medium">
-                    <button type="button"
-                            @click="isNewMasjid = '0'"
-                            :class="isNewMasjid === '0' ? 'bg-[#1E3E34] text-white shadow-sm font-semibold' : 'text-gray-700 hover:text-gray-900'"
-                            class="min-h-[44px] py-2.5 px-3 rounded-lg transition-all cursor-pointer text-center flex items-center justify-center">
-                        Cari Masjid Terdaftar
-                    </button>
-                    <button type="button"
-                            @click="isNewMasjid = '1'; selectedMasjidId = ''; masjidQuery = ''; selectedMasjidUnits = []; resetRows();"
-                            :class="isNewMasjid === '1' ? 'bg-[#1E3E34] text-white shadow-sm font-semibold' : 'text-gray-700 hover:text-gray-900'"
-                            class="min-h-[44px] py-2.5 px-3 rounded-lg transition-all cursor-pointer text-center flex items-center justify-center">
-                        + Daftarkan Masjid Baru
-                    </button>
-                </div>
                 <div class="pb-2 border-b border-gray-100">
                     <h2 class="text-base font-semibold text-gray-900">
                         1. Lokasi Masjid atau Musholla
@@ -550,14 +527,14 @@
                             :class="isNewMasjid === '1' ? 'border-solid border-[#C68B2C] bg-[#FEF7E6] ring-2 ring-[#C68B2C]/20 shadow-xs' : 'border-dashed border-[#C68B2C]/65 bg-white hover:border-[#C68B2C] hover:bg-[#FEF7E6]/50'"
                             class="min-h-[86px] sm:min-h-[96px] p-3 sm:p-3.5 rounded-xl border-2 text-left cursor-pointer transition-all flex flex-col justify-between">
                         <div class="flex items-center justify-between gap-2 w-full">
-                            <span :class="isNewMasjid === '1' ? 'bg-[#C68B2C] text-white' : 'bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]/35'"
+                            <span :class="isNewMasjid === '1' ? 'bg-[#925E12] text-white' : 'bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]/35'"
                                   class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors"
                                   aria-hidden="true">
                                 <svg class="w-4 h-4 sm:w-[18px] sm:h-[18px]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                                 </svg>
                             </span>
-                            <span :class="isNewMasjid === '1' ? 'bg-[#C68B2C] text-white' : 'bg-white border-2 border-[#C68B2C]/55'"
+                            <span :class="isNewMasjid === '1' ? 'bg-[#925E12] text-white' : 'bg-white border-2 border-[#C68B2C]/55'"
                                   class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors"
                                   aria-hidden="true">
                                 <svg x-show="isNewMasjid === '1'" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
@@ -605,20 +582,38 @@
                     @enderror
                 </div>
 
-                <!-- Input Nama Masjid Baru -->
-                <div x-show="isNewMasjid === '1'" x-cloak class="space-y-1.5">
-                    <label for="new_masjid_name" class="block text-base font-bold text-[#111827]">
-                        Nama Masjid atau Musholla Baru
-                    </label>
-                    <input type="text"
-                           name="new_masjid_name"
-                           id="new_masjid_name"
-                           x-model="newMasjidName"
-                           placeholder="Contoh: Masjid Jamie Al-Barkah"
-                           class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
-                    @error('new_masjid_name')
-                        <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
-                    @enderror
+                <!-- Input Nama & Alamat Masjid Baru -->
+                <div x-show="isNewMasjid === '1'" x-cloak class="space-y-4">
+                    <div class="space-y-1.5">
+                        <label for="new_masjid_name" class="block text-base font-bold text-[#111827]">
+                            Nama Masjid atau Musholla Baru
+                        </label>
+                        <input type="text"
+                               name="new_masjid_name"
+                               id="new_masjid_name"
+                               x-model="newMasjidName"
+                               placeholder="Contoh: Masjid Jamie Al-Barkah"
+                               class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
+                        @error('new_masjid_name')
+                            <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="address" class="block text-base font-bold text-[#111827]">
+                            Alamat Lengkap Masjid <span class="text-red-600" aria-hidden="true">*</span>
+                        </label>
+                        <textarea name="address"
+                                  id="address"
+                                  rows="2"
+                                  x-model="address"
+                                  required
+                                  placeholder="Contoh: Jl. Melati No. 12, RT 03/RW 05, Kel. Sukamaju, Kec. Cilodong, Depok"
+                                  class="w-full px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30"></textarea>
+                        @error('address')
+                            <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <!-- Kotak Daftar AC Terdaftar di Masjid Ini -->
@@ -629,7 +624,7 @@
                                 <span class="text-sm sm:text-base font-bold text-[#164236]">
                                     Daftar AC di Masjid Ini:
                                 </span>
-                                <span class="px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-[#C68B2C] text-white whitespace-nowrap shrink-0"
+                                <span class="px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-[#925E12] text-white whitespace-nowrap shrink-0"
                                       x-text="'Total ' + selectedMasjidUnits.reduce((acc, u) => acc + (parseInt(u.quantity) || 1), 0) + ' Unit'"></span>
                             </div>
 
@@ -645,6 +640,15 @@
                                     </div>
                                 </template>
                             </div>
+
+                            <button type="button"
+                                    @click="importRegisteredUnits()"
+                                    class="w-full min-h-[46px] px-4 py-2.5 rounded-lg bg-[#164236] hover:bg-[#0F2F26] text-white font-bold text-sm cursor-pointer transition-colors">
+                                Isi Rincian AC dari Daftar Ini
+                            </button>
+                            <p x-show="importedUnitsNotice" x-cloak class="text-xs font-semibold text-[#164236]">
+                                Daftar AC berhasil dimasukkan ke rincian. Silakan sesuaikan jenis layanannya.
+                            </p>
                         </div>
                     </template>
 
@@ -655,23 +659,46 @@
                         </div>
                     </template>
                 </div>
+            </div>
 
-            <!-- BAGIAN 2: KONTAK PENGURUS -->
+            <!-- BAGIAN 2: KONTAK -->
             <div id="order-step-2" x-show="step === 2" x-cloak class="space-y-4 pt-2">
                 <h2 class="text-base font-semibold text-gray-900 pb-2 border-b border-gray-100">
-                    2. Kontak Pengurus (DKM / Marbot)
+                    2. Siapa yang Memesan?
                 </h2>
 
-                <!-- Data Pengurus / Marbot -->
+                <!-- Pilihan Peran Kontak -->
+                <div class="space-y-2">
+                    <span class="block text-base font-bold text-[#111827]">Pilih peran Anda:</span>
+                    <div class="grid grid-cols-1 gap-2">
+                        <template x-for="role in contactRoles" :key="role.value">
+                            <button type="button"
+                                    @click="contactRole = role.value"
+                                    :aria-pressed="contactRole === role.value"
+                                    :class="contactRole === role.value ? 'border-[#164236] bg-[#EBF2EE] ring-2 ring-[#164236]/15' : 'border-[#D6D3C9] bg-[#FAF9F6] hover:border-[#164236]/55'"
+                                    class="min-h-[52px] px-4 py-3 rounded-xl border-2 text-left font-bold text-sm sm:text-base text-[#111827] flex items-center justify-between gap-3 cursor-pointer transition-all">
+                                <span x-text="role.label"></span>
+                                <span :class="contactRole === role.value ? 'bg-[#164236] text-white' : 'bg-white border-2 border-[#A8A29E]'"
+                                      class="w-5 h-5 rounded-full flex items-center justify-center shrink-0" aria-hidden="true">
+                                    <svg x-show="contactRole === role.value" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                    </svg>
+                                </span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
                 <div class="pt-3 border-t border-[#D6D3C9] space-y-4">
                     <div class="space-y-1.5">
                         <label for="pic_name" class="block text-base font-bold text-[#111827]">
-                            Nama Pengurus / Marbot
+                            Nama Lengkap <span class="text-red-600" aria-hidden="true">*</span>
                         </label>
                         <input type="text"
                                name="pic_name"
                                id="pic_name"
                                x-model="picName"
+                               required
                                placeholder="Contoh: Bapak H. Bambang"
                                class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
                         @error('pic_name')
@@ -747,7 +774,7 @@
                                 <div :class="index % 2 === 0 ? 'bg-[#164236] text-white' : 'bg-[#925E12] text-white'"
                                      class="px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
                                     <div class="flex items-center gap-2.5 min-w-0">
-                                        <span :class="index % 2 === 0 ? 'bg-[#F2C96B] text-[#164236]' : 'bg-[#FEF7E6] text-[#925E12]'"
+                                        <span :class="index % 2 === 0 ? 'bg-[#F2C96B] text-[#111827]' : 'bg-[#FEF7E6] text-[#925E12]'"
                                               class="w-7 h-7 rounded-full font-extrabold text-xs inline-flex items-center justify-center shrink-0"
                                               x-text="'#' + (index + 1)"></span>
                                         <div class="min-w-0">
@@ -839,6 +866,7 @@
                                         Maks. <span x-text="rowMaxQty(row)"></span> unit.
                                     </p>
                                 </div>
+                            </div>
 
                                 <!-- Footer Subtotal Baris -->
                                 <div :class="index % 2 === 0 ? 'bg-[#F6F5F0] border-t border-[#D6D3C9]' : 'bg-[#FEF7E6]/70 border-t border-[#C68B2C]/35'"
@@ -864,98 +892,78 @@
                 </div>
             </div>
 
-                <!-- Tombol Tambah Baris AC Lain -->
-                <button type="button" 
-                        @click="addRow()"
-                        class="w-full min-h-[44px] py-2.5 px-4 rounded-xl border-2 border-dashed border-[#1E3E34]/40 bg-[#EBF2EE]/60 hover:bg-[#EBF2EE] text-[#1E3E34] font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors">
-                    <span>+ Tambah Jenis AC / Kategori Servis Lain</span>
-                </button>
+            <!-- BAGIAN 4: JADWAL -->
+            <div id="order-step-4" x-show="step === 4" x-cloak class="space-y-4 pt-2">
+                <h2 class="text-base font-semibold text-gray-900 pb-2 border-b border-gray-100">
+                    4. Jadwal Kedatangan
+                </h2>
+
+                <div class="space-y-1.5">
+                    <label for="service_date" class="block text-base font-bold text-[#111827]">
+                        Rencana Hari Servis (Opsional)
+                    </label>
+                    <input type="date"
+                           name="service_date"
+                           id="service_date"
+                           x-model="serviceDate"
+                           value="{{ old('service_date', now()->addDay()->toDateString()) }}"
+                           min="{{ now()->toDateString() }}"
+                           class="w-full min-h-[50px] px-4 py-2.5 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base font-semibold focus:outline-none focus:border-[#164236]">
+                </div>
+
+                <div class="space-y-2">
+                    <label for="service_time" class="block text-base font-bold text-[#111827]">
+                        Pilihan Waktu Kedatangan:
+                    </label>
+                    <select name="service_time"
+                            id="service_time"
+                            x-model="serviceTime"
+                            class="w-full min-h-[46px] px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#1E3E34]">
+                        <template x-for="opt in serviceTimeOptions" :key="opt.value">
+                            <option :value="opt.value" x-text="opt.label + ' — ' + opt.hint"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="notes" class="block text-base font-bold text-[#111827]">
+                        Catatan Tambahan <span class="font-normal text-[#374151]">(opsional)</span>
+                    </label>
+                    <input type="text"
+                           name="notes"
+                           id="notes"
+                           x-model="notes"
+                           placeholder="Contoh: Butuh tangga tinggi untuk ruang sholat utama"
+                           class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236]">
+                </div>
             </div>
 
-            <!-- BAGIAN 4: JADWAL & KONFIRMASI -->
-            <div id="order-step-4" x-show="step === 4" x-cloak class="space-y-4 pt-2">
+            <!-- BAGIAN 5: RINGKASAN (READ-ONLY) & KIRIM -->
+            <div id="order-step-5" x-show="step === 5" x-cloak class="space-y-4 pt-2">
+                <h2 class="text-base font-semibold text-gray-900 pb-2 border-b border-gray-100">
+                    5. Periksa Ringkasan Pesanan
+                </h2>
 
-                    <div class="space-y-1.5">
-                        <label for="service_date" class="block text-base font-bold text-[#111827]">
-                            Rencana Hari Servis (Opsional)
-                        </label>
-                        <input type="date"
-                               name="service_date"
-                               id="service_date"
-                               x-model="serviceDate"
-                               value="{{ old('service_date', now()->addDay()->toDateString()) }}"
-                               min="{{ now()->toDateString() }}"
-                               class="w-full min-h-[50px] px-4 py-2.5 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base font-semibold focus:outline-none focus:border-[#164236]">
-                    </div>
-
-                    <div class="space-y-2">
-                        <label class="block text-base font-bold text-[#111827]">
-                            Pilihan Waktu Kedatangan:
-                        </label>
-                        <select name="service_time" 
-                                id="service_time"
-                                class="w-full min-h-[46px] px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm focus:outline-none focus:border-[#1E3E34]">
-                            <option value="Pagi (08:30 - 11:30 WIB)">Pagi (08:30 - 11:30 WIB)</option>
-                            <option value="Siang Ba'da Dzuhur (13:00 - 15:00 WIB)">Siang Ba'da Dzuhur (13:00 - 15:00 WIB)</option>
-                            <option value="Sore Ba'da Ashar (16:00 - 17:30 WIB)">Sore Ba'da Ashar (16:00 - 17:30 WIB)</option>
-                        </select>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <label for="notes" class="block text-sm font-medium text-gray-900">
-                            Catatan Tambahan (Opsional)
-                        </label>
-                        <input type="text" 
-                               name="notes" 
-                               id="notes"
-                               value="{{ old('notes') }}"
-                               placeholder="Contoh: Butuh tangga tinggi untuk ruang sholat utama" 
-                               class="w-full min-h-[46px] px-4 py-2.5 bg-white border border-gray-300 rounded-lg text-gray-900 text-sm placeholder-gray-400 focus:outline-none focus:border-[#1E3E34]">
-                    </div>
-                </div>
-
-            <!-- KOTAK ESTIMASI BIAYA SOLID -->
-            <div class="bg-[#EBF2EE] border border-[#1E3E34]/20 rounded-xl p-4 sm:p-5 space-y-2">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <span class="block text-xs uppercase tracking-wider text-gray-600 font-semibold">Perkiraan Biaya Awal</span>
-                        <div class="text-xl sm:text-2xl font-bold text-[#1E3E34] mt-0.5">
-                            Rp <span x-text="formatRupiah(totalEstimatedAmount)"></span>
-                        </div>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <label for="notes" class="block text-base font-bold text-[#111827]">
-                            Catatan Tambahan <span class="font-normal text-[#374151]">(opsional)</span>
-                        </label>
-                        <input type="text"
-                               name="notes"
-                               id="notes"
-                               x-model="notes"
-                               value="{{ old('notes') }}"
-                               placeholder="Contoh: Butuh tangga tinggi untuk ruang sholat utama"
-                               class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#A8A29E] rounded-xl text-[#111827] text-base placeholder-[#6B7280] focus:outline-none focus:border-[#164236]">
-                    </div>
-                </div>
-
-                <!-- Ringkasan Struk Sebelum Kirim -->
                 <div class="bg-white border-2 border-[#164236] border-t-4 border-t-[#C68B2C] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
                     <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
                         <h3 class="text-lg sm:text-xl font-bold text-[#111827]">Ringkasan Pesanan Anda</h3>
                         <span class="px-2.5 py-1 rounded-md bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C] text-xs font-bold whitespace-nowrap shrink-0">
-                            Siap Dikirim
+                            Siap Ditinjau
                         </span>
                     </div>
 
                     <div class="space-y-1.5 text-sm sm:text-base text-[#374151] pb-3 border-b border-[#D6D3C9]">
                         <div>Masjid: <strong class="text-[#111827]" x-text="selectedMasjidDisplay"></strong></div>
-                        <div>Pengurus: <strong class="text-[#111827]" x-text="picName + ' (' + picPhone + ')'"></strong></div>
+                        <div x-show="isNewMasjid === '1'">Alamat: <strong class="text-[#111827]" x-text="address || 'Belum diisi'"></strong></div>
+                        <div>Pemesan: <strong class="text-[#111827]" x-text="contactRoleLabel + ' — ' + (picName || 'Belum diisi')"></strong></div>
+                        <div>WhatsApp: <strong class="text-[#111827]" x-text="picPhone || 'Belum diisi'"></strong></div>
                         <div>Hari &amp; Tanggal: <strong class="text-[#111827]" x-text="formattedServiceDate"></strong></div>
                         <div>Waktu: <strong class="text-[#111827]" x-text="serviceTime"></strong></div>
+                        <div x-show="notes.trim() !== ''">Catatan: <strong class="text-[#111827]" x-text="notes"></strong></div>
                     </div>
 
                     <div class="space-y-2 text-sm sm:text-base">
-                        <template x-for="(row, idx) in serviceRows" :key="idx">
+                        <template x-for="(row, idx) in serviceRows" :key="'summary-' + idx">
                             <div class="flex justify-between gap-3">
                                 <span class="text-[#374151]">
                                     <strong class="text-[#111827]" x-text="row.quantity + 'x ' + row.ac_type"></strong>
@@ -977,6 +985,10 @@
                     </div>
                 </div>
 
+                <p class="text-sm text-[#374151] text-center">
+                    Ingin mengubah data? Tekan <strong>Kembali</strong> pada langkah yang ingin diperbaiki.
+                </p>
+
                 @if(!empty($turnstileSiteKey))
                     <!-- Verifikasi Keamanan Otomatis (Cloudflare Turnstile) -->
                     <div class="bg-white rounded-2xl border border-[#D6D3C9] p-4 shadow-xs space-y-2.5">
@@ -995,19 +1007,17 @@
                 @endif
             </div>
 
-            </div>
-
-            <!-- Navigasi Langkah (selalu tampil) -->
+            <!-- Navigasi Langkah -->
             <div class="flex items-center justify-between gap-3 pt-2">
                 <button type="button" x-show="step > 1" x-cloak @click="prevStep()"
                         class="min-h-[48px] px-5 py-3 rounded-lg border border-gray-300 bg-white text-gray-700 font-semibold text-sm hover:bg-gray-50 transition-colors cursor-pointer">
                     &larr; Kembali
                 </button>
-                <button type="button" x-show="step < 4" x-cloak @click="nextStep()"
+                <button type="button" x-show="step < steps.length" x-cloak @click="nextStep()"
                         class="flex-1 sm:flex-none sm:ml-auto min-h-[48px] px-6 py-3 bg-[#1E3E34] hover:bg-[#142B24] text-white font-semibold text-base rounded-lg transition-colors cursor-pointer">
                     Lanjut &rarr;
                 </button>
-                <button type="submit" x-show="step === 4" x-cloak
+                <button type="submit" x-show="step === steps.length" x-cloak
                         class="flex-1 min-h-[48px] py-3.5 px-6 bg-[#1E3E34] hover:bg-[#142B24] text-white font-semibold text-base rounded-lg transition-colors focus:ring-2 focus:ring-[#1E3E34] focus:ring-offset-2 flex items-center justify-center cursor-pointer">
                     Kirim Pesanan Servis
                 </button>
@@ -1022,15 +1032,15 @@
             aria-labelledby="order-confirm-title"
             class="m-auto w-[min(94vw,30rem)] rounded-2xl border border-[#D6D3C9] bg-white p-0 text-[#111827] shadow-2xl overflow-hidden">
         <!-- Header Zamrud Motif Kisi Halus + Aksen Emas -->
-        <div class="emerald-lattice-bg border-b-[3px] border-[#C68B2C] px-5 py-4 text-white flex items-start justify-between gap-3">
+        <div class="emerald-lattice-bg bg-[#164236] border-b-[3px] border-[#C68B2C] px-5 py-4 text-white flex items-start justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-                <span class="w-10 h-10 rounded-xl bg-white/15 border border-[#F2C96B]/60 text-[#F2C96B] flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="w-10 h-10 rounded-xl bg-[#F2C96B] text-[#164236] flex items-center justify-center shrink-0" aria-hidden="true">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                     </svg>
                 </span>
                 <div class="min-w-0">
-                    <span class="block text-[11px] font-bold uppercase tracking-wider text-[#F2C96B]">Ringkasan &amp; Konfirmasi</span>
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-white">Ringkasan &amp; Konfirmasi</span>
                     <h1 id="order-confirm-title" class="text-base sm:text-lg font-bold text-white leading-snug">
                         Kirim Pesanan Servis Sekarang?
                     </h1>

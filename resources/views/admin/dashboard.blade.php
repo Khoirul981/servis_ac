@@ -1197,7 +1197,7 @@
                         <div x-show="!selectedTechConflict && workloadWarnings.length > 0" x-cloak class="p-3.5 bg-[#FEF7E6] border border-[#C68B2C]/60 rounded-xl text-xs sm:text-sm text-[#925E12] space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                                 <strong class="font-bold block">Perhatian Estimasi Durasi &amp; Beban Unit</strong>
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#C68B2C] text-white shrink-0">PERINGATAN</span>
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#925E12] text-white shrink-0">PERINGATAN</span>
                             </div>
                             <ul class="list-disc list-inside text-xs space-y-1">
                                 <template x-for="(warning, idx) in workloadWarnings" :key="idx">

@@ -82,7 +82,7 @@
     <!-- DAFTAR AC DI MASJID INI (HANYA UNTUK MASJID YANG DITUGASKAN KE TEKNISI) -->
     <!-- ========================================================================= -->
     <div class="rounded-2xl border border-[#164236]/30 bg-white shadow-sm overflow-hidden" x-data="{ openAcSection: false }">
-        <div class="px-4 py-3.5 emerald-lattice-bg text-white flex items-center justify-between gap-3 cursor-pointer" @click="openAcSection = !openAcSection">
+        <div class="px-4 py-3.5 emerald-lattice-bg bg-[#164236] text-white flex items-center justify-between gap-3 cursor-pointer" @click="openAcSection = !openAcSection">
             <div class="flex items-center gap-3 min-w-0">
                 <span class="w-10 h-10 rounded-xl bg-[#F2C96B]/20 ring-1 ring-[#F2C96B]/60 text-[#F2C96B] flex items-center justify-center shrink-0" aria-hidden="true">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -686,7 +686,7 @@
             @if(!$hasSebelum || !$hasSesudah)
                 <div class="p-3 rounded-lg bg-[#FFEDD5] border border-[#FDBA74] text-[#C2410C] text-xs font-medium space-y-1">
                     <span class="flex items-center gap-1.5">
-                        <span class="w-3.5 h-3.5 rounded-full bg-[#FDBA74] flex items-center justify-center text-white text-[10px] font-bold">!</span>
+                        <span class="w-3.5 h-3.5 rounded-full bg-[#C2410C] flex items-center justify-center text-white text-[10px] font-bold">!</span>
                         <span>Tombol selesai terkunci. Wajib mengunggah:</span>
                     </span>
                     @if(!$hasSebelum)

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -9,7 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
-use Spatie\Activitylog\Facades\Activity;
 
 class AuthController extends Controller
 {
@@ -21,6 +21,7 @@ class AuthController extends Controller
         if (Auth::check()) {
             /** @var User $user */
             $user = Auth::user();
+
             return $user->isAdmin()
                 ? redirect()->route('admin.dashboard')
                 : redirect()->route('technician.dashboard');
@@ -56,9 +57,9 @@ class AuthController extends Controller
             $field = 'phone';
             $digits = preg_replace('/[^0-9]/', '', $loginInput);
             if (str_starts_with($digits, '628')) {
-                $digits = '08' . substr($digits, 3);
+                $digits = '08'.substr($digits, 3);
             } elseif (str_starts_with($digits, '8')) {
-                $digits = '0' . $digits;
+                $digits = '0'.$digits;
             }
             $loginInput = $digits;
         }
@@ -73,13 +74,19 @@ class AuthController extends Controller
             $user = Auth::user();
 
             // Log successful login
-            Activity::log('User logged in')
-                ->subject($user)
-                ->withProperties([
+            ActivityLog::record(
+                category: ActivityLog::CATEGORY_AUTH,
+                action: 'auth.login',
+                title: 'Berhasil masuk',
+                description: 'Peran: '.$user->role,
+                subjectLabel: $user->name,
+                meta: [
                     'ip' => $request->ip(),
                     'user_agent' => $request->userAgent(),
                     'role' => $user->role,
-                ]);
+                ],
+                actor: $user,
+            );
 
             if ($user->isAdmin()) {
                 $targetUrl = str_starts_with($intendedPath, '/admin')
@@ -87,7 +94,7 @@ class AuthController extends Controller
                     : route('admin.dashboard');
 
                 return redirect()->to($targetUrl)
-                    ->with('success', 'Selamat datang kembali, ' . $user->name . ' (Admin)!');
+                    ->with('success', 'Selamat datang kembali, '.$user->name.' (Admin)!');
             }
 
             $targetUrl = str_starts_with($intendedPath, '/teknisi')
@@ -95,16 +102,23 @@ class AuthController extends Controller
                 : route('technician.dashboard');
 
             return redirect()->to($targetUrl)
-                ->with('success', 'Selamat datang, ' . $user->name . ' (Teknisi Lapangan)!');
+                ->with('success', 'Selamat datang, '.$user->name.' (Teknisi Lapangan)!');
         }
 
         // Log failed login attempt
-        Activity::withProperties([
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_AUTH,
+            action: 'auth.login_failed',
+            title: 'Gagal masuk',
+            description: 'Kredensial tidak cocok',
+            subjectLabel: 'Sistem',
+            meta: [
                 'login_input' => $loginInput,
                 'ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
-            ])
-            ->log('Failed login attempt');
+            ],
+            actor: $request->user(),
+        );
 
         return back()->withInput($request->only('login', 'remember'))
             ->withErrors([
@@ -120,13 +134,19 @@ class AuthController extends Controller
         $user = Auth::user();
 
         if ($user) {
-            Activity::performedOn($user)
-                ->withProperties([
+            ActivityLog::record(
+                category: ActivityLog::CATEGORY_AUTH,
+                action: 'auth.logout',
+                title: 'Keluar dari aplikasi',
+                description: 'Peran: '.$user->role,
+                subjectLabel: $user->name,
+                meta: [
                     'ip' => $request->ip(),
                     'user_agent' => $request->userAgent(),
                     'role' => $user->role,
-                ])
-                ->log('User logged out');
+                ],
+                actor: $user,
+            );
         }
 
         Auth::logout();

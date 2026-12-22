@@ -17,10 +17,10 @@ Route::middleware('throttle:public-order')->group(function () {
     Route::get('/pesan/lacak', [OrderController::class, 'track'])->name('order.track')->middleware('throttle:order_track');
     Route::get('/pesan/status/{order_number}', [OrderController::class, 'status'])->name('order.status')->middleware('throttle:order_status');
     Route::get('/pesan/kuitansi/{order_number}', [OrderController::class, 'publicReceipt'])->name('order.public_receipt')->middleware('throttle:order_public_receipt');
-    Route::get('/pesan/kuitansi/{order_number}/pdf', [OrderController::class, 'publicReceiptPdf'])->name('order.public_receipt.pdf');
+    Route::get('/pesan/kuitansi/{order_number}/pdf', [OrderController::class, 'publicReceiptPdf'])->name('order.public_receipt.pdf')->middleware('throttle:order_public_receipt');
     Route::get('/pesan/sukses/{order_number}', [OrderController::class, 'success'])->name('order.success');
     Route::get('/api/masjid-autocomplete', [OrderController::class, 'searchMasjid'])->name('api.masjid.autocomplete')->middleware('throttle:api_masjid_autocomplete');
-    
+
     // H4: WhatsApp Deep Link Protection - Server-side redirect endpoint
     // Removes phone numbers from client-side URLs
     Route::get('/pesan/whatsapp/{order_number}', [OrderController::class, 'whatsappRedirect'])

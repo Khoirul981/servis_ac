@@ -18,8 +18,7 @@
         @endif
     "
 >
-    <div class="toasts-container" aria-live="polite" aria-atomic="true" role="alert"
-         x-if="Alpine.store('toast')">
+    <div class="toasts-container" aria-live="polite" aria-atomic="true" role="alert">
         <template x-for="toast in Alpine.store('toast').toasts" :key="toast.id">
             <div
                 x-show="true"

@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'payment_proof',
     'paid_at',
     'dkm_complaint',
+    'contact_role',
 ])]
 class Order extends Model
 {

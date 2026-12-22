@@ -35,6 +35,8 @@ class ActivityLog extends Model
 
     public const CATEGORY_MASTER = 'master';
 
+    public const CATEGORY_AUTH = 'auth';
+
     /**
      * Daftar label kategori aktivitas yang tersedia untuk filter log.
      *
@@ -46,6 +48,7 @@ class ActivityLog extends Model
         self::CATEGORY_PAYMENT => 'Pembayaran',
         self::CATEGORY_STATUS => 'Status & Jadwal',
         self::CATEGORY_MASTER => 'Data Master',
+        self::CATEGORY_AUTH => 'Autentikasi',
     ];
 
     /**
@@ -125,7 +128,7 @@ class ActivityLog extends Model
             'description' => $this->description,
             'actor_name' => (string) $this->actor_name,
             'role_label' => $this->roleLabel(),
-            'time_label' => $this->created_at ? $this->created_at->translatedFormat('d M Y, H:i') . ' WIB' : '-',
+            'time_label' => $this->created_at ? $this->created_at->translatedFormat('d M Y, H:i').' WIB' : '-',
             'meta' => is_array($this->meta) ? $this->meta : null,
         ];
     }
@@ -133,7 +136,7 @@ class ActivityLog extends Model
     /**
      * Catat entri audit log baru ke tabel activity_logs.
      *
-     * @param array<string, mixed>|null $meta
+     * @param  array<string, mixed>|null  $meta
      */
     public static function record(
         string $category,

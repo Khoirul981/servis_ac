@@ -272,7 +272,7 @@
                                 <!-- Compression Status -->
                                 <template x-if="paymentProofCompressionStatus">
                                     <div class="px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-xs text-green-800 flex items-center gap-1.5">
-                                        <span class="w-3.5 h-3.5 rounded-full bg-green-500 flex items-center justify-center text-white text-[10px] font-bold">✓</span>
+                                        <span class="w-3.5 h-3.5 rounded-full bg-[#15803D] flex items-center justify-center text-white text-[10px] font-bold">✓</span>
                                         <span x-text="paymentProofCompressionStatus"></span>
                                     </div>
                                 </template>

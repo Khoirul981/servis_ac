@@ -2,24 +2,30 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\AcUnit;
 use App\Models\Masjid;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\AcPricingService;
+use App\Services\ReceiptService;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
-use Spatie\Activitylog\Facades\Activity;
+use Symfony\Component\HttpFoundation\Response;
 
 class OrderController extends Controller
 {
+    public function __construct(private readonly ReceiptService $receiptService) {}
+
     /**
      * Tampilkan formulir pemesanan servis publik (Ramah Bapak-Bapak / DKM).
      */
@@ -69,10 +75,10 @@ class OrderController extends Controller
         // 2. Perlindungan Anti-Spam (maks 3/nomor WA dan 5/IP per jam)
         $cleanPhone = preg_replace('/[^0-9]/', '', (string) $request->input('pic_phone')) ?? '';
         if (str_starts_with($cleanPhone, '628')) {
-            $cleanPhone = '08' . substr($cleanPhone, 3);
+            $cleanPhone = '08'.substr($cleanPhone, 3);
         }
 
-        $rateLimitKey = 'order-submission:' . ($cleanPhone ?: $request->ip());
+        $rateLimitKey = 'order-submission:'.($cleanPhone ?: $request->ip());
         if (RateLimiter::tooManyAttempts($rateLimitKey, 3)) {
             $seconds = RateLimiter::availableIn($rateLimitKey);
             $minutes = ceil($seconds / 60);
@@ -82,7 +88,7 @@ class OrderController extends Controller
             ]);
         }
 
-        $ipRateLimitKey = 'order-submission-ip:' . $request->ip();
+        $ipRateLimitKey = 'order-submission-ip:'.$request->ip();
         if (RateLimiter::tooManyAttempts($ipRateLimitKey, 5)) {
             $seconds = RateLimiter::availableIn($ipRateLimitKey);
             $minutes = ceil($seconds / 60);
@@ -111,6 +117,7 @@ class OrderController extends Controller
             'service_date' => ['nullable', 'date'],
             'service_time' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'contact_role' => ['nullable', 'string', 'in:dkm,marbot,warga'],
         ], [
             'pic_phone.regex' => 'Format nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit). Contoh: 081284561920.',
             'pic_name.required' => 'Nama pengurus / kontak wajib diisi.',
@@ -218,7 +225,7 @@ class OrderController extends Controller
 
             $existingPhone = preg_replace('/[^0-9]/', '', (string) $masjid->pic_phone) ?? '';
             if (str_starts_with($existingPhone, '628')) {
-                $existingPhone = '08' . substr($existingPhone, 3);
+                $existingPhone = '08'.substr($existingPhone, 3);
             }
             if ($cleanPhone !== '' && $cleanPhone !== $existingPhone) {
                 $submitterDifferences[] = "WA input: {$cleanPhone}";
@@ -260,7 +267,7 @@ class OrderController extends Controller
                     }
                 }
 
-                $ratePerUnit = \App\Services\AcPricingService::getRate($serviceCategory, $acType);
+                $ratePerUnit = AcPricingService::getRate($serviceCategory, $acType);
                 $subtotal = $ratePerUnit * $qty;
 
                 $totalAcCount += $qty;
@@ -314,16 +321,21 @@ class OrderController extends Controller
         );
 
         // 7. Catat aktivitas audit log untuk pembuatan order baru
-        Activity::performedOn($order)
-            ->withProperties([
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_STATUS,
+            action: 'order.created',
+            title: 'Pesanan baru dibuat',
+            description: $dkmComplaint,
+            order: $order,
+            meta: [
                 'order_number' => $order->order_number,
                 'masjid_name' => $masjid->name,
                 'total_ac_count' => $totalAcCount,
                 'base_amount' => $baseAmount,
                 'dkm_complaint' => $dkmComplaint,
-            ])
-            ->when($request->user(), fn ($log) => $log->causedBy($request->user()))
-            ->log('Order created');
+            ],
+            actor: $request->user(),
+        );
 
         // 8. Catat hit rate limiter (berlaku 1 jam = 3600 detik)
         RateLimiter::hit($rateLimitKey, 3600);
@@ -361,10 +373,10 @@ class OrderController extends Controller
                     $totalAcCount,
                     $baseAmount,
                 ) {
-                    $todayPrefix = 'SO-' . now()->format('Ymd') . '-';
+                    $todayPrefix = 'SO-'.now()->format('Ymd').'-';
                     // Generate 6 random alphanumeric characters (uppercase + digits)
                     $randomSuffix = Str::upper(Str::random(6));
-                    $orderNumber = $todayPrefix . $randomSuffix;
+                    $orderNumber = $todayPrefix.$randomSuffix;
 
                     $order = Order::create([
                         'order_number' => $orderNumber,
@@ -378,6 +390,7 @@ class OrderController extends Controller
                         'additional_amount' => 0,
                         'additional_notes' => $validated['notes'] ?? null,
                         'dkm_complaint' => $dkmComplaint,
+                        'contact_role' => $validated['contact_role'] ?? null,
                     ]);
 
                     foreach ($serviceItems as $sItem) {
@@ -406,7 +419,7 @@ class OrderController extends Controller
     }
 
     /**
-     * Pencarian / Lacak Status Pesanan berdasarkan Nomor Registrasi (contoh: SO-20261121-003).
+     * Pencarian / Lacak Status Pesanan berdasarkan Nomor Registrasi (contoh: SO-20261121-A1B2C3).
      * Diperkuat: honeypot anti-bot + verifikasi nomor WhatsApp pemesan untuk mencegah
      * enumerasi & akses data pesanan orang lain hanya dengan menebak nomor registrasi.
      */
@@ -430,7 +443,7 @@ class OrderController extends Controller
             return redirect()->route('order.create')
                 ->withInput(['track_order_number' => $orderNumber])
                 ->withErrors([
-                    'track_order_number' => "Pesanan dengan nomor '{$orderNumber}' tidak ditemukan. Mohon pastikan format nomor benar (contoh: SO-" . now()->format('Ymd') . "-001).",
+                    'track_order_number' => "Pesanan dengan nomor '{$orderNumber}' tidak ditemukan. Mohon pastikan format nomor benar (contoh: SO-".now()->format('Ymd').'-A1B2C3).',
                 ]);
         }
 
@@ -484,14 +497,14 @@ class OrderController extends Controller
     {
         $cleanContact = preg_replace('/[^0-9]/', '', trim((string) $request->input('contact', '')));
         if (str_starts_with($cleanContact, '628')) {
-            $cleanContact = '08' . substr($cleanContact, 3);
+            $cleanContact = '08'.substr($cleanContact, 3);
         } elseif (str_starts_with($cleanContact, '8')) {
-            $cleanContact = '0' . $cleanContact;
+            $cleanContact = '0'.$cleanContact;
         }
 
         $cleanOrderPhone = preg_replace('/[^0-9]/', '', (string) $order->masjid->pic_phone);
         if (str_starts_with($cleanOrderPhone, '628')) {
-            $cleanOrderPhone = '08' . substr($cleanOrderPhone, 3);
+            $cleanOrderPhone = '08'.substr($cleanOrderPhone, 3);
         }
 
         return $cleanContact !== '' && $cleanContact === $cleanOrderPhone;
@@ -503,27 +516,31 @@ class OrderController extends Controller
     private function buildAdminWhatsappUrl(Order $order): string
     {
         $admin = User::where('role', User::ROLE_ADMIN)->first();
-        $adminPhone = $admin?->phone ?? '081234567890';
-        $cleanAdminPhone = preg_replace('/[^0-9]/', '', $adminPhone);
+        $cleanAdminPhone = preg_replace('/[^0-9]/', '', (string) $admin?->phone);
+
+        if ($cleanAdminPhone === '') {
+            return route('order.status', ['order_number' => $order->order_number]);
+        }
+
         if (str_starts_with($cleanAdminPhone, '08')) {
-            $cleanAdminPhone = '628' . substr($cleanAdminPhone, 2);
+            $cleanAdminPhone = '628'.substr($cleanAdminPhone, 2);
         }
 
         $orderUrl = route('order.status', ['order_number' => $order->order_number]);
 
-        $waMessage = "Assalamualaikum Admin Servis AC Masjid,%0A%0A" .
-            "Saya telah memesan servis AC melalui website (Pesanan Berhasil Dikirim):%0A" .
-            "📌 *No. Pesanan*: {$order->order_number}%0A" .
-            "🕌 *Masjid*: {$order->masjid->name}%0A" .
-            "📍 *Alamat*: {$order->masjid->address}%0A" .
-            "👤 *Pengurus/PIC*: {$order->masjid->pic_name} ({$order->masjid->pic_phone})%0A" .
-            "❄️ *Jumlah AC*: {$order->ac_count} Unit%0A" .
-            "🔧 *Keluhan*: {$order->dkm_complaint}%0A" .
-            "💰 *Biaya Awal*: Rp " . number_format($order->base_amount, 0, ',', '.') . "%0A" .
-            "💳 *Status Pembayaran*: " . ($order->isPaid() ? 'SUDAH DIBAYAR' : 'BELUM DIBAYAR') . "%0A%0A" .
-            "🔗 *Lihat Data Pesanan Anda Berhasil Dikirim*:%0A" .
-            "{$orderUrl}%0A%0A" .
-            "Mohon info jadwal kedatangan teknisinya ya. Terima kasih!";
+        $waMessage = 'Assalamualaikum Admin Servis AC Masjid,%0A%0A'.
+            'Saya telah memesan servis AC melalui website (Pesanan Berhasil Dikirim):%0A'.
+            "📌 *No. Pesanan*: {$order->order_number}%0A".
+            "🕌 *Masjid*: {$order->masjid->name}%0A".
+            "📍 *Alamat*: {$order->masjid->address}%0A".
+            "👤 *Pengurus/PIC*: {$order->masjid->pic_name} ({$order->masjid->pic_phone})%0A".
+            "❄️ *Jumlah AC*: {$order->ac_count} Unit%0A".
+            "🔧 *Keluhan*: {$order->dkm_complaint}%0A".
+            '💰 *Biaya Awal*: Rp '.number_format($order->base_amount, 0, ',', '.').'%0A'.
+            '💳 *Status Pembayaran*: '.($order->isPaid() ? 'SUDAH DIBAYAR' : 'BELUM DIBAYAR').'%0A%0A'.
+            '🔗 *Lihat Data Pesanan Anda Berhasil Dikirim*:%0A'.
+            "{$orderUrl}%0A%0A".
+            'Mohon info jadwal kedatangan teknisinya ya. Terima kasih!';
 
         return "https://wa.me/{$cleanAdminPhone}?text={$waMessage}";
     }
@@ -536,24 +553,8 @@ class OrderController extends Controller
      */
     public function publicReceipt(string $order_number, Request $request): View
     {
-        $order = Order::with(['masjid', 'technician', 'photos', 'spareparts', 'serviceItems'])
-            ->where('order_number', $order_number)
-            ->firstOrFail();
-
-        // C1: Authorization check - only allow if order status is 'selesai'
-        if ($order->status !== Order::STATUS_SELESAI) {
-            abort(403, 'Kuitansi hanya dapat diakses untuk pesanan yang sudah LUNAS (status: Selesai).');
-        }
-
-        // Check if user is authenticated admin or technician
-        $isAuthorizedUser = auth()->check() && in_array(auth()->user()->role, [User::ROLE_ADMIN, User::ROLE_TECHNICIAN]);
-
-        // Check for valid signed URL (for public access via email/WhatsApp)
-        $hasValidSignedUrl = $request->hasValidSignature();
-
-        if (! $isAuthorizedUser && ! $hasValidSignedUrl) {
-            abort(403, 'Akses ditolak. Kuitansi hanya dapat diakses oleh admin/teknisi atau melalui tautan resmi yang dikirim ke DKM.');
-        }
+        $order = $this->findReceiptOrder($order_number);
+        $this->assertReceiptAccessible($order, $request);
 
         $metodeText = match ($order->payment_method) {
             'transfer' => 'Transfer Bank',
@@ -567,25 +568,29 @@ class OrderController extends Controller
         // Cari nomor WhatsApp DKM
         $cleanPhone = preg_replace('/[^0-9]/', '', $order->masjid->pic_phone);
         if (str_starts_with($cleanPhone, '08')) {
-            $cleanPhone = '628' . substr($cleanPhone, 2);
+            $cleanPhone = '628'.substr($cleanPhone, 2);
         }
 
-        $tglBayar = $order->paid_at ? $order->paid_at->translatedFormat('d F Y, H:i') . ' WIB' : now()->translatedFormat('d F Y');
+        $tglBayar = $order->paid_at ? $order->paid_at->translatedFormat('d F Y, H:i').' WIB' : now()->translatedFormat('d F Y');
 
         $salutation = $order->masjid?->picSalutation() ?? 'Pengurus';
-        $waText = "Assalamualaikum Wr. Wb. {$salutation},\n\n" .
-            "Bukti pelunasan resmi servis AC di *{$order->masjid->name}*:\n" .
-            "- *No. Kuitansi*: {$order->order_number}\n" .
-            "- *TOTAL DIBAYAR*: Rp " . number_format($order->grandTotal(), 0, ',', '.') . "\n" .
-            "- *Metode*: {$metodeText}\n" .
-            "- *Waktu*: {$tglBayar}\n" .
-            "- *Status*: SUDAH DIBAYAR\n\n" .
-            "*Lihat Data Pesanan Anda*:\n" .
+        $waText = "Assalamualaikum Wr. Wb. {$salutation},\n\n".
+            "Bukti pelunasan resmi servis AC di *{$order->masjid->name}*:\n".
+            "- *No. Kuitansi*: {$order->order_number}\n".
+            '- *TOTAL DIBAYAR*: Rp '.number_format($order->grandTotal(), 0, ',', '.')."\n".
+            "- *Metode*: {$metodeText}\n".
+            "- *Waktu*: {$tglBayar}\n".
+            "- *Status*: SUDAH DIBAYAR\n\n".
+            "*Lihat Data Pesanan Anda*:\n".
             "{$orderUrl}";
 
-        $whatsappUrl = "https://wa.me/{$cleanPhone}?text=" . rawurlencode($waText);
-        $signatureData = AdminController::getReceiptSignatureData();
-        $pdfDownloadUrl = route('order.public_receipt.pdf', ['order_number' => $order->order_number]);
+        $whatsappUrl = "https://wa.me/{$cleanPhone}?text=".rawurlencode($waText);
+        $signatureData = $this->receiptService->getSignatureData();
+        $pdfDownloadUrl = URL::temporarySignedRoute(
+            'order.public_receipt.pdf',
+            now()->addDays(30),
+            ['order_number' => $order->order_number],
+        );
 
         return view('admin.receipt', compact('order', 'whatsappUrl', 'metodeText', 'orderUrl', 'signatureData', 'pdfDownloadUrl'));
     }
@@ -593,13 +598,38 @@ class OrderController extends Controller
     /**
      * Unduh langsung berkas PDF Kuitansi Resmi untuk DKM/Pemesan.
      */
-    public function publicReceiptPdf(string $order_number): Response
+    public function publicReceiptPdf(string $order_number, Request $request): Response
     {
-        $order = Order::with(['masjid', 'technician', 'photos', 'spareparts', 'serviceItems'])
+        $order = $this->findReceiptOrder($order_number);
+        $this->assertReceiptAccessible($order, $request);
+
+        return $this->receiptService->buildPdfResponse($order);
+    }
+
+    /**
+     * Ambil order kuitansi beserta relasi yang dibutuhkan render kuitansi/PDF.
+     */
+    private function findReceiptOrder(string $order_number): Order
+    {
+        return Order::with(['masjid', 'technician', 'photos', 'spareparts', 'serviceItems'])
             ->where('order_number', $order_number)
             ->firstOrFail();
+    }
 
-        return AdminController::buildReceiptPdfResponse($order);
+    /**
+     * Kuitansi (HTML & PDF) hanya untuk order LUNAS dan admin/teknisi login atau signed URL valid.
+     */
+    private function assertReceiptAccessible(Order $order, Request $request): void
+    {
+        if ($order->status !== Order::STATUS_SELESAI) {
+            abort(403, 'Kuitansi hanya dapat diakses untuk pesanan yang sudah LUNAS (status: Selesai).');
+        }
+
+        $isAuthorizedUser = auth()->check() && in_array(auth()->user()->role, [User::ROLE_ADMIN, User::ROLE_TECHNICIAN], true);
+
+        if (! $isAuthorizedUser && ! $request->hasValidSignature()) {
+            abort(403, 'Akses ditolak. Kuitansi hanya dapat diakses oleh admin/teknisi atau melalui tautan resmi yang dikirim ke DKM.');
+        }
     }
 
     /**
@@ -655,25 +685,5 @@ class OrderController extends Controller
         }
 
         return false;
-    }
-
-    /**
-     * Buat nomor pesanan unik SO-YYYYMMDD-XXX berdasarkan nomor urut tertinggi hari ini.
-     */
-    private function generateNextOrderNumber(): string
-    {
-        $todayPrefix = 'SO-' . now()->format('Ymd') . '-';
-        $prefixLength = strlen($todayPrefix);
-
-        $maxSequence = Order::where('order_number', 'like', "{$todayPrefix}%")
-            ->pluck('order_number')
-            ->map(function (string $orderNumber) use ($prefixLength): int {
-                $suffix = substr($orderNumber, $prefixLength);
-
-                return ctype_digit($suffix) ? (int) $suffix : 0;
-            })
-            ->max() ?? 0;
-
-        return $todayPrefix . str_pad((string) ($maxSequence + 1), 3, '0', STR_PAD_LEFT);
     }
 }

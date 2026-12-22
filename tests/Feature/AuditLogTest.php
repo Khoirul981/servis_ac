@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AcPricingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -52,10 +53,10 @@ class AuditLogTest extends TestCase
         ]);
 
         // 1. Mulai pekerjaan
-        $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/mulai')->assertRedirect();
+        $this->actingAs($tech)->post('/teknisi/order/'.$order->id.'/mulai')->assertRedirect();
 
         // 2. Sesuaikan item layanan (2 PK -> 1 PK)
-        $this->actingAs($tech)->put('/teknisi/order/service-item/' . $item->id, [
+        $this->actingAs($tech)->put('/teknisi/order/service-item/'.$item->id, [
             'room_name' => 'Ruang Utama',
             'ac_type' => '1 PK',
             'service_category' => 'Cuci Rutin',
@@ -70,7 +71,7 @@ class AuditLogTest extends TestCase
         $this->assertStringContainsString('4x 1 PK', (string) ($serviceLog->meta['after'] ?? ''));
 
         // 3. Tambah suku cadang
-        $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/sparepart', [
+        $this->actingAs($tech)->post('/teknisi/order/'.$order->id.'/sparepart', [
             'item_name' => 'Kapasitor 25 uF',
             'quantity' => 1,
             'price' => 100000,
@@ -83,17 +84,17 @@ class AuditLogTest extends TestCase
         ]);
 
         // 4. Unggah foto sebelum & sesudah lalu selesaikan pekerjaan + unggah bukti bayar
-        $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/foto', [
+        $this->actingAs($tech)->post('/teknisi/order/'.$order->id.'/foto', [
             'photo_type' => 'sebelum',
             'photo' => UploadedFile::fake()->image('sebelum.jpg'),
         ])->assertRedirect();
-        $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/foto', [
+        $this->actingAs($tech)->post('/teknisi/order/'.$order->id.'/foto', [
             'photo_type' => 'sesudah',
             'photo' => UploadedFile::fake()->image('sesudah.jpg'),
         ])->assertRedirect();
 
-        $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/selesai')->assertRedirect();
-        $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/lapor-bayar', [
+        $this->actingAs($tech)->post('/teknisi/order/'.$order->id.'/selesai')->assertRedirect();
+        $this->actingAs($tech)->post('/teknisi/order/'.$order->id.'/lapor-bayar', [
             'payment_method' => 'transfer',
             'payment_proof' => UploadedFile::fake()->image('bukti.jpg'),
         ])->assertRedirect();
@@ -110,7 +111,7 @@ class AuditLogTest extends TestCase
         ]);
 
         // 5. Tambah unit AC master oleh teknisi tercatat sebagai Data Master (order_id null)
-        $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/ac', [
+        $this->actingAs($tech)->post('/teknisi/order/'.$order->id.'/ac', [
             'room_name' => 'Ruang Imam',
             'ac_type' => '1 PK',
             'brand' => 'Daikin',
@@ -151,14 +152,14 @@ class AuditLogTest extends TestCase
         ]);
 
         // Penugasan & verifikasi pembayaran
-        $this->actingAs($admin)->post('/admin/order/' . $order->id . '/assign', [
+        $this->actingAs($admin)->post('/admin/order/'.$order->id.'/assign', [
             'technician_id' => $tech->id,
             'service_date' => now()->addDay()->toDateString(),
             'service_time' => 'Pagi (08:30 - 11:30 WIB)',
         ])->assertRedirect();
 
         $order->update(['status' => Order::STATUS_MENUNGGU_VERIFIKASI]);
-        $this->actingAs($admin)->post('/admin/order/' . $order->id . '/pay', [
+        $this->actingAs($admin)->post('/admin/order/'.$order->id.'/pay', [
             'payment_method' => 'qris',
             'password' => 'password',
         ])->assertRedirect();
@@ -175,10 +176,10 @@ class AuditLogTest extends TestCase
         ]);
 
         // Pembatalan dan penghapusan permanen order tetap menyimpan log order_number
-        $this->actingAs($admin)->post('/admin/order/' . $cancelledOrder->id . '/cancel', [
+        $this->actingAs($admin)->post('/admin/order/'.$cancelledOrder->id.'/cancel', [
             'reason' => 'Order fiktif',
         ])->assertRedirect();
-        $this->actingAs($admin)->delete('/admin/order/' . $cancelledOrder->id)->assertRedirect();
+        $this->actingAs($admin)->delete('/admin/order/'.$cancelledOrder->id)->assertRedirect();
 
         $this->assertDatabaseHas('activity_logs', [
             'order_number' => 'SO-20261205-003',
@@ -201,13 +202,13 @@ class AuditLogTest extends TestCase
         ])->assertRedirect();
 
         $newMasjid = Masjid::where('name', 'Masjid At-Taqwa')->firstOrFail();
-        $this->actingAs($admin)->put('/admin/masjids/' . $newMasjid->id, [
+        $this->actingAs($admin)->put('/admin/masjids/'.$newMasjid->id, [
             'name' => 'Masjid At-Taqwa',
             'address' => 'Jl. Merdeka No. 99',
             'pic_name' => 'Pak Hasan',
             'pic_phone' => '081211223344',
         ])->assertRedirect();
-        $this->actingAs($admin)->delete('/admin/masjids/' . $newMasjid->id)->assertRedirect();
+        $this->actingAs($admin)->delete('/admin/masjids/'.$newMasjid->id)->assertRedirect();
 
         // Master User CRUD — pastikan password mentah tidak pernah tercatat ke log
         $secretPass = 'RahasiaSuperAman99!';
@@ -221,7 +222,7 @@ class AuditLogTest extends TestCase
 
         $createdTech = User::where('email', 'ahmad@herlink.test')->firstOrFail();
         $newSecretPass = 'GantiPasswordBaru88!';
-        $this->actingAs($admin)->put('/admin/users/' . $createdTech->id, [
+        $this->actingAs($admin)->put('/admin/users/'.$createdTech->id, [
             'name' => 'Ahmad Fauzi',
             'email' => 'ahmad@herlink.test',
             'phone' => '081299001122',
@@ -250,6 +251,52 @@ class AuditLogTest extends TestCase
         $masterFiltered->assertStatus(200);
         $masterFiltered->assertSee('Ahmad Fauzi');
         $masterFiltered->assertDontSee('SO-20261205-002');
+    }
+
+    /**
+     * Test aksi autentikasi dan status pengerjaan teknisi masuk ke activity_logs (bukan activity_log Spatie).
+     */
+    public function test_auth_and_work_status_actions_are_recorded_in_activity_logs(): void
+    {
+        $tech = User::factory()->create([
+            'role' => User::ROLE_TECHNICIAN,
+            'email' => 'tech@herlink.test',
+            'password' => bcrypt('password'),
+        ]);
+        $order = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+        ]);
+
+        $this->post('/login', ['login' => 'tech@herlink.test', 'password' => 'salah'])
+            ->assertSessionHasErrors('login');
+        $this->assertDatabaseHas('activity_logs', ['action' => 'auth.login_failed']);
+
+        $this->post('/login', ['login' => 'tech@herlink.test', 'password' => 'password'])
+            ->assertRedirect('/teknisi');
+        $this->assertDatabaseHas('activity_logs', [
+            'action' => 'auth.login',
+            'actor_name' => $tech->name,
+            'category' => ActivityLog::CATEGORY_AUTH,
+        ]);
+
+        $this->actingAs($tech)->post('/teknisi/order/'.$order->id.'/mulai')->assertRedirect();
+        $this->assertDatabaseHas('activity_logs', [
+            'order_id' => $order->id,
+            'action' => 'order.work_started',
+            'category' => ActivityLog::CATEGORY_STATUS,
+        ]);
+
+        $this->actingAs($tech)->post('/teknisi/order/'.$order->id.'/batal-mulai')->assertRedirect();
+        $this->assertDatabaseHas('activity_logs', [
+            'order_id' => $order->id,
+            'action' => 'order.work_reverted',
+        ]);
+
+        $this->actingAs($tech)->post('/logout')->assertRedirect('/login');
+        $this->assertDatabaseHas('activity_logs', ['action' => 'auth.logout']);
+
+        $this->assertSame(0, DB::table('activity_log')->count());
     }
 
     /**

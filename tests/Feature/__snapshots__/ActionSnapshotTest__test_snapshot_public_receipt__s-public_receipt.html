@@ -137,7 +137,7 @@
     <!-- Notifikasi Toast -->
     <div x-data="{ labels: { success: 'Berhasil', error: 'Gagal', warning: 'Peringatan', info: 'Info' } }" x-init="
                                                                                                     ">
-    <div class="toasts-container" aria-live="polite" aria-atomic="true" role="alert" x-if="Alpine.store('toast')">
+    <div class="toasts-container" aria-live="polite" aria-atomic="true" role="alert">
         <template x-for="toast in Alpine.store('toast').toasts" :key="toast.id">
             <div x-show="true" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-x-[100%] translate-y-[-4px]" x-transition:enter-end="opacity-100 translate-x-0 translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-x-0" x-transition:leave-end="opacity-0 translate-x-[120%]" :data-type="toast.type" class="toast">
                 <div class="toast-icon flex items-center justify-center">
@@ -167,8 +167,9 @@
 </div>
 
     <!-- Konfirmasi Popup -->
-    <div x-data="{ }" x-if="Alpine.store('confirm')">
-    <div x-show="Alpine.store('confirm').active !== null" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="confirm-backdrop fixed inset-0 z-60 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div x-data>
+    <template x-if="Alpine.store('confirm').active !== null">
+    <div x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="confirm-backdrop fixed inset-0 z-60 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
         <div class="confirm-modal w-full max-w-xs max-h-[90vh] flex flex-col overflow-hidden">
             <button type="button" class="confirm-close-btn" aria-label="Tutup konfirmasi">
                 <span aria-hidden="true">&times;</span>
@@ -196,6 +197,7 @@
             </div>
         </div>
     </div>
+    </template>
 </div>
 
     <!-- Konten Halaman Utama -->
@@ -227,7 +229,7 @@
                 </a>
                     
         <div class="grid grid-cols-1 sm:grid-cols-2 md:flex md:items-center gap-2 md:ml-auto">
-            <a href="http://localhost:8000/pesan/kuitansi/SO-20261128-000001/pdf" class="btn-cta-sheen shrink-0 whitespace-nowrap min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold shadow-xs text-decoration-none cursor-pointer transition-colors">
+            <a href="http://localhost:8000/pesan/kuitansi/SO-20261128-000001/pdf?expires=REDACTED&amp;signature=REDACTED" class="btn-cta-sheen shrink-0 whitespace-nowrap min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold shadow-xs text-decoration-none cursor-pointer transition-colors">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewbox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"></path>
                 </svg>
@@ -340,7 +342,7 @@
 
                 <!-- Total Akhir -->
                 <div class="bg-[#164236] text-white px-3.5 py-3.5 flex items-center justify-between gap-2 print:py-2.5">
-                    <span class="font-bold text-[#F2C96B] text-xs sm:text-sm uppercase tracking-wider">TOTAL DIBAYARKAN</span>
+                    <span class="font-bold text-[#D8E7DF] text-xs sm:text-sm uppercase tracking-wider">TOTAL DIBAYARKAN</span>
                     <span class="font-extrabold text-white text-lg sm:text-xl whitespace-nowrap">Rp 65.000</span>
                 </div>
             </div>

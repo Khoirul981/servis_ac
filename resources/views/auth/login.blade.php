@@ -39,7 +39,7 @@
                        placeholder="Contoh: admin@servisac.com atau 081234567890" 
                        class="w-full min-h-[46px] px-4 py-3 bg-white border {{ $errors->has('login') ? 'border-red-400 bg-red-50/50' : 'border-gray-300' }} rounded-lg text-gray-900 text-base placeholder-gray-400 focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34]">
                 @error('login')
-                    <p class="text-xs font-semibold text-red-600">{{ $message }}</p>
+                    <p class="text-xs font-semibold text-red-700">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -48,7 +48,7 @@
                      class="bg-white rounded-2xl border border-[#D6D3C9] shadow-md overflow-hidden grid grid-cols-1 md:grid-cols-12">
 
                 <!-- Header Ringkas Mobile (md:hidden) -->
-                <div class="md:hidden emerald-lattice-bg border-b-[3px] border-[#C68B2C] px-5 py-4 flex items-center gap-3 text-white">
+                <div class="md:hidden emerald-lattice-bg bg-[#164236] border-b-[3px] border-[#C68B2C] px-5 py-4 flex items-center gap-3 text-white">
                     <div class="w-11 h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] shrink-0 overflow-hidden shadow-xs">
                         <img src="{{ asset('images/posyantek.png') }}" alt="Logo Forum Posyantek Kota Bekasi" class="w-full h-full object-contain rounded-full">
                     </div>
@@ -60,7 +60,7 @@
                 </div>
 
                 <!-- Panel Identitas Kiri Desktop (hidden md:flex) -->
-                <div class="hidden md:flex md:col-span-5 emerald-lattice-bg border-r-[3px] border-[#C68B2C] p-8 flex-col justify-between text-white">
+                <div class="hidden md:flex md:col-span-5 emerald-lattice-bg bg-[#164236] border-r-[3px] border-[#C68B2C] p-8 flex-col justify-between text-white">
                     <div class="flex items-center gap-3">
                         <div class="w-14 h-14 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] shrink-0 overflow-hidden shadow-sm">
                             <img src="{{ asset('images/posyantek.png') }}" alt="Logo Forum Posyantek Kota Bekasi" class="w-full h-full object-contain rounded-full">
@@ -113,7 +113,7 @@
                                    placeholder="Masukkan kata sandi akun"
                                    class="w-full min-h-[46px] px-4 py-3 bg-white border {{ $errors->has('password') ? 'border-red-400 bg-red-50/50' : 'border-gray-300' }} rounded-lg text-gray-900 text-base placeholder-gray-400 focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34]">
                             @error('password')
-                                <p class="text-xs font-semibold text-red-600">{{ $message }}</p>
+                                <p class="text-xs font-semibold text-red-700">{{ $message }}</p>
                             @enderror
                         </div>
 

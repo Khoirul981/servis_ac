@@ -101,7 +101,7 @@
                                     {{ $log->order_number }}
                                 </a>
                             @else
-                                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-[#F3F4F6] text-[#6B7280] border border-[#D6D3C9]">
+                                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-[#F3F4F6] text-[#374151] border border-[#D6D3C9]">
                                     {{ $log->order_number }} (Dihapus)
                                 </span>
                             @endif

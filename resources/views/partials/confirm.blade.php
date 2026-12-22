@@ -3,12 +3,9 @@
   - Dikendalikan via Alpine store 'confirm' (lihat resources/js/app.js)
   - Panggil dengan window.showConfirm({ title, message, confirmLabel, cancelLabel, onConfirm, onCancel })
 --}}
-<div
-    x-data="{ }"
-    x-if="Alpine.store('confirm')"
->
+<div x-data>
+    <template x-if="Alpine.store('confirm').active !== null">
     <div
-        x-show="Alpine.store('confirm').active !== null"
         x-transition:enter="transition ease-out duration-200"
         x-transition:enter-start="opacity-0"
         x-transition:enter-end="opacity-100"
@@ -62,4 +59,5 @@
             </div>
         </div>
     </div>
+    </template>
 </div>

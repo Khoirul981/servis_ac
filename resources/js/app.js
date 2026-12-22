@@ -34,8 +34,6 @@ Alpine.store('toast', {
     },
 });
 
-Alpine.start();
-
 // Global helper usable from inline JS / other scripts
 window.showToast = (message, type = 'info', duration = 5000) => {
     Alpine.store('toast').show(message, type, duration);
@@ -80,6 +78,8 @@ Alpine.store('confirm', {
 window.showConfirm = (options) => {
     Alpine.store('confirm').show(options);
 };
+
+Alpine.start();
 
 // Konfirmasi submit formulir (ganti native confirm()).
 // Form yang butuh konfirmasi diberi atribut data-confirm dengan JSON options.
