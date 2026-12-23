@@ -76,6 +76,20 @@ class TechnicianController extends Controller
     }
 
     /**
+     * Lembar Kerja Teknisi versi cetak (A4) untuk dibawa ke lokasi fisik.
+     */
+    public function printWorkOrder(int $id): View
+    {
+        $order = Order::with(['masjid.acUnits', 'spareparts', 'serviceItems'])->findOrFail($id);
+
+        if ($order->technician_id !== Auth::id()) {
+            abort(403, 'Anda tidak ditugaskan untuk pesanan ini.');
+        }
+
+        return view('technician.print', compact('order'));
+    }
+
+    /**
      * Tombol 1: Mulai Bekerja di Lokasi (dijadwalkan -> dikerjakan).
      */
     public function startWork(int $id): RedirectResponse
@@ -87,6 +101,21 @@ class TechnicianController extends Controller
         }
 
         if ($order->status === Order::STATUS_DIJADWALKAN) {
+            $activeOtherOrder = Order::with('masjid')
+                ->where('technician_id', Auth::id())
+                ->where('id', '!=', $order->id)
+                ->where('status', Order::STATUS_DIKERJAKAN)
+                ->first();
+
+            if ($activeOtherOrder) {
+                $masjidName = $activeOtherOrder->masjid?->name ?? 'masjid lain';
+
+                return back()->with(
+                    'error',
+                    "Anda masih mengerjakan pesanan {$activeOtherOrder->order_number} di {$masjidName}. Selesaikan pekerjaan tersebut atau batalkan status tiba terlebih dahulu sebelum memulai pekerjaan lain."
+                );
+            }
+
             $order->update([
                 'status' => Order::STATUS_DIKERJAKAN,
             ]);
@@ -764,6 +793,8 @@ class TechnicianController extends Controller
         $rules = [
             'payment_method' => ['required', 'in:transfer,qris,cash'],
             'payment_proof' => [$proofRule, 'file', 'max:5120'],
+            'payer_name' => ['nullable', 'string', 'max:100'],
+            'payer_relation' => ['nullable', 'string', 'max:50'],
         ];
 
         $messages = [
@@ -777,6 +808,8 @@ class TechnicianController extends Controller
 
         $payload = [
             'payment_method' => $validated['payment_method'],
+            'payer_name' => filled($validated['payer_name'] ?? null) ? trim((string) $validated['payer_name']) : null,
+            'payer_relation' => filled($validated['payer_relation'] ?? null) ? trim((string) $validated['payer_relation']) : null,
             'status' => Order::STATUS_MENUNGGU_VERIFIKASI,
         ];
 
@@ -797,11 +830,14 @@ class TechnicianController extends Controller
         $order->update($payload);
 
         $metodeLabel = $this->receiptService->resolvePaymentMethodLabel($validated['payment_method']);
+        $payerInfo = $payload['payer_name']
+            ? ' • Pembayar: '.$payload['payer_name'].($payload['payer_relation'] ? " ({$payload['payer_relation']})" : '')
+            : '';
         ActivityLog::record(
             category: ActivityLog::CATEGORY_PAYMENT,
             action: 'payment.proof_uploaded',
             title: 'Mengunggah foto bukti pembayaran',
-            description: "Metode: {$metodeLabel} • Total tagihan: Rp ".number_format($order->grandTotal(), 0, ',', '.').'. Menunggu verifikasi Admin.',
+            description: "Metode: {$metodeLabel} • Total tagihan: Rp ".number_format($order->grandTotal(), 0, ',', '.').$payerInfo.'. Menunggu verifikasi Admin.',
             order: $order,
         );
 

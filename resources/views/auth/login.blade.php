@@ -24,25 +24,6 @@
                 <input type="text" name="website" id="website" tabindex="-1" autocomplete="off">
             </div>
 
-            <!-- Input Login (Email atau HP) -->
-            <div class="space-y-1.5">
-                <label for="login" class="block text-sm font-medium text-gray-900">
-                    Alamat Email atau Nomor WhatsApp
-                </label>
-                <input type="text" 
-                       name="login" 
-                       id="login" 
-                       value="{{ old('login') }}" 
-                       autocomplete="username"
-                       required 
-                       autofocus
-                       placeholder="Contoh: admin@servisac.com atau 081234567890" 
-                       class="w-full min-h-[46px] px-4 py-3 bg-white border {{ $errors->has('login') ? 'border-red-400 bg-red-50/50' : 'border-gray-300' }} rounded-lg text-gray-900 text-base placeholder-gray-400 focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34]">
-                @error('login')
-                    <p class="text-xs font-semibold text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
-
             <!-- Kartu Split Seimbang (Mobile Compact Header + Desktop Side Brand Panel) -->
             <section aria-labelledby="login-heading"
                      class="bg-white rounded-2xl border border-[#D6D3C9] shadow-md overflow-hidden grid grid-cols-1 md:grid-cols-12">
@@ -92,6 +73,25 @@
                     <form method="POST" action="{{ route('login.post') }}" class="space-y-4">
                         @csrf
 
+                        <!-- Input Login (Email atau HP) -->
+                        <div class="space-y-1.5">
+                            <label for="login" class="block text-sm font-medium text-gray-900">
+                                Alamat Email atau Nomor WhatsApp
+                            </label>
+                            <input type="text"
+                                   name="login"
+                                   id="login"
+                                   value="{{ old('login') }}"
+                                   autocomplete="username"
+                                   required
+                                   autofocus
+                                   placeholder="Contoh: admin@servisac.com atau 081234567890"
+                                   class="w-full min-h-[46px] px-4 py-3 bg-white border {{ $errors->has('login') ? 'border-red-500 bg-red-50/50' : 'border-[#78716C]' }} rounded-lg text-gray-900 text-base placeholder-[#1F2937] focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34]">
+                            @error('login')
+                                <p class="text-xs font-semibold text-red-700">{{ $message }}</p>
+                            @enderror
+                        </div>
+
                         <!-- Input Password -->
                         <div class="space-y-1.5" x-data="{ show: false }">
                             <div class="flex items-center justify-between">
@@ -111,7 +111,7 @@
                                    autocomplete="current-password"
                                    required
                                    placeholder="Masukkan kata sandi akun"
-                                   class="w-full min-h-[46px] px-4 py-3 bg-white border {{ $errors->has('password') ? 'border-red-400 bg-red-50/50' : 'border-gray-300' }} rounded-lg text-gray-900 text-base placeholder-gray-400 focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34]">
+                                   class="w-full min-h-[46px] px-4 py-3 bg-white border {{ $errors->has('password') ? 'border-red-500 bg-red-50/50' : 'border-[#78716C]' }} rounded-lg text-gray-900 text-base placeholder-[#1F2937] focus:outline-none focus:border-[#1E3E34] focus:ring-1 focus:ring-[#1E3E34]">
                             @error('password')
                                 <p class="text-xs font-semibold text-red-700">{{ $message }}</p>
                             @enderror
@@ -144,19 +144,19 @@
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" 
                         @click="document.getElementById('login').value = 'admin@servisac.com'; document.getElementById('password').value = 'password123';"
-                        class="p-2.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-[#EBF2EE] hover:border-[#1E3E34]/30 text-left transition-colors cursor-pointer">
+                        class="min-h-[48px] p-2.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-[#EBF2EE] hover:border-[#1E3E34]/30 text-left transition-colors cursor-pointer">
                     <span class="block text-xs font-semibold text-gray-900">Admin</span>
                     <span class="block text-[11px] text-gray-500 truncate">admin@servisac.com</span>
                 </button>
                 <button type="button" 
                         @click="document.getElementById('login').value = 'budi@servisac.com'; document.getElementById('password').value = 'password123';"
-                        class="p-2.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-[#EBF2EE] hover:border-[#1E3E34]/30 text-left transition-colors cursor-pointer">
+                        class="min-h-[48px] p-2.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-[#EBF2EE] hover:border-[#1E3E34]/30 text-left transition-colors cursor-pointer">
                     <span class="block text-xs font-semibold text-gray-900">Teknisi Budi</span>
                     <span class="block text-[11px] text-gray-500 truncate">budi@servisac.com</span>
                 </button>
                 <button type="button" 
                         @click="document.getElementById('login').value = 'agus@servisac.com'; document.getElementById('password').value = 'password123';"
-                        class="p-2.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-[#EBF2EE] hover:border-[#1E3E34]/30 text-left transition-colors cursor-pointer">
+                        class="min-h-[48px] p-2.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-[#EBF2EE] hover:border-[#1E3E34]/30 text-left transition-colors cursor-pointer">
                     <span class="block text-xs font-semibold text-gray-900">Teknisi Agus</span>
                     <span class="block text-[11px] text-gray-500 truncate">agus@servisac.com</span>
                 </button>

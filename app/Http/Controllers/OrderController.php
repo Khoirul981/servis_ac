@@ -255,11 +255,20 @@ class OrderController extends Controller
                     ]);
                 }
 
-                // Batasi jumlah per baris mengikuti jumlah terdaftar untuk ukuran PK yang sama.
+                // Batasi jumlah per baris mengikuti jumlah terdaftar untuk ukuran/range PK yang sama.
                 if ($validated['is_new_masjid'] === '0') {
-                    $registeredForPk = (int) AcUnit::where('masjid_id', $masjid->id)
-                        ->where('ac_type', $acType)
-                        ->sum('quantity');
+                    if (AcPricingService::isPkRange($acType)) {
+                        $targetRange = AcPricingService::pkRangeFor($acType);
+                        $registeredForPk = (int) AcUnit::where('masjid_id', $masjid->id)
+                            ->get(['ac_type', 'quantity'])
+                            ->filter(fn (AcUnit $unit): bool => AcPricingService::pkRangeFor($unit->ac_type) === $targetRange)
+                            ->sum('quantity');
+                    } else {
+                        $registeredForPk = (int) AcUnit::where('masjid_id', $masjid->id)
+                            ->where('ac_type', $acType)
+                            ->sum('quantity');
+                    }
+
                     if ($registeredForPk > 0 && $qty > $registeredForPk) {
                         return back()->withInput()->withErrors([
                             'service_items' => "Jumlah unit {$acType} ({$qty}) melebihi jumlah terdaftar untuk ukuran ini ({$registeredForPk} unit).",

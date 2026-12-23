@@ -79,6 +79,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 Route::middleware(['auth', 'role:technician'])->prefix('teknisi')->name('technician.')->group(function () {
     Route::get('/', [TechnicianController::class, 'index'])->name('dashboard');
     Route::get('/order/{id}', [TechnicianController::class, 'show'])->name('order.show');
+    Route::get('/order/{id}/cetak', [TechnicianController::class, 'printWorkOrder'])->name('order.print');
     Route::post('/order/{id}/mulai', [TechnicianController::class, 'startWork'])->name('order.start');
     Route::post('/order/{id}/batal-mulai', [TechnicianController::class, 'revertWork'])->name('order.revert');
     Route::post('/order/{id}/foto', [TechnicianController::class, 'uploadPhoto'])->name('order.photo');

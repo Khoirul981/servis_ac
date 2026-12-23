@@ -2,7 +2,7 @@
 <html lang="id" class="h-full bg-[#F6F5F0]">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="csrf-token" content="TOKEN">
     <meta name="robots" content="noindex, nofollow">
     <title>Herlink - Pemesanan Servis AC Masjid &amp; Musholla</title>
@@ -12,25 +12,22 @@
 
     <!-- Bilah Navigasi Atas (Header Hijau Zamrud + Garis Emas) -->
     <header class="emerald-lattice-bg bg-[#164236] text-white border-b-[3px] border-[#C68B2C] sticky top-0 z-40 shadow-sm">
-        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
-            <div class="flex items-center gap-3 min-w-0 select-none">
-                <div class="w-11 h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 select-none">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
                     <img src="http://localhost:8000/images/posyantek.png" alt="Logo Forum Posyantek Kota Bekasi" class="w-full h-full object-contain rounded-full">
                 </div>
-                <div>
-                    <span class="block text-base sm:text-lg font-bold text-gray-900 leading-tight">Service AC Herlink</span>
-                    <span class="block text-xs font-normal text-gray-500">Perawatan Pendingin Ruang Ibadah</span>
+                <div class="min-w-0">
+                    <span class="block text-base sm:text-lg font-bold text-white leading-tight truncate">Service AC Herlink</span>
+                    <span class="block text-[11px] sm:text-xs font-normal text-[#D8E7DF] truncate">Perawatan Pendingin Ruang Ibadah</span>
                 </div>
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 shrink-0">
-                                    <a href="http://localhost:8000/login" class="inline-flex items-center px-3.5 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 bg-white hover:bg-gray-50 rounded-lg transition-colors border border-gray-300">
-                        Masuk Petugas
-                    </a>
                 
                 <!-- Menu Aksi Tablet & Desktop (Inline Lengkap) -->
                 <div class="hidden sm:flex items-center gap-3 lg:gap-4">
-                                                                        <a href="http://localhost:8000/login" class="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-[#164236] bg-[#FEF7E6] hover:bg-[#FDEBC2] border-2 border-[#C68B2C] shadow-xs transition-all whitespace-nowrap text-decoration-none">
+                                                                        <a href="http://localhost:8000/login" class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-[#164236] bg-[#FEF7E6] hover:bg-[#FDEBC2] border-2 border-[#C68B2C] shadow-xs transition-all whitespace-nowrap text-decoration-none">
                                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"></path>
                                 </svg>
@@ -163,7 +160,7 @@
             return found ? found.label : 'Pengurus DKM';
         },
 
-        pkOptions: ['0.5 PK', '0.75 PK', '1 PK', '1.5 PK', '2 PK', '2.5 PK', '3 PK', '5 PK'],
+        pkOptions: JSON.parse('[\u0022\\u003C 1 PK\u0022,\u00221 - 5 PK\u0022,\u0022\\u003E 5 PK\u0022]'),
 
         categoriesMeta: [
             {
@@ -189,50 +186,19 @@
             { value: 'Sore Ba\'da Ashar (16:00 - 17:30 WIB)', label: 'Sore Ba\'da Ashar (16:00 - 17:30 WIB)', hint: 'Setelah sholat Ashar' }
         ],
 
-        serviceRows: JSON.parse('[{\u0022room_name\u0022:\u0022\u0022,\u0022ac_type\u0022:\u00221 PK\u0022,\u0022service_category\u0022:\u0022Cuci Rutin\u0022,\u0022quantity\u0022:1,\u0022ac_unit_id\u0022:null}]'),
+        serviceRows: JSON.parse('[{\u0022room_name\u0022:\u0022\u0022,\u0022ac_type\u0022:\u00221 - 5 PK\u0022,\u0022service_category\u0022:\u0022Cuci Rutin\u0022,\u0022quantity\u0022:1,\u0022ac_unit_id\u0022:null}]'),
 
-        ratesMatrix: {
-            'Cuci Rutin': {
-                '0.5 PK': 65000,
-                '0.75 PK': 65000,
-                '1 PK': 65000,
-                '1.5 PK': 75000,
-                '2 PK': 75000,
-                '2.5 PK': 90000,
-                '3 PK': 90000,
-                '5 PK': 130000,
-            },
-            'Kurang Dingin / Bocor Air': {
-                '0.5 PK': 80000,
-                '0.75 PK': 80000,
-                '1 PK': 80000,
-                '1.5 PK': 90000,
-                '2 PK': 90000,
-                '2.5 PK': 110000,
-                '3 PK': 110000,
-                '5 PK': 160000,
-            },
-            'Mati Total / Rusak': {
-                '0.5 PK': 100000,
-                '0.75 PK': 100000,
-                '1 PK': 100000,
-                '1.5 PK': 120000,
-                '2 PK': 120000,
-                '2.5 PK': 140000,
-                '3 PK': 140000,
-                '5 PK': 200000,
-            }
-        },
+        ratesMatrix: JSON.parse('{\u0022Cuci Rutin\u0022:{\u0022\\u003C 1 PK\u0022:65000,\u00221 - 5 PK\u0022:75000,\u0022\\u003E 5 PK\u0022:130000},\u0022Kurang Dingin \\\/ Bocor Air\u0022:{\u0022\\u003C 1 PK\u0022:80000,\u00221 - 5 PK\u0022:90000,\u0022\\u003E 5 PK\u0022:160000},\u0022Mati Total \\\/ Rusak\u0022:{\u0022\\u003C 1 PK\u0022:100000,\u00221 - 5 PK\u0022:120000,\u0022\\u003E 5 PK\u0022:200000}}'),
 
         getCategoryRate(catKey, pk) {
             let catRates = this.ratesMatrix[catKey] || this.ratesMatrix['Cuci Rutin'];
-            return catRates[pk || '1 PK'] || 75000;
+            return catRates[pk || '1 - 5 PK'] || 75000;
         },
 
         getRowRate(row) {
             let cat = row.service_category || 'Cuci Rutin';
             let catRates = this.ratesMatrix[cat] || this.ratesMatrix['Cuci Rutin'];
-            let pk = row.ac_type || '1 PK';
+            let pk = row.ac_type || '1 - 5 PK';
             return catRates[pk] || 75000;
         },
 
@@ -283,7 +249,7 @@
             if (this.serviceRows.length &gt;= 20) return;
             this.serviceRows.push({
                 room_name: '',
-                ac_type: '1 PK',
+                ac_type: '1 - 5 PK',
                 service_category: 'Cuci Rutin',
                 quantity: 1,
                 ac_unit_id: null,
@@ -294,7 +260,7 @@
             this.serviceRows = [
                 {
                     room_name: '',
-                    ac_type: '1 PK',
+                    ac_type: '1 - 5 PK',
                     service_category: 'Cuci Rutin',
                     quantity: 1,
                     ac_unit_id: null,
@@ -302,15 +268,36 @@
             ];
         },
 
-        // Jumlah unit terdaftar untuk satu ukuran PK tertentu (0 bila belum ada data).
+        pkBandFor(pk) {
+            const raw = String(pk || '').toUpperCase().replace(/[&ndash;&mdash;]/g, '-');
+            if (raw.includes('&lt;')) return '&lt; 1 PK';
+            if (raw.includes('&gt;')) return '&gt; 5 PK';
+            if (/^\s*1\s*-\s*5\s*PK\s*$/.test(raw)) return '1 - 5 PK';
+
+            const fraction = raw.match(/(\d+)\s*\/\s*(\d+)/);
+            let value = null;
+            if (fraction &amp;&amp; Number(fraction[2]) &gt; 0) {
+                value = Number(fraction[1]) / Number(fraction[2]);
+            } else {
+                const decimal = raw.replace(',', '.').match(/(\d+(?:\.\d+)?)/);
+                if (decimal) value = parseFloat(decimal[1]);
+            }
+
+            if (value === null) return '1 - 5 PK';
+            if (value &lt; 1) return '&lt; 1 PK';
+            if (value &lt;= 5) return '1 - 5 PK';
+            return '&gt; 5 PK';
+        },
+
+        // Jumlah unit terdaftar yang masuk ke range PK tertentu (0 bila belum ada data).
         registeredQtyForPk(pk) {
             return this.selectedMasjidUnits
-                .filter(u =&gt; (u.ac_type || '') === pk)
+                .filter(u =&gt; this.pkBandFor(u.ac_type) === pk)
                 .reduce((acc, u) =&gt; acc + (parseInt(u.quantity) || 1), 0);
         },
 
-        // Batas jumlah per baris mengikuti jumlah terdaftar untuk ukuran PK baris tersebut.
-        // Bila belum ada data untuk PK itu, bebas (maks 100). Boleh mengisi lebih sedikit.
+        // Batas jumlah per baris mengikuti jumlah terdaftar untuk range PK baris tersebut.
+        // Bila belum ada data untuk range itu, bebas (maks 100). Boleh mengisi lebih sedikit.
         rowMaxQty(row) {
             const reg = this.registeredQtyForPk(row.ac_type);
             return reg &gt; 0 ? reg : 100;
@@ -326,7 +313,7 @@
             if (!this.selectedMasjidUnits || this.selectedMasjidUnits.length === 0) return;
             this.serviceRows = this.selectedMasjidUnits.map(unit =&gt; ({
                 room_name: unit.room_name || '',
-                ac_type: unit.ac_type || '1 PK',
+                ac_type: this.pkBandFor(unit.ac_type),
                 service_category: 'Cuci Rutin',
                 quantity: parseInt(unit.quantity) || 1,
                 ac_unit_id: unit.id,
@@ -475,10 +462,47 @@
         },
         scrollToTop() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        init() {
+            this.$watch('step', () =&gt; this.syncStickyCta());
+            this.$watch('activeMode', () =&gt; this.syncStickyCta());
+            this.syncStickyCta();
+        },
+        syncStickyCta() {
+            const label = document.querySelector('[data-order-sticky-cta-label]');
+            if (!label) return;
+            if (this.activeMode === 'lacak') {
+                label.textContent = 'Isi Form Pesanan';
+            } else if (this.step &gt;= this.steps.length) {
+                label.textContent = 'Kirim Pesanan';
+            } else {
+                label.textContent = 'Lanjutkan';
+            }
+        },
+        handleStickyCta() {
+            if (this.activeMode === 'lacak') {
+                this.activeMode = 'pesan';
+                this.scrollToTop();
+                return;
+            }
+            if (this.step &lt; this.steps.length) {
+                this.nextStep();
+            } else {
+                this.openConfirmModal();
+            }
+        },
+        handleStickyNav() {
+            this.activeMode = 'pesan';
+            this.scrollToTop();
         }
      }" x-init="
         filteredMasjids = masjids;
-                                                                                     ">
+        
+        // Jika ada error validasi server-side, lompat ke langkah yang error
+        
+        // Tampilkan ringkasan error jika ada
+        
+                                                                             ">
 
     <!-- Judul Halaman -->
     <div class="text-center space-y-1.5 pt-1">
@@ -533,7 +557,7 @@
     </div>
 
     <!-- Kartu Formulir Solid (Tanpa Glassmorphism) -->
-    <div class="bg-white rounded-xl border border-gray-200 p-5 sm:p-7 shadow-sm">
+    <div x-show="activeMode === 'pesan'" x-cloak class="bg-white rounded-xl border border-gray-200 p-5 sm:p-7 shadow-sm">
         <form method="POST" action="http://localhost:8000/pesan" class="space-y-6" novalidate x-ref="orderForm" steps.length nextstep : openconfirmmodal>
             <input type="hidden" name="_token" value="TOKEN" autocomplete="off">
             <!-- Kolom Jebakan Honeypot untuk Bot Spam -->
@@ -549,11 +573,19 @@
             <input type="hidden" name="contact_role" :value="contactRole">
 
             <!-- Indikator Langkah Formulir -->
-            <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center justify-between gap-1" x-data="{
+                    errorSteps: [],
+                    hasErrors: false,
+                }">
                 <template x-for="s in steps" :key="s.n">
-                    <button type="button" :class="step === s.n ? 'bg-[#1E3E34] text-white shadow-sm' : (s.n &lt;= maxStep ? 'bg-[#EBF2EE] text-[#1E3E34]' : 'bg-gray-100 text-[#111827]')" class="flex-1 min-h-[42px] px-1 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5">
-                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0" :class="step === s.n ? 'bg-white text-[#1E3E34]' : (s.n &lt; step ? 'bg-[#1E3E34] text-white' : 'bg-gray-200 text-[#111827]')" x-text="s.n &lt; step ? '&#10003;' : s.n"></span>
+                    <button type="button" :class="[
+                                step === s.n ? 'bg-[#1E3E34] text-white shadow-sm' :
+                                (hasErrors &amp;&amp; errorSteps.includes(s.n) ? 'bg-red-100 text-red-700 ring-2 ring-red-300' :
+                                    (s.n &lt;= maxStep ? 'bg-[#EBF2EE] text-[#1E3E34]' : 'bg-gray-100 text-[#111827]'))
+                            ]" class="flex-1 min-h-[42px] px-1 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 relative">
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0" :class="step === s.n ? 'bg-white text-[#1E3E34]' : (s.n &lt; step ? 'bg-[#1E3E34] text-white' : (hasErrors &amp;&amp; errorSteps.includes(s.n) ? 'bg-red-300 text-red-800' : 'bg-gray-200 text-[#111827]'))" x-text="s.n &lt; step ? '&#10003;' : s.n"></span>
                         <span class="hidden sm:inline" x-text="s.label"></span>
+                        <span x-show="hasErrors &amp;&amp; errorSteps.includes(s.n) &amp;&amp; step !== s.n" class="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] flex items-center justify-center" aria-label="Ada kesalahan pada langkah ini">!</span>
                     </button>
                 </template>
             </div>
@@ -608,14 +640,21 @@
                 </div>
 
                 <!-- Input Pencarian Masjid Terdaftar -->
-                <div x-show="isNewMasjid === '0'" class="relative space-y-1.5">
+                <div x-show="isNewMasjid === '0'" class="relative space-y-1.5" false>
                     <label for="masjid_search_input" class="block text-base font-bold text-[#111827]">
                         Cari Nama Masjid / Musholla
                     </label>
-                    <input type="text" id="masjid_search_input" x-model="masjidQuery" true searchmasjid showdropdown='true"' placeholder="Ketik nama masjid (contoh: Al-Muhajirin)" class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base font-medium placeholder-[#1F2937] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
+                    <div class="flex items-stretch">
+                        <input type="text" id="masjid_search_input" x-model="masjidQuery" true searchmasjid showdropdown='true"' placeholder="Ketik nama masjid (contoh: Al-Muhajirin)" class="flex-1 min-w-0 min-h-[50px] px-4 py-3 bg-white border-2 border-r-0 border-[#78716C] rounded-l-xl text-[#111827] text-base font-medium placeholder-[#1F2937] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
+                        <button type="button" if searchmasjid aria-label="Tampilkan daftar masjid" :aria-expanded="showDropdown.toString()" aria-controls="masjid_dropdown_list" class="min-h-[50px] w-12 sm:w-14 shrink-0 bg-[#F6F5F0] hover:bg-[#EBF2EE] border-2 border-[#78716C] rounded-r-xl text-[#111827] flex items-center justify-center transition-colors cursor-pointer">
+                            <svg class="w-5 h-5 transition-transform duration-150" :class="showDropdown ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"></path>
+                            </svg>
+                        </button>
+                    </div>
 
                     <!-- Kotak Rekomendasi Autocomplete Lega -->
-                    <div x-show="showDropdown &amp;&amp; filteredMasjids.length &gt; 0" false class="absolute z-30 left-0 right-0 mt-1 bg-white border-2 border-[#78716C] rounded-xl shadow-lg max-h-64 overflow-y-auto">
+                    <div id="masjid_dropdown_list" x-show="showDropdown &amp;&amp; filteredMasjids.length &gt; 0" class="absolute z-30 left-0 right-0 mt-1 bg-white border-2 border-[#78716C] rounded-xl shadow-lg max-h-64 overflow-y-auto">
                         <template x-for="item in filteredMasjids" :key="item.id">
                             <button type="button" class="w-full text-left px-4 py-3.5 hover:bg-[#FEF7E6] border-b border-[#78716C] last:border-0 transition-colors cursor-pointer">
                                 <span class="block text-base font-bold text-[#111827]" x-text="item.name"></span>
@@ -735,18 +774,17 @@
 
             <!-- BAGIAN 3: RINCIAN AC & KATEGORI LAYANAN SERVIS -->
             <div id="order-step-3" x-show="step === 3" x-cloak class="space-y-4 pt-2">
-                <div class="pb-2 border-b border-[#78716C] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-base font-semibold text-gray-900">
-                            3. Rincian AC &amp; Kategori Layanan Servis
-                        </h2>
-                        <p class="text-xs text-gray-500">
-                            Bisa memilih lebih dari 1 jenis AC dan kategori servis dalam satu pesanan.
-                        </p>
-                    </div>
+                <div class="pb-2 border-b border-[#78716C]">
+                    <h2 class="text-base font-semibold text-gray-900">
+                        3. Rincian AC &amp; Kategori Layanan Servis
+                    </h2>
+                    <p class="text-xs text-[#374151]">
+                        Bisa memilih lebih dari 1 jenis AC dan kategori servis dalam satu pesanan.
+                    </p>
+                </div>
 
-                    <!-- Daftar Baris Item AC -->
-                    <div class="space-y-5">
+                <!-- Daftar Baris Item AC -->
+                <div class="space-y-5">
                         <template x-for="(row, index) in serviceRows" :key="index">
                             <div :class="index % 2 === 0 ? 'border-[#78716C] bg-white' : 'border-[#78716C] bg-[#FFFDF7]'" class="rounded-2xl border-2 overflow-hidden shadow-sm">
                                 <input type="hidden" :name="'service_items[' + index + '][ac_type]'" :value="row.ac_type">
@@ -764,7 +802,7 @@
                                             <span :class="index % 2 === 0 ? 'text-[#D8E7DF]' : 'text-[#FEF7E6]/90'" class="block text-xs truncate" x-text="row.ac_type + ' &bull; ' + (row.quantity || 1) + ' Unit' + (row.room_name ? ' &bull; ' + row.room_name : '')"></span>
                                         </div>
                                     </div>
-                                    <button type="button" x-show="serviceRows.length &gt; 1" class="min-h-[34px] px-3 py-1 rounded-lg bg-white/95 hover:bg-red-50 text-red-700 border border-red-500 font-bold text-xs sm:text-sm shrink-0 cursor-pointer">
+                                    <button type="button" x-show="serviceRows.length &gt; 1" class="min-h-[44px] px-3 py-1 rounded-lg bg-white/95 hover:bg-red-50 text-red-700 border border-red-500 font-bold text-xs sm:text-sm shrink-0 cursor-pointer">
                                         Hapus
                                     </button>
                                 </div>
@@ -776,9 +814,9 @@
                                         <label class="block text-sm sm:text-base font-bold text-[#111827]">
                                             A. Ukuran / Kapasitas PK AC:
                                         </label>
-                                        <div class="grid grid-cols-4 gap-2">
+                                        <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
                                             <template x-for="pk in pkOptions" :key="pk">
-                                                <button type="button" pk :class="row.ac_type === pk ? 'bg-[#164236] text-[#FEF7E6] border-[#C68B2C] font-bold shadow-xs' : 'bg-white text-[#111827] border-[#78716C] hover:bg-[#FEF7E6] hover:border-[#78716C] font-semibold'" class="min-h-[44px] px-1.5 py-2 rounded-xl border-2 text-xs sm:text-sm transition-colors cursor-pointer text-center" x-text="pk">
+                                                <button type="button" pk :class="row.ac_type === pk ? 'bg-[#164236] text-[#FEF7E6] border-[#C68B2C] font-bold shadow-xs' : 'bg-white text-[#111827] border-[#78716C] hover:bg-[#FEF7E6] hover:border-[#78716C] font-semibold'" class="min-h-[44px] px-1 sm:px-1.5 py-2 rounded-xl border-2 text-xs sm:text-sm transition-colors cursor-pointer text-center" x-text="pk">
                                                 </button>
                                             </template>
                                         </div>
@@ -806,22 +844,23 @@
                                     </div>
 
                                 <!-- Jumlah Unit (Quantity) Counter -->
-                                <div class="space-y-1">
-                                    <label class="block font-semibold text-gray-800">
-                                        Jumlah Unit: <span class="text-red-500">*</span>
+                                <div class="space-y-1.5">
+                                    <label class="block text-sm sm:text-base font-bold text-[#111827]">
+                                        Jumlah Unit: <span class="text-red-600" aria-hidden="true">*</span>
                                     </label>
-                                    <div class="flex items-center gap-1.5">
-                                        <button type="button"> 1) row.quantity--" 
-                                                class="w-10 h-10 rounded-lg bg-white border border-[#78716C] text-gray-800 hover:bg-gray-100 font-bold text-lg flex items-center justify-center cursor-pointer"&gt;
+                                    <div class="flex items-center gap-2">
+                                        <button type="button"> 1) row.quantity--"
+                                                :class="row.quantity &lt;= 1 ? 'bg-gray-100 text-[#4B5563] border-[#78716C] cursor-not-allowed' : 'bg-white text-[#111827] border-[#78716C] hover:bg-[#EBF2EE]'"
+                                                class="w-12 h-12 rounded-xl border-2 font-bold text-xl flex items-center justify-center cursor-pointer"&gt;
                                             &minus;
                                         </button>
                                         <input type="number" x-model.number="row.quantity" min="1" :max="rowMaxQty(row)" row.quantity if> rowMaxQty(row)) row.quantity = rowMaxQty(row);"
-                                               class="w-16 h-10 text-center rounded-lg border border-[#78716C] bg-white font-bold text-sm text-gray-900 outline-none focus:border-[#1E3E34]"&gt;
-                                        <button type="button" rowmaxqty row.quantity :class="row.quantity &gt;= rowMaxQty(row) ? 'bg-gray-300 cursor-not-allowed' : 'bg-[#1E3E34] hover:bg-[#142B24]'" class="w-10 h-10 rounded-lg text-white font-bold text-lg flex items-center justify-center cursor-pointer">
+                                               class="w-20 h-12 text-center rounded-xl border-2 border-[#78716C] bg-white font-bold text-base text-[#111827] outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30"&gt;
+                                        <button type="button" rowmaxqty row.quantity :class="row.quantity &gt;= rowMaxQty(row) ? 'bg-gray-200 text-[#4B5563] cursor-not-allowed' : 'bg-[#1E3E34] hover:bg-[#142B24] text-white'" class="w-12 h-12 rounded-xl font-bold text-xl flex items-center justify-center cursor-pointer">
                                             +
                                         </button>
                                     </div>
-                                    <p x-show="rowMaxQty(row) &lt; 100" x-cloak class="text-[11px] text-[#1E3E34] mt-1">
+                                    <p x-show="rowMaxQty(row) &lt; 100" x-cloak class="text-xs text-[#1E3E34] mt-1">
                                         Maks. <span x-text="rowMaxQty(row)"></span> unit.
                                     </p>
                                 </div>
@@ -838,14 +877,13 @@
                         </template>
                     </div>
 
-                    <!-- Tombol Tambah Jenis AC Lain -->
-                    <button type="button" class="w-full min-h-[52px] py-3 px-4 rounded-xl border-2 border-dashed border-[#925E12] bg-[#FEF7E6] hover:bg-[#925E12] hover:text-white text-[#925E12] font-bold text-base flex items-center justify-center gap-2 cursor-pointer transition-colors">
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewbox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path>
-                        </svg>
-                        <span>Tambah Jenis AC / Keluhan Lain</span>
-                    </button>
-                </div>
+                <!-- Tombol Tambah Jenis AC Lain -->
+                <button type="button" class="w-full min-h-[52px] py-3 px-4 rounded-xl border-2 border-dashed border-[#925E12] bg-[#FEF7E6] hover:bg-[#925E12] hover:text-white text-[#925E12] font-bold text-base flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewbox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path>
+                    </svg>
+                    <span>Tambah Jenis AC / Keluhan Lain</span>
+                </button>
             </div>
 
             <!-- BAGIAN 4: JADWAL -->
@@ -1072,7 +1110,7 @@
         </div>
 
         <!-- Bar Aksi Modal -->
-        <div class="px-4 sm:px-5 py-3.5 bg-[#FAF9F6] border-t border-[#78716C] grid grid-cols-2 gap-2.5">
+        <div class="px-4 sm:px-5 py-3.5 bg-[#FAF9F6] border-t border-[#78716C] grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5">
             <button type="button" autofocus class="w-full min-h-[46px] px-4 py-2 rounded-xl border border-[#78716C] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-sm cursor-pointer transition-colors">
                 Periksa Lagi
             </button>
@@ -1091,30 +1129,42 @@
     </main>
 
 <!-- Navigasi Bawah (Mobile) -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-50 flex items-center justify-around py-2">
-        <a href="http://localhost:8000" class="flex flex-col items-center text-xs text-[#1E3E34] font-bold">
+    <nav aria-label="Navigasi bawah" class="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-50 flex items-stretch pb-[env(safe-area-inset-bottom)]">
+                <button type="button" data-order-nav-home aria-current="page" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-[#1E3E34] font-bold cursor-pointer">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"></path>
+            </svg>
             <span>Beranda</span>
-        </a>
-        <a href="http://localhost:8000/pesan" class="flex flex-col items-center text-xs text-gray-600">
+        </button>
+                        <button type="button" data-order-nav-pesan class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600 cursor-pointer">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
+            </svg>
             <span>Pesan</span>
-        </a>
-        <a href="http://localhost:8000/pesan/lacak" class="flex flex-col items-center text-xs text-gray-600">
+        </button>
+                <a href="http://localhost:8000/pesan/lacak" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"></path>
+            </svg>
             <span>Status</span>
         </a>
-        <a href="https://wa.me/" class="flex flex-col items-center text-xs text-gray-600">
+        <a href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"></path>
+            </svg>
             <span>Bantuan</span>
         </a>
     </nav>
 
     <!-- Tombol Pesan Servis (Sticky, guest) -->
-        <div class="md:hidden fixed bottom-16 inset-x-0 px-4 pb-2 z-40">
-        <a href="http://localhost:8000/pesan" class="block w-full text-center py-3 bg-[#1E3E34] hover:bg-[#142B24] text-white font-medium text-base rounded-lg">
-            Pesan Servis AC
-        </a>
-    </div>
+        <div class="guest-sticky-cta md:hidden fixed bottom-[calc(52px+env(safe-area-inset-bottom))] inset-x-0 px-4 pb-2 z-40">
+                <button type="button" data-order-sticky-cta class="min-h-[48px] w-full flex items-center justify-center text-center py-3 bg-[#1E3E34] hover:bg-[#142B24] text-white font-bold text-base rounded-xl shadow-lg cursor-pointer">
+            <span data-order-sticky-cta-label>Lanjutkan</span>
+        </button>
+            </div>
     
     <!-- Kaki Halaman (Footer) -->
-    <footer class="bg-white border-t border-gray-200 py-5 mt-10 mb-20 md:mb-0">
+    <footer class="bg-white border-t border-gray-200 py-5 mt-10 mb-32 md:mb-0">
         <div class="max-w-5xl mx-auto px-4 text-center text-xs text-gray-500">
             Sistem Servis AC Masjid &amp; Musholla &bull; Layanan Perawatan Mandiri &bull; Terhubung WhatsApp &amp; Google Maps
         </div>
@@ -1151,6 +1201,17 @@
                 });
             }
         }
+
+        // Tombol navigasi & sticky CTA pada halaman formulir tidak reload (agar isian form tidak ter-reset)
+        const dispatchOrderFormAction = (eventName) => {
+            window.dispatchEvent(new CustomEvent(eventName));
+        };
+        document.querySelectorAll('[data-order-sticky-cta]').forEach((btn) => {
+            btn.addEventListener('click', () => dispatchOrderFormAction('order-sticky-cta'));
+        });
+        document.querySelectorAll('[data-order-nav-pesan], [data-order-nav-home]').forEach((btn) => {
+            btn.addEventListener('click', () => dispatchOrderFormAction('order-nav-pesan'));
+        });
 
         // Dialog konfirmasi keluar akun agar tidak tertekan tidak sengaja
         const logoutDialog = document.getElementById('logout-confirm-dialog');
@@ -1243,6 +1304,66 @@
             el.setCustomValidity('Nomor WhatsApp harus berupa angka saja, diawali 08 (10&ndash;14 digit) atau 628 (11&ndash;15 digit), contoh: 081284561920.');
             syncPhoneAria(el);
         }, true);
+
+        // Sembunyikan bottom bar saat keyboard virtual terbuka & beri ruang gulir ekstra di bawah konten
+        (() => {
+            const root = document.documentElement;
+            const editableSelector = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="color"]), textarea, select, [contenteditable=""], [contenteditable="true"]';
+            const mobileQuery = window.matchMedia('(max-width: 767px)');
+            let frame = null;
+            let blurTimer = null;
+
+            const isEditable = (el) => el instanceof Element && (el.matches(editableSelector) || el.isContentEditable);
+
+            const syncKeyboardState = () => {
+                frame = null;
+                const isPhone = mobileQuery.matches;
+                const viewport = window.visualViewport;
+                const isZoomed = viewport ? viewport.scale > 1.05 : false;
+                const keyboardHeight = isPhone && viewport && !isZoomed
+                    ? Math.max(0, Math.round(window.innerHeight - viewport.height))
+                    : 0;
+                const isEditing = isPhone && isEditable(document.activeElement);
+                const keyboardOpen = isPhone && (isEditing || (!isZoomed && keyboardHeight > 120));
+
+                root.classList.toggle('keyboard-open', keyboardOpen);
+                root.style.setProperty('--keyboard-height', `${keyboardOpen ? keyboardHeight : 0}px`);
+            };
+
+            const scheduleSync = () => {
+                if (frame !== null) return;
+                frame = requestAnimationFrame(syncKeyboardState);
+            };
+
+            document.addEventListener('focusin', (event) => {
+                if (!isEditable(event.target)) return;
+                clearTimeout(blurTimer);
+                scheduleSync();
+                setTimeout(scheduleSync, 160);
+                setTimeout(scheduleSync, 320);
+            });
+
+            document.addEventListener('focusout', (event) => {
+                if (!isEditable(event.target)) return;
+                clearTimeout(blurTimer);
+                scheduleSync();
+                blurTimer = setTimeout(scheduleSync, 120);
+                setTimeout(scheduleSync, 360);
+            });
+
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', scheduleSync);
+                window.visualViewport.addEventListener('scroll', scheduleSync);
+            }
+            window.addEventListener('resize', scheduleSync);
+            window.addEventListener('orientationchange', () => {
+                setTimeout(scheduleSync, 120);
+            });
+            window.addEventListener('pageshow', scheduleSync);
+            mobileQuery.addEventListener('change', scheduleSync);
+
+            syncKeyboardState();
+        })();
     </script>
 
     

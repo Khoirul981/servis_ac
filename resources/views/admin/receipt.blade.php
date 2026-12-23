@@ -366,7 +366,7 @@
                             @csrf
                             @method('DELETE')
                             <button type="submit"
-                                    class="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-red-300 bg-white hover:bg-red-50 text-red-700 font-bold text-xs sm:text-sm cursor-pointer transition-colors">
+                                    class="min-h-[44px] px-3.5 py-1.5 rounded-xl border border-red-300 bg-white hover:bg-red-50 text-red-700 font-bold text-xs sm:text-sm cursor-pointer transition-colors">
                                 Hapus Gambar TTD
                             </button>
                         </form>

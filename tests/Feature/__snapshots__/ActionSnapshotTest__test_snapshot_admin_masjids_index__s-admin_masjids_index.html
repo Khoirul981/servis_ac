@@ -2,7 +2,7 @@
 <html lang="id" class="h-full bg-[#F6F5F0]">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="csrf-token" content="TOKEN">
     <meta name="robots" content="noindex, nofollow">
     <title>Master Data Masjid - Servis AC Masjid</title>
@@ -12,19 +12,19 @@
 
     <!-- Bilah Navigasi Atas (Header Hijau Zamrud + Garis Emas) -->
     <header class="emerald-lattice-bg bg-[#164236] text-white border-b-[3px] border-[#C68B2C] sticky top-0 z-40 shadow-sm">
-        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
-            <div class="flex items-center gap-3 min-w-0 select-none">
-                <div class="w-11 h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 select-none">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
                     <img src="http://localhost:8000/images/posyantek.png" alt="Logo Forum Posyantek Kota Bekasi" class="w-full h-full object-contain rounded-full">
                 </div>
-                <div>
-                    <span class="block text-base sm:text-lg font-bold text-gray-900 leading-tight">Service AC Herlink</span>
-                    <span class="block text-xs font-normal text-gray-500">Perawatan Pendingin Ruang Ibadah</span>
+                <div class="min-w-0">
+                    <span class="block text-base sm:text-lg font-bold text-white leading-tight truncate">Service AC Herlink</span>
+                    <span class="block text-[11px] sm:text-xs font-normal text-[#D8E7DF] truncate">Perawatan Pendingin Ruang Ibadah</span>
                 </div>
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 shrink-0">
-                                                            <nav class="hidden md:flex items-center gap-1 bg-[#EBF2EE] p-1 rounded-lg text-sm font-medium">
+                                                            <nav class="hidden xl:flex items-center gap-1 bg-[#EBF2EE] p-1 rounded-lg text-sm font-medium">
                             <a href="http://localhost:8000/admin" class="px-3 py-1.5 rounded-md transition-colors text-gray-700 hover:text-gray-900">
                                 Meja Operasional
                             </a>
@@ -39,26 +39,11 @@
                             </a>
                         </nav>
 
-                        <div class="hidden md:block w-px h-7 bg-white/20 shrink-0" aria-hidden="true"></div>
-                    
-                    <div class="text-right hidden sm:block">
-                        <span class="block text-xs font-medium uppercase tracking-wider text-gray-500">
-                            Admin Pengelola
-                        </span>
-                        <span class="block text-sm font-semibold text-gray-900 leading-none mt-0.5">
-                            Admin Uji
-                        </span>
-                    </div>
-
-                    <form method="POST" action="http://localhost:8000/logout" class="inline">
-                        <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                        <button type="submit" class="inline-flex items-center px-3.5 py-2 text-sm font-medium text-gray-700 hover:text-red-700 bg-white hover:bg-gray-50 rounded-lg transition-colors border border-gray-300 cursor-pointer">
-                            Keluar
-                        </button>
-                    </form>
-                
+                        <div class="hidden xl:block w-px h-7 bg-white/20 shrink-0" aria-hidden="true"></div>
+                                    
                 <!-- Menu Aksi Tablet & Desktop (Inline Lengkap) -->
                 <div class="hidden sm:flex items-center gap-3 lg:gap-4">
-                                            <div class="hidden lg:block text-right max-w-[170px]">
+                                            <div class="text-right max-w-[170px]">
                             <span class="block text-[11px] font-semibold uppercase tracking-wider text-[#D8E7DF]/90 leading-tight">
                                 Admin Pengelola
                             </span>
@@ -67,7 +52,7 @@
                             </span>
                         </div>
 
-                        <button type="button" data-open-logout-dialog class="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#991B1B]/70 hover:bg-[#DC2626] border border-[#FCA5A5]/45 shadow-xs transition-all cursor-pointer whitespace-nowrap">
+                        <button type="button" data-open-logout-dialog class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#991B1B]/70 hover:bg-[#DC2626] border border-[#FCA5A5]/45 shadow-xs transition-all cursor-pointer whitespace-nowrap">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"></path>
                             </svg>
@@ -104,7 +89,7 @@
                             </div>
         </div>
 
-                                    <nav aria-label="Navigasi admin" class="md:hidden bg-[#0F2F26] border-t border-white/15 px-2.5 py-2">
+                                    <nav aria-label="Navigasi admin" class="xl:hidden bg-[#0F2F26] border-t border-white/15 px-2.5 py-2">
                     <div class="grid grid-cols-4 gap-1 bg-white/10 border border-white/20 p-1 rounded-xl">
                         <a href="http://localhost:8000/admin" class="min-h-[44px] px-1.5 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-xs transition-all whitespace-nowrap text-white/85 hover:text-white hover:bg-white/10 font-semibold">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
@@ -217,8 +202,8 @@
 
         <div class="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <!-- Pencarian -->
-            <form method="GET" action="http://localhost:8000/admin/masjids" class="flex items-center gap-2">
-                <input type="text" name="search" value="" placeholder="Cari nama atau alamat masjid..." class="min-h-[46px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] w-full sm:w-64 bg-white">
+            <form method="GET" action="http://localhost:8000/admin/masjids" class="flex flex-wrap items-center gap-2">
+                <input type="text" name="search" value="" placeholder="Cari nama atau alamat masjid..." class="min-h-[46px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] flex-1 min-w-0 sm:flex-none sm:w-64 bg-white">
                 <button type="submit" class="min-h-[46px] px-4 py-2.5 bg-[#111827] hover:bg-black text-white rounded-xl text-sm font-bold cursor-pointer transition-colors">
                     Cari
                 </button>
@@ -309,14 +294,14 @@
                             </td>
                             <td class="py-4 px-4 text-right whitespace-nowrap">
                                 <div class="flex items-center justify-end gap-2">
-                                    <a href="http://localhost:8000/admin/masjids/1" class="min-h-[40px] inline-flex items-center px-3.5 py-1.5 rounded-xl border-2 border-[#164236] bg-[#EBF2EE] hover:bg-[#164236] hover:text-white text-[#164236] font-bold text-xs sm:text-sm transition-colors text-decoration-none whitespace-nowrap">
+                                    <a href="http://localhost:8000/admin/masjids/1" class="min-h-[44px] inline-flex items-center px-3.5 py-1.5 rounded-xl border-2 border-[#164236] bg-[#EBF2EE] hover:bg-[#164236] hover:text-white text-[#164236] font-bold text-xs sm:text-sm transition-colors text-decoration-none whitespace-nowrap">
                                         Kelola Unit AC
                                     </a>
-                                    <button type="button" onclick="openEditMasjidModal(1, 'Masjid Al Uji', 'Jl. Uji No. 1, Jakarta', 'Bapak Uji', '081234509876')" class="min-h-[40px] px-3.5 py-1.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">
+                                    <button type="button" onclick="openEditMasjidModal(1, 'Masjid Al Uji', 'Jl. Uji No. 1, Jakarta', 'Bapak Uji', '081234509876')" class="min-h-[44px] px-3.5 py-1.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">
                                         Edit
                                     </button>
                                     <form method="POST" action="http://localhost:8000/admin/masjids/1" class="inline" data-confirm='{ "title": "Hapus Masjid", "message": "Apakah Anda yakin ingin menghapus data masjid Masjid Al Uji? Tindakan ini tidak dapat dibatalkan.", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
-                                        <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                                        <input type="hidden" name="_method" value="DELETE">                                        <button type="submit" class="min-h-[40px] px-3.5 py-1.5 rounded-xl border-2 border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">
+                                        <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                                        <input type="hidden" name="_method" value="DELETE">                                        <button type="submit" class="min-h-[44px] px-3.5 py-1.5 rounded-xl border-2 border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">
                                             Hapus
                                         </button>
                                     </form>
@@ -335,11 +320,15 @@
 </div>
 
 <!-- MODAL TAMBAH MASJID BARU -->
-<div id="modal-create-masjid" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-lg w-full p-6 space-y-4 shadow-xl">
-        <div class="flex items-center justify-between pb-3 border-b border-[#D6D3C9]">
-            <h3 class="text-lg font-bold text-[#111827]">Tambah Masjid / Musholla Baru</h3>
-            <button type="button" onclick="closeCreateMasjidModal()" class="text-[#374151] hover:text-[#111827] text-2xl font-bold cursor-pointer">&times;</button>
+<div id="modal-create-masjid" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
+            <h3 class="text-base sm:text-lg font-bold text-[#111827] leading-snug">Tambah Masjid / Musholla Baru</h3>
+            <button type="button" onclick="closeCreateMasjidModal()" aria-label="Tutup modal tambah masjid" class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                </svg>
+            </button>
         </div>
 
         <form method="POST" action="http://localhost:8000/admin/masjids" class="space-y-4">
@@ -372,11 +361,11 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
-                <button type="button" onclick="closeCreateMasjidModal()" class="min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
+                <button type="button" onclick="closeCreateMasjidModal()" class="w-full sm:w-auto min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="btn-cta-sheen min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
+                <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
                     Simpan Data Masjid
                 </button>
             </div>
@@ -385,11 +374,15 @@
 </div>
 
 <!-- MODAL EDIT MASJID -->
-<div id="modal-edit-masjid" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-lg w-full p-6 space-y-4 shadow-xl">
-        <div class="flex items-center justify-between pb-3 border-b border-[#D6D3C9]">
-            <h3 class="text-lg font-bold text-[#111827]">Perbarui Data Masjid</h3>
-            <button type="button" onclick="closeEditMasjidModal()" class="text-[#374151] hover:text-[#111827] text-2xl font-bold cursor-pointer">&times;</button>
+<div id="modal-edit-masjid" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
+            <h3 class="text-base sm:text-lg font-bold text-[#111827] leading-snug">Perbarui Data Masjid</h3>
+            <button type="button" onclick="closeEditMasjidModal()" aria-label="Tutup modal edit masjid" class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                </svg>
+            </button>
         </div>
 
         <form id="form-edit-masjid" method="POST" action="" class="space-y-4">
@@ -422,11 +415,11 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
-                <button type="button" onclick="closeEditMasjidModal()" class="min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
+                <button type="button" onclick="closeEditMasjidModal()" class="w-full sm:w-auto min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="btn-cta-sheen min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
+                <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
                     Simpan Perubahan
                 </button>
             </div>
@@ -459,17 +452,29 @@
     </main>
 
 <!-- Navigasi Bawah (Mobile) -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-50 flex items-center justify-around py-2">
-        <a href="http://localhost:8000" class="flex flex-col items-center text-xs text-gray-600">
+    <nav aria-label="Navigasi bawah" class="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-50 flex items-stretch pb-[env(safe-area-inset-bottom)]">
+                <a href="http://localhost:8000" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"></path>
+            </svg>
             <span>Beranda</span>
         </a>
-        <a href="http://localhost:8000/pesan" class="flex flex-col items-center text-xs text-gray-600">
+                        <a href="http://localhost:8000/pesan" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
+            </svg>
             <span>Pesan</span>
         </a>
-        <a href="http://localhost:8000/pesan/lacak" class="flex flex-col items-center text-xs text-gray-600">
+                <a href="http://localhost:8000/pesan/lacak" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"></path>
+            </svg>
             <span>Status</span>
         </a>
-        <a href="https://wa.me/" class="flex flex-col items-center text-xs text-gray-600">
+        <a href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"></path>
+            </svg>
             <span>Bantuan</span>
         </a>
     </nav>
@@ -477,13 +482,13 @@
     <!-- Tombol Pesan Servis (Sticky, guest) -->
     
     <!-- Kaki Halaman (Footer) -->
-    <footer class="bg-white border-t border-gray-200 py-5 mt-10 mb-20 md:mb-0">
+    <footer class="bg-white border-t border-gray-200 py-5 mt-10 mb-16 md:mb-0">
         <div class="max-w-5xl mx-auto px-4 text-center text-xs text-gray-500">
             Sistem Servis AC Masjid &amp; Musholla &bull; Layanan Perawatan Mandiri &bull; Terhubung WhatsApp &amp; Google Maps
         </div>
     </footer>
 
-            <dialog id="logout-confirm-dialog" closedby="any" aria-labelledby="logout-confirm-title" class="m-auto w-[min(92vw,26rem)] rounded-2xl border border-[#D6D3C9] bg-white p-0 text-[#111827] shadow-2xl">
+            <dialog id="logout-confirm-dialog" closedby="any" aria-labelledby="logout-confirm-title" class="m-auto w-[min(92vw,26rem)] max-h-[90vh] overflow-y-auto rounded-2xl border border-[#D6D3C9] bg-white p-0 text-[#111827] shadow-2xl">
             <div class="p-5 sm:p-6 space-y-4">
                 <div class="flex items-start justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
@@ -559,6 +564,17 @@
                 });
             }
         }
+
+        // Tombol navigasi & sticky CTA pada halaman formulir tidak reload (agar isian form tidak ter-reset)
+        const dispatchOrderFormAction = (eventName) => {
+            window.dispatchEvent(new CustomEvent(eventName));
+        };
+        document.querySelectorAll('[data-order-sticky-cta]').forEach((btn) => {
+            btn.addEventListener('click', () => dispatchOrderFormAction('order-sticky-cta'));
+        });
+        document.querySelectorAll('[data-order-nav-pesan], [data-order-nav-home]').forEach((btn) => {
+            btn.addEventListener('click', () => dispatchOrderFormAction('order-nav-pesan'));
+        });
 
         // Dialog konfirmasi keluar akun agar tidak tertekan tidak sengaja
         const logoutDialog = document.getElementById('logout-confirm-dialog');
@@ -651,6 +667,66 @@
             el.setCustomValidity('Nomor WhatsApp harus berupa angka saja, diawali 08 (10&ndash;14 digit) atau 628 (11&ndash;15 digit), contoh: 081284561920.');
             syncPhoneAria(el);
         }, true);
+
+        // Sembunyikan bottom bar saat keyboard virtual terbuka & beri ruang gulir ekstra di bawah konten
+        (() => {
+            const root = document.documentElement;
+            const editableSelector = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="color"]), textarea, select, [contenteditable=""], [contenteditable="true"]';
+            const mobileQuery = window.matchMedia('(max-width: 767px)');
+            let frame = null;
+            let blurTimer = null;
+
+            const isEditable = (el) => el instanceof Element && (el.matches(editableSelector) || el.isContentEditable);
+
+            const syncKeyboardState = () => {
+                frame = null;
+                const isPhone = mobileQuery.matches;
+                const viewport = window.visualViewport;
+                const isZoomed = viewport ? viewport.scale > 1.05 : false;
+                const keyboardHeight = isPhone && viewport && !isZoomed
+                    ? Math.max(0, Math.round(window.innerHeight - viewport.height))
+                    : 0;
+                const isEditing = isPhone && isEditable(document.activeElement);
+                const keyboardOpen = isPhone && (isEditing || (!isZoomed && keyboardHeight > 120));
+
+                root.classList.toggle('keyboard-open', keyboardOpen);
+                root.style.setProperty('--keyboard-height', `${keyboardOpen ? keyboardHeight : 0}px`);
+            };
+
+            const scheduleSync = () => {
+                if (frame !== null) return;
+                frame = requestAnimationFrame(syncKeyboardState);
+            };
+
+            document.addEventListener('focusin', (event) => {
+                if (!isEditable(event.target)) return;
+                clearTimeout(blurTimer);
+                scheduleSync();
+                setTimeout(scheduleSync, 160);
+                setTimeout(scheduleSync, 320);
+            });
+
+            document.addEventListener('focusout', (event) => {
+                if (!isEditable(event.target)) return;
+                clearTimeout(blurTimer);
+                scheduleSync();
+                blurTimer = setTimeout(scheduleSync, 120);
+                setTimeout(scheduleSync, 360);
+            });
+
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', scheduleSync);
+                window.visualViewport.addEventListener('scroll', scheduleSync);
+            }
+            window.addEventListener('resize', scheduleSync);
+            window.addEventListener('orientationchange', () => {
+                setTimeout(scheduleSync, 120);
+            });
+            window.addEventListener('pageshow', scheduleSync);
+            mobileQuery.addEventListener('change', scheduleSync);
+
+            syncKeyboardState();
+        })();
     </script>
 
     

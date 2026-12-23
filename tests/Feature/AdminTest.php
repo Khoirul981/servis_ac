@@ -100,6 +100,42 @@ class AdminTest extends TestCase
     }
 
     /**
+     * Test bentrok tetap terdeteksi saat jadwal lama memakai format jam tunggal (mis. "09:00 WIB").
+     */
+    public function test_admin_cannot_assign_technician_when_legacy_time_overlaps_slot(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN, 'name' => 'Budi Teknisi']);
+        $targetDate = now()->addDays(2)->toDateString();
+
+        Order::factory()->create([
+            'status' => Order::STATUS_DIJADWALKAN,
+            'technician_id' => $tech->id,
+            'service_date' => $targetDate,
+            'service_time' => '09:00 WIB',
+        ]);
+
+        $order2 = Order::factory()->create([
+            'status' => Order::STATUS_PESANAN_BARU,
+            'technician_id' => null,
+        ]);
+
+        $response = $this->actingAs($admin)->post('/admin/order/'.$order2->id.'/assign', [
+            'technician_id' => $tech->id,
+            'service_date' => $targetDate,
+            'service_time' => 'Pagi (08:30 - 11:30 WIB)',
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertStringContainsString('Jadwal Bentrok', session('error'));
+        $this->assertDatabaseHas('orders', [
+            'id' => $order2->id,
+            'technician_id' => null,
+            'status' => Order::STATUS_PESANAN_BARU,
+        ]);
+    }
+
+    /**
      * Test admin dapat menugaskan teknisi di hari yang sama namun pada sesi jam berbeda (tidak bentrok).
      */
     public function test_admin_can_assign_technician_on_different_slot_same_day(): void
@@ -204,6 +240,50 @@ class AdminTest extends TestCase
         ]);
 
         $this->assertNotNull($order->fresh()->paid_at);
+    }
+
+    /**
+     * Test admin wajib memvalidasi pembayaran jika pembayar berbeda dari contact person DKM.
+     */
+    public function test_admin_must_validate_payment_by_different_payer(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $masjid = \App\Models\Masjid::factory()->create(['pic_name' => 'Pak Ahmad']);
+        $order = Order::factory()->create([
+            'masjid_id' => $masjid->id,
+            'status' => Order::STATUS_MENUNGGU_VERIFIKASI,
+            'payment_method' => 'transfer',
+            'payment_proof' => 'payment_proofs/bukti.jpg',
+        ]);
+
+        $response = $this->actingAs($admin)->post('/admin/order/'.$order->id.'/pay', [
+            'payment_method' => 'transfer',
+            'password' => 'password',
+            'payer_name' => 'Bu Siti (Bendahara)',
+            'payer_relation' => 'Bendahara DKM',
+        ]);
+
+        $response->assertSessionHasErrors('payer_verified');
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'status' => Order::STATUS_MENUNGGU_VERIFIKASI,
+        ]);
+
+        $response2 = $this->actingAs($admin)->post('/admin/order/'.$order->id.'/pay', [
+            'payment_method' => 'transfer',
+            'password' => 'password',
+            'payer_name' => 'Bu Siti (Bendahara)',
+            'payer_relation' => 'Bendahara DKM',
+            'payer_verified' => '1',
+        ]);
+
+        $response2->assertRedirect('/admin/order/'.$order->id.'/receipt');
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'status' => Order::STATUS_SELESAI,
+            'payer_name' => 'Bu Siti (Bendahara)',
+            'payer_relation' => 'Bendahara DKM',
+        ]);
     }
 
     /**

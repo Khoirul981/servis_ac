@@ -24,7 +24,7 @@
              class="tab-scroller flex flex-nowrap overflow-x-auto pb-1.5 sm:pb-0 sm:flex-wrap sm:overflow-visible items-center gap-1.5">
             <a href="{{ route('admin.activity-logs.index', array_filter(['search' => $search !== '' ? $search : null])) }}"
                @if($category === 'all') aria-current="page" @endif
-               class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 text-decoration-none transition-colors {{ $category === 'all' ? 'bg-[#164236] text-white shadow-xs' : 'bg-[#F6F5F0] hover:bg-[#EBF2EE] text-[#374151] border border-[#D6D3C9]' }}">
+               class="shrink-0 whitespace-nowrap min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 text-decoration-none transition-colors {{ $category === 'all' ? 'bg-[#164236] text-white shadow-xs' : 'bg-[#F6F5F0] hover:bg-[#EBF2EE] text-[#374151] border border-[#D6D3C9]' }}">
                 <span>Semua</span>
                 <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold leading-none {{ $category === 'all' ? 'bg-white text-[#164236]' : 'bg-white text-[#374151] border border-[#D6D3C9]' }}">
                     {{ $categoryCounts['all'] ?? 0 }}
@@ -34,7 +34,7 @@
             @foreach(\App\Models\ActivityLog::CATEGORIES as $catKey => $catLabel)
                 <a href="{{ route('admin.activity-logs.index', array_filter(['category' => $catKey, 'search' => $search !== '' ? $search : null])) }}"
                    @if($category === $catKey) aria-current="page" @endif
-                   class="shrink-0 whitespace-nowrap min-h-[38px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 text-decoration-none transition-colors {{ $category === $catKey ? 'bg-[#164236] text-white shadow-xs' : 'bg-[#F6F5F0] hover:bg-[#EBF2EE] text-[#374151] border border-[#D6D3C9]' }}">
+                   class="shrink-0 whitespace-nowrap min-h-[44px] px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 text-decoration-none transition-colors {{ $category === $catKey ? 'bg-[#164236] text-white shadow-xs' : 'bg-[#F6F5F0] hover:bg-[#EBF2EE] text-[#374151] border border-[#D6D3C9]' }}">
                     <span>{{ $catLabel }}</span>
                     <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold leading-none {{ $category === $catKey ? 'bg-white text-[#164236]' : 'bg-white text-[#374151] border border-[#D6D3C9]' }}">
                         {{ $categoryCounts[$catKey] ?? 0 }}
@@ -153,7 +153,7 @@
                 <p>Belum ada catatan aktivitas yang cocok dengan filter ini.</p>
                 @if($search !== '' || $category !== 'all')
                     <a href="{{ route('admin.activity-logs.index') }}"
-                       class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-semibold text-sm text-decoration-none">
+                       class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-semibold text-sm text-decoration-none">
                         Tampilkan Semua Log
                     </a>
                 @endif

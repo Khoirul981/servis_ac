@@ -19,6 +19,16 @@ return [
         '5 PK' => '5 PK (Standing / Cassette)',
     ],
 
+    /*
+    | Pilihan range PK untuk formulir pemesanan publik agar tidak terlalu banyak
+    | tombol. Data unit AC master tetap memakai kapasitas detail.
+    */
+    'pk_ranges' => [
+        '< 1 PK' => '< 1 PK',
+        '1 - 5 PK' => '1 - 5 PK',
+        '> 5 PK' => '> 5 PK',
+    ],
+
     'categories' => [
         'Cuci Rutin' => [
             'name' => 'Cuci Rutin / Pembersihan',
@@ -32,6 +42,9 @@ return [
                 '2.5 PK' => 90000,
                 '3 PK' => 90000,
                 '5 PK' => 130000,
+                '< 1 PK' => 65000,
+                '1 - 5 PK' => 75000,
+                '> 5 PK' => 130000,
             ],
             'default_rate' => 75000,
         ],
@@ -47,6 +60,9 @@ return [
                 '2.5 PK' => 110000,
                 '3 PK' => 110000,
                 '5 PK' => 160000,
+                '< 1 PK' => 80000,
+                '1 - 5 PK' => 90000,
+                '> 5 PK' => 160000,
             ],
             'default_rate' => 90000,
         ],
@@ -62,6 +78,9 @@ return [
                 '2.5 PK' => 140000,
                 '3 PK' => 140000,
                 '5 PK' => 200000,
+                '< 1 PK' => 100000,
+                '1 - 5 PK' => 120000,
+                '> 5 PK' => 200000,
             ],
             'default_rate' => 120000,
         ],

@@ -14,7 +14,7 @@
 
     <!-- Tombol Navigasi Atas -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <a href="{{ route('order.create') }}" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#EBF2EE] text-sm font-bold text-[#164236] inline-flex items-center gap-1.5 transition-colors text-decoration-none">
+        <a href="{{ route('order.create') }}" class="min-h-[44px] px-3 py-1.5 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#EBF2EE] text-sm font-bold text-[#164236] inline-flex items-center gap-1.5 transition-colors text-decoration-none">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
             </svg>
@@ -80,7 +80,7 @@
                                 @click="copyOrderCode()"
                                 aria-live="polite"
                                 :class="copied ? 'border-[#15803D] bg-[#DCFCE7] text-[#15803D]' : 'border-[#164236]/40 bg-[#EBF2EE] hover:bg-[#164236] hover:text-white text-[#164236]'"
-                                class="min-h-[36px] px-3 py-1 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap">
+                                class="min-h-[44px] px-3 py-1 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap">
                             <template x-if="!copied">
                                 <span class="inline-flex items-center gap-1.5">
                                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">

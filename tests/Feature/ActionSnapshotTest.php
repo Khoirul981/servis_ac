@@ -18,7 +18,7 @@ use Tests\TestCase;
 /**
  * Snapshot satu per aksi (route/controller action) untuk seluruh aplikasi.
  * Setiap aksi menghasilkan berkas snapshot HTML/JSON/teks di tests/snapshots.
- * Perbarui snapshot dengan: $env:SNAPSHOT_UPDATE=1; php artisan test --filter=ActionSnapshotTest
+ * Perbarui snapshot dengan: $env:UPDATE_SNAPSHOTS='true'; php artisan test --filter=ActionSnapshotTest
  */
 class ActionSnapshotTest extends TestCase
 {

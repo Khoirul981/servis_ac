@@ -8,13 +8,13 @@
 
     <!-- Tombol Navigasi Atas -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <a href="{{ route('technician.order.show', $order->id) }}" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#EBF2EE] inline-flex items-center gap-1.5 text-sm font-bold text-[#164236] transition-colors text-decoration-none">
+        <a href="{{ route('technician.order.show', $order->id) }}" class="min-h-[44px] px-3 py-1.5 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#EBF2EE] inline-flex items-center gap-1.5 text-sm font-bold text-[#164236] transition-colors text-decoration-none">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
             </svg>
             <span>Lembar Kerja (Arsip)</span>
         </a>
-        <a href="{{ route('technician.dashboard') }}" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] inline-flex items-center text-sm font-bold text-[#374151] text-decoration-none">
+        <a href="{{ route('technician.dashboard') }}" class="min-h-[44px] px-3 py-1.5 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] inline-flex items-center text-sm font-bold text-[#374151] text-decoration-none">
             Beranda Tugas
         </a>
     </div>
@@ -161,7 +161,7 @@
                             <span class="font-bold text-[#111827] block">Foto Bukti Terlampir</span>
                             <button type="button"
                                     @click="openLightbox('{{ asset('storage/' . $order->payment_proof) }}', 'Bukti Transfer - {{ $order->order_number }}')"
-                                    class="min-h-[40px] px-3 py-1.5 mt-1.5 rounded-xl bg-white hover:bg-[#EBF2EE] border border-[#164236] text-[#164236] font-bold text-xs sm:text-sm shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer">
+                                    class="min-h-[44px] px-3 py-1.5 mt-1.5 rounded-xl bg-white hover:bg-[#EBF2EE] border border-[#164236] text-[#164236] font-bold text-xs sm:text-sm shadow-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer">
                                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607ZM10.5 7.5v6m3-3h-6" />
                                 </svg>
@@ -214,7 +214,7 @@
                         <label class="block text-xs font-semibold text-gray-800">
                             Metode Pembayaran yang Digunakan: <span class="text-red-500">*</span>
                         </label>
-                        <div class="grid grid-cols-3 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <label class="border rounded-lg p-3 text-center cursor-pointer text-xs font-medium transition-all"
                                    :class="paymentMethod === 'transfer' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold shadow-xs' : 'border-gray-200 hover:border-gray-300 text-gray-700 bg-white'">
                                 <input type="radio" name="payment_method" value="transfer" x-model="paymentMethod" class="sr-only">
@@ -265,7 +265,7 @@
                                             <span class="text-gray-500 text-[11px] block">Akan dikirim ke Admin untuk dicek</span>
                                         </div>
                                     </div>
-                                    <button type="button" @click="clearPaymentProof()" class="px-2.5 py-1.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium cursor-pointer">
+                                    <button type="button" @click="clearPaymentProof()" class="min-h-[44px] px-3 py-1.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium cursor-pointer shrink-0">
                                         Ganti Foto
                                     </button>
                                 </div>

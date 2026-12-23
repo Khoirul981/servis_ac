@@ -2,24 +2,114 @@
 
 @section('content')
 @php
+    $orderPkRangeOptions = array_values(\App\Services\AcPricingService::getPkRangeOptions());
+    $orderRatesMatrix = [];
+    foreach (array_keys(\App\Services\AcPricingService::getCategories()) as $categoryKey) {
+        foreach ($orderPkRangeOptions as $pkRange) {
+            $orderRatesMatrix[$categoryKey][$pkRange] = (int) \App\Services\AcPricingService::getRate($categoryKey, $pkRange);
+        }
+    }
+
     $oldServiceItems = old('service_items');
     $initialServiceRows = (is_array($oldServiceItems) && count($oldServiceItems) > 0)
         ? array_values(array_map(fn ($item) => [
             'room_name' => (string) ($item['room_name'] ?? ''),
-            'ac_type' => (string) ($item['ac_type'] ?? '1 PK'),
+            'ac_type' => \App\Services\AcPricingService::pkRangeFor((string) ($item['ac_type'] ?? '1 - 5 PK')),
             'service_category' => (string) ($item['service_category'] ?? 'Cuci Rutin'),
             'quantity' => max(1, (int) ($item['quantity'] ?? 1)),
             'ac_unit_id' => ! empty($item['ac_unit_id']) ? (int) $item['ac_unit_id'] : null,
         ], $oldServiceItems))
         : [[
             'room_name' => '',
-            'ac_type' => '1 PK',
+            'ac_type' => '1 - 5 PK',
             'service_category' => 'Cuci Rutin',
             'quantity' => 1,
             'ac_unit_id' => null,
         ]];
+
+    $orderStepLabels = [
+        1 => 'Lokasi Masjid',
+        2 => 'Kontak Pemesan',
+        3 => 'Rincian AC & Layanan',
+        4 => 'Jadwal Kedatangan',
+        5 => 'Ringkasan & Kirim',
+    ];
+    $orderFieldMeta = [
+        'is_new_masjid' => [1, 'Pilihan lokasi masjid'],
+        'masjid_id' => [1, 'Masjid/Musholla Terdaftar'],
+        'new_masjid_name' => [1, 'Nama Masjid/Musholla Baru'],
+        'address' => [1, 'Alamat Lengkap Masjid'],
+        'pic_name' => [2, 'Nama Lengkap Pemesan'],
+        'pic_phone' => [2, 'Nomor WhatsApp Aktif'],
+        'contact_role' => [2, 'Peran Kontak'],
+        'dkm_complaint' => [3, 'Keluhan / Rincian Layanan'],
+        'ac_count' => [3, 'Jumlah Unit AC'],
+        'service_items' => [3, 'Rincian AC & Layanan'],
+        'service_date' => [4, 'Rencana Hari Servis'],
+        'service_time' => [4, 'Waktu Kedatangan'],
+        'notes' => [4, 'Catatan Tambahan'],
+        'cf-turnstile-response' => [5, 'Verifikasi Keamanan'],
+    ];
+    $orderErrorTargets = [
+        'masjid_id' => 'masjid_search_input',
+        'new_masjid_name' => 'new_masjid_name',
+        'address' => 'address',
+        'pic_name' => 'pic_name',
+        'pic_phone' => 'pic_phone',
+        'service_items' => 'order-step-3',
+        'service_date' => 'service_date',
+        'service_time' => 'service_time',
+        'notes' => 'notes',
+        'cf-turnstile-response' => 'order-turnstile',
+    ];
+    $orderFormErrors = [];
+    $firstOrderErrorStep = null;
+    $firstOrderErrorTarget = null;
+    foreach ($errors->getBag('default')->getMessages() as $field => $messages) {
+        if ($field === 'track_order_number') {
+            continue;
+        }
+
+        $baseField = $field;
+        $label = null;
+        if (preg_match('/^service_items\.(\d+)\.(.+)$/', $field, $matches)) {
+            $baseField = 'service_items';
+            $itemNumber = (int) $matches[1] + 1;
+            $subLabels = [
+                'ac_type' => 'Ukuran/Kapasitas PK',
+                'service_category' => 'Keluhan / Jenis Layanan',
+                'room_name' => 'Nama Ruang',
+                'quantity' => 'Jumlah Unit',
+                'ac_unit_id' => 'Unit AC Terdaftar',
+            ];
+            $label = 'Daftar AC #'.$itemNumber.' — '.($subLabels[$matches[2]] ?? ucfirst(str_replace('_', ' ', $matches[2])));
+        }
+
+        $meta = $orderFieldMeta[$baseField] ?? [1, ucfirst(str_replace('_', ' ', $baseField))];
+        $step = $meta[0];
+        $label ??= $meta[1];
+
+        if ($firstOrderErrorStep === null || $step < $firstOrderErrorStep) {
+            $firstOrderErrorStep = $step;
+            $firstOrderErrorTarget = $orderErrorTargets[$baseField] ?? null;
+        }
+
+        foreach ($messages as $message) {
+            $orderFormErrors[] = [
+                'field' => $field,
+                'step' => $step,
+                'step_label' => $orderStepLabels[$step],
+                'label' => $label,
+                'message' => $message,
+            ];
+        }
+    }
+    $hasOrderFormErrors = count($orderFormErrors) > 0;
+    $initialOrderStep = $firstOrderErrorStep ?? 1;
 @endphp
 <div class="max-w-[560px] mx-auto py-2 sm:py-4 space-y-4"
+     @order-sticky-cta.window="handleStickyCta()"
+     @order-nav-pesan.window="handleStickyNav()"
      x-data="{
         activeMode: '{{ ($errors->has('track_order_number') || request('order_number')) ? 'lacak' : 'pesan' }}',
         stepError: '',
@@ -53,7 +143,7 @@
             return found ? found.label : 'Pengurus DKM';
         },
 
-        pkOptions: ['0.5 PK', '0.75 PK', '1 PK', '1.5 PK', '2 PK', '2.5 PK', '3 PK', '5 PK'],
+        pkOptions: @js($orderPkRangeOptions),
 
         categoriesMeta: [
             {
@@ -81,48 +171,17 @@
 
         serviceRows: @js($initialServiceRows),
 
-        ratesMatrix: {
-            'Cuci Rutin': {
-                '0.5 PK': 65000,
-                '0.75 PK': 65000,
-                '1 PK': 65000,
-                '1.5 PK': 75000,
-                '2 PK': 75000,
-                '2.5 PK': 90000,
-                '3 PK': 90000,
-                '5 PK': 130000,
-            },
-            'Kurang Dingin / Bocor Air': {
-                '0.5 PK': 80000,
-                '0.75 PK': 80000,
-                '1 PK': 80000,
-                '1.5 PK': 90000,
-                '2 PK': 90000,
-                '2.5 PK': 110000,
-                '3 PK': 110000,
-                '5 PK': 160000,
-            },
-            'Mati Total / Rusak': {
-                '0.5 PK': 100000,
-                '0.75 PK': 100000,
-                '1 PK': 100000,
-                '1.5 PK': 120000,
-                '2 PK': 120000,
-                '2.5 PK': 140000,
-                '3 PK': 140000,
-                '5 PK': 200000,
-            }
-        },
+        ratesMatrix: @js($orderRatesMatrix),
 
         getCategoryRate(catKey, pk) {
             let catRates = this.ratesMatrix[catKey] || this.ratesMatrix['Cuci Rutin'];
-            return catRates[pk || '1 PK'] || 75000;
+            return catRates[pk || '1 - 5 PK'] || 75000;
         },
 
         getRowRate(row) {
             let cat = row.service_category || 'Cuci Rutin';
             let catRates = this.ratesMatrix[cat] || this.ratesMatrix['Cuci Rutin'];
-            let pk = row.ac_type || '1 PK';
+            let pk = row.ac_type || '1 - 5 PK';
             return catRates[pk] || 75000;
         },
 
@@ -173,7 +232,7 @@
             if (this.serviceRows.length >= 20) return;
             this.serviceRows.push({
                 room_name: '',
-                ac_type: '1 PK',
+                ac_type: '1 - 5 PK',
                 service_category: 'Cuci Rutin',
                 quantity: 1,
                 ac_unit_id: null,
@@ -184,7 +243,7 @@
             this.serviceRows = [
                 {
                     room_name: '',
-                    ac_type: '1 PK',
+                    ac_type: '1 - 5 PK',
                     service_category: 'Cuci Rutin',
                     quantity: 1,
                     ac_unit_id: null,
@@ -192,15 +251,36 @@
             ];
         },
 
-        // Jumlah unit terdaftar untuk satu ukuran PK tertentu (0 bila belum ada data).
+        pkBandFor(pk) {
+            const raw = String(pk || '').toUpperCase().replace(/[–—]/g, '-');
+            if (raw.includes('<')) return '< 1 PK';
+            if (raw.includes('>')) return '> 5 PK';
+            if (/^\s*1\s*-\s*5\s*PK\s*$/.test(raw)) return '1 - 5 PK';
+
+            const fraction = raw.match(/(\d+)\s*\/\s*(\d+)/);
+            let value = null;
+            if (fraction && Number(fraction[2]) > 0) {
+                value = Number(fraction[1]) / Number(fraction[2]);
+            } else {
+                const decimal = raw.replace(',', '.').match(/(\d+(?:\.\d+)?)/);
+                if (decimal) value = parseFloat(decimal[1]);
+            }
+
+            if (value === null) return '1 - 5 PK';
+            if (value < 1) return '< 1 PK';
+            if (value <= 5) return '1 - 5 PK';
+            return '> 5 PK';
+        },
+
+        // Jumlah unit terdaftar yang masuk ke range PK tertentu (0 bila belum ada data).
         registeredQtyForPk(pk) {
             return this.selectedMasjidUnits
-                .filter(u => (u.ac_type || '') === pk)
+                .filter(u => this.pkBandFor(u.ac_type) === pk)
                 .reduce((acc, u) => acc + (parseInt(u.quantity) || 1), 0);
         },
 
-        // Batas jumlah per baris mengikuti jumlah terdaftar untuk ukuran PK baris tersebut.
-        // Bila belum ada data untuk PK itu, bebas (maks 100). Boleh mengisi lebih sedikit.
+        // Batas jumlah per baris mengikuti jumlah terdaftar untuk range PK baris tersebut.
+        // Bila belum ada data untuk range itu, bebas (maks 100). Boleh mengisi lebih sedikit.
         rowMaxQty(row) {
             const reg = this.registeredQtyForPk(row.ac_type);
             return reg > 0 ? reg : 100;
@@ -216,7 +296,7 @@
             if (!this.selectedMasjidUnits || this.selectedMasjidUnits.length === 0) return;
             this.serviceRows = this.selectedMasjidUnits.map(unit => ({
                 room_name: unit.room_name || '',
-                ac_type: unit.ac_type || '1 PK',
+                ac_type: this.pkBandFor(unit.ac_type),
                 service_category: 'Cuci Rutin',
                 quantity: parseInt(unit.quantity) || 1,
                 ac_unit_id: unit.id,
@@ -365,6 +445,38 @@
         },
         scrollToTop() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        init() {
+            this.$watch('step', () => this.syncStickyCta());
+            this.$watch('activeMode', () => this.syncStickyCta());
+            this.syncStickyCta();
+        },
+        syncStickyCta() {
+            const label = document.querySelector('[data-order-sticky-cta-label]');
+            if (!label) return;
+            if (this.activeMode === 'lacak') {
+                label.textContent = 'Isi Form Pesanan';
+            } else if (this.step >= this.steps.length) {
+                label.textContent = 'Kirim Pesanan';
+            } else {
+                label.textContent = 'Lanjutkan';
+            }
+        },
+        handleStickyCta() {
+            if (this.activeMode === 'lacak') {
+                this.activeMode = 'pesan';
+                this.scrollToTop();
+                return;
+            }
+            if (this.step < this.steps.length) {
+                this.nextStep();
+            } else {
+                this.openConfirmModal();
+            }
+        },
+        handleStickyNav() {
+            this.activeMode = 'pesan';
+            this.scrollToTop();
         }
      }"
      x-init="
@@ -373,6 +485,36 @@
             let found = masjids.find(m => m.id == {{ old('masjid_id') }});
             if (found) { selectMasjid(found); }
         @endif
+
+        // Jika ada error validasi server-side, lompat ke langkah yang error
+        @if($hasOrderFormErrors)
+            const targetStep = {{ $firstOrderErrorStep }};
+            const targetEl = document.getElementById({{ json_encode($firstOrderErrorTarget) }});
+            if (targetStep && this.step !== targetStep) {
+                this.step = targetStep;
+            }
+            if (targetEl) {
+                this.$nextTick(() => {
+                    targetEl.focus({ preventScroll: false });
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+            }
+        @endif
+
+        // Tampilkan ringkasan error jika ada
+        @if($hasOrderFormErrors)
+            this.$nextTick(() => {
+                const errors = @json($orderFormErrors);
+                const stepLabels = @json($orderStepLabels);
+                if (errors.length > 0) {
+                    const messages = errors.map(e =>
+                        '[' + (stepLabels[e.step] || 'Langkah ' + e.step) + '] ' + e.label + ': ' + e.message
+                    ).join('\n');
+                    window.showToast(messages, 'error', 10000);
+                }
+            });
+        @endif
+
         @error('masjid_id') step = 1; @enderror
         @error('new_masjid_name') step = 1; @enderror
         @error('address') step = 1; @enderror
@@ -453,7 +595,7 @@
     </div>
 
     <!-- Kartu Formulir Solid (Tanpa Glassmorphism) -->
-    <div class="bg-white rounded-xl border border-gray-200 p-5 sm:p-7 shadow-sm">
+    <div x-show="activeMode === 'pesan'" x-cloak class="bg-white rounded-xl border border-gray-200 p-5 sm:p-7 shadow-sm">
         <form method="POST" action="{{ route('order.store') }}" class="space-y-6" novalidate x-ref="orderForm" @submit.prevent="step < steps.length ? nextStep() : openConfirmModal()">
             @csrf
 
@@ -470,15 +612,25 @@
             <input type="hidden" name="contact_role" :value="contactRole">
 
             <!-- Indikator Langkah Formulir -->
-            <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center justify-between gap-1" x-data="{
+                    errorSteps: @json(array_unique(array_column($orderFormErrors ?? [], 'step'))),
+                    hasErrors: @json($hasOrderFormErrors),
+                }">
                 <template x-for="s in steps" :key="s.n">
                     <button type="button" @click="goToStep(s.n)"
-                            :class="step === s.n ? 'bg-[#1E3E34] text-white shadow-sm' : (s.n <= maxStep ? 'bg-[#EBF2EE] text-[#1E3E34]' : 'bg-gray-100 text-[#111827]')"
-                            class="flex-1 min-h-[42px] px-1 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5">
+                            :class="[
+                                step === s.n ? 'bg-[#1E3E34] text-white shadow-sm' :
+                                (hasErrors && errorSteps.includes(s.n) ? 'bg-red-100 text-red-700 ring-2 ring-red-300' :
+                                    (s.n <= maxStep ? 'bg-[#EBF2EE] text-[#1E3E34]' : 'bg-gray-100 text-[#111827]'))
+                            ]"
+                            class="flex-1 min-h-[42px] px-1 rounded-lg text-[11px] sm:text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 relative">
                         <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0"
-                              :class="step === s.n ? 'bg-white text-[#1E3E34]' : (s.n < step ? 'bg-[#1E3E34] text-white' : 'bg-gray-200 text-[#111827]')"
+                              :class="step === s.n ? 'bg-white text-[#1E3E34]' : (s.n < step ? 'bg-[#1E3E34] text-white' : (hasErrors && errorSteps.includes(s.n) ? 'bg-red-300 text-red-800' : 'bg-gray-200 text-[#111827]'))"
                               x-text="s.n < step ? '✓' : s.n"></span>
                         <span class="hidden sm:inline" x-text="s.label"></span>
+                        <span x-show="hasErrors && errorSteps.includes(s.n) && step !== s.n"
+                              class="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] flex items-center justify-center"
+                              aria-label="Ada kesalahan pada langkah ini">!</span>
                     </button>
                 </template>
             </div>
@@ -551,21 +703,33 @@
                 </div>
 
                 <!-- Input Pencarian Masjid Terdaftar -->
-                <div x-show="isNewMasjid === '0'" class="relative space-y-1.5">
+                <div x-show="isNewMasjid === '0'" class="relative space-y-1.5" @click.away="showDropdown = false">
                     <label for="masjid_search_input" class="block text-base font-bold text-[#111827]">
                         Cari Nama Masjid / Musholla
                     </label>
-                    <input type="text"
-                           id="masjid_search_input"
-                           x-model="masjidQuery"
-                           @focus="showDropdown = true; searchMasjid()"
-                           @input="searchMasjid(); showDropdown = true"
-                           placeholder="Ketik nama masjid (contoh: Al-Muhajirin)"
-                           class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base font-medium placeholder-[#1F2937] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
+                    <div class="flex items-stretch">
+                        <input type="text"
+                               id="masjid_search_input"
+                               x-model="masjidQuery"
+                               @focus="showDropdown = true; searchMasjid()"
+                               @input="searchMasjid(); showDropdown = true"
+                               placeholder="Ketik nama masjid (contoh: Al-Muhajirin)"
+                               class="flex-1 min-w-0 min-h-[50px] px-4 py-3 bg-white border-2 border-r-0 border-[#78716C] rounded-l-xl text-[#111827] text-base font-medium placeholder-[#1F2937] focus:outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
+                        <button type="button"
+                                @click="showDropdown = !showDropdown; if (showDropdown) searchMasjid()"
+                                aria-label="Tampilkan daftar masjid"
+                                :aria-expanded="showDropdown.toString()"
+                                aria-controls="masjid_dropdown_list"
+                                class="min-h-[50px] w-12 sm:w-14 shrink-0 bg-[#F6F5F0] hover:bg-[#EBF2EE] border-2 border-[#78716C] rounded-r-xl text-[#111827] flex items-center justify-center transition-colors cursor-pointer">
+                            <svg class="w-5 h-5 transition-transform duration-150" :class="showDropdown ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                            </svg>
+                        </button>
+                    </div>
 
                     <!-- Kotak Rekomendasi Autocomplete Lega -->
-                    <div x-show="showDropdown && filteredMasjids.length > 0"
-                         @click.away="showDropdown = false"
+                    <div id="masjid_dropdown_list"
+                         x-show="showDropdown && filteredMasjids.length > 0"
                          class="absolute z-30 left-0 right-0 mt-1 bg-white border-2 border-[#78716C] rounded-xl shadow-lg max-h-64 overflow-y-auto">
                         <template x-for="item in filteredMasjids" :key="item.id">
                             <button type="button"
@@ -749,18 +913,17 @@
 
             <!-- BAGIAN 3: RINCIAN AC & KATEGORI LAYANAN SERVIS -->
             <div id="order-step-3" x-show="step === 3" x-cloak class="space-y-4 pt-2">
-                <div class="pb-2 border-b border-[#78716C] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                        <h2 class="text-base font-semibold text-gray-900">
-                            3. Rincian AC & Kategori Layanan Servis
-                        </h2>
-                        <p class="text-xs text-gray-500">
-                            Bisa memilih lebih dari 1 jenis AC dan kategori servis dalam satu pesanan.
-                        </p>
-                    </div>
+                <div class="pb-2 border-b border-[#78716C]">
+                    <h2 class="text-base font-semibold text-gray-900">
+                        3. Rincian AC & Kategori Layanan Servis
+                    </h2>
+                    <p class="text-xs text-[#374151]">
+                        Bisa memilih lebih dari 1 jenis AC dan kategori servis dalam satu pesanan.
+                    </p>
+                </div>
 
-                    <!-- Daftar Baris Item AC -->
-                    <div class="space-y-5">
+                <!-- Daftar Baris Item AC -->
+                <div class="space-y-5">
                         <template x-for="(row, index) in serviceRows" :key="index">
                             <div :class="index % 2 === 0 ? 'border-[#78716C] bg-white' : 'border-[#78716C] bg-[#FFFDF7]'"
                                  class="rounded-2xl border-2 overflow-hidden shadow-sm">
@@ -788,7 +951,7 @@
                                     <button type="button"
                                             x-show="serviceRows.length > 1"
                                             @click="removeRow(index)"
-                                            class="min-h-[34px] px-3 py-1 rounded-lg bg-white/95 hover:bg-red-50 text-red-700 border border-red-500 font-bold text-xs sm:text-sm shrink-0 cursor-pointer">
+                                            class="min-h-[44px] px-3 py-1 rounded-lg bg-white/95 hover:bg-red-50 text-red-700 border border-red-500 font-bold text-xs sm:text-sm shrink-0 cursor-pointer">
                                         Hapus
                                     </button>
                                 </div>
@@ -800,12 +963,12 @@
                                         <label class="block text-sm sm:text-base font-bold text-[#111827]">
                                             A. Ukuran / Kapasitas PK AC:
                                         </label>
-                                        <div class="grid grid-cols-4 gap-2">
+                                        <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
                                             <template x-for="pk in pkOptions" :key="pk">
                                                 <button type="button"
                                                         @click="row.ac_type = pk"
                                                         :class="row.ac_type === pk ? 'bg-[#164236] text-[#FEF7E6] border-[#C68B2C] font-bold shadow-xs' : 'bg-white text-[#111827] border-[#78716C] hover:bg-[#FEF7E6] hover:border-[#78716C] font-semibold'"
-                                                        class="min-h-[44px] px-1.5 py-2 rounded-xl border-2 text-xs sm:text-sm transition-colors cursor-pointer text-center"
+                                                        class="min-h-[44px] px-1 sm:px-1.5 py-2 rounded-xl border-2 text-xs sm:text-sm transition-colors cursor-pointer text-center"
                                                         x-text="pk">
                                                 </button>
                                             </template>
@@ -839,30 +1002,31 @@
                                     </div>
 
                                 <!-- Jumlah Unit (Quantity) Counter -->
-                                <div class="space-y-1">
-                                    <label class="block font-semibold text-gray-800">
-                                        Jumlah Unit: <span class="text-red-500">*</span>
+                                <div class="space-y-1.5">
+                                    <label class="block text-sm sm:text-base font-bold text-[#111827]">
+                                        Jumlah Unit: <span class="text-red-600" aria-hidden="true">*</span>
                                     </label>
-                                    <div class="flex items-center gap-1.5">
-                                        <button type="button" 
-                                                @click="if (row.quantity > 1) row.quantity--" 
-                                                class="w-10 h-10 rounded-lg bg-white border border-[#78716C] text-gray-800 hover:bg-gray-100 font-bold text-lg flex items-center justify-center cursor-pointer">
+                                    <div class="flex items-center gap-2">
+                                        <button type="button"
+                                                @click="if (row.quantity > 1) row.quantity--"
+                                                :class="row.quantity <= 1 ? 'bg-gray-100 text-[#4B5563] border-[#78716C] cursor-not-allowed' : 'bg-white text-[#111827] border-[#78716C] hover:bg-[#EBF2EE]'"
+                                                class="w-12 h-12 rounded-xl border-2 font-bold text-xl flex items-center justify-center cursor-pointer">
                                             &minus;
                                         </button>
-                                        <input type="number" 
-                                               x-model.number="row.quantity" 
-                                               min="1" 
-                                               :max="rowMaxQty(row)" 
+                                        <input type="number"
+                                               x-model.number="row.quantity"
+                                               min="1"
+                                               :max="rowMaxQty(row)"
                                                @change="if (!row.quantity || row.quantity < 1) row.quantity = 1; if (row.quantity > rowMaxQty(row)) row.quantity = rowMaxQty(row);"
-                                               class="w-16 h-10 text-center rounded-lg border border-[#78716C] bg-white font-bold text-sm text-gray-900 outline-none focus:border-[#1E3E34]">
-                                        <button type="button" 
-                                                @click="if (row.quantity < rowMaxQty(row)) row.quantity++" 
-                                                :class="row.quantity >= rowMaxQty(row) ? 'bg-gray-300 cursor-not-allowed' : 'bg-[#1E3E34] hover:bg-[#142B24]'"
-                                                class="w-10 h-10 rounded-lg text-white font-bold text-lg flex items-center justify-center cursor-pointer">
+                                               class="w-20 h-12 text-center rounded-xl border-2 border-[#78716C] bg-white font-bold text-base text-[#111827] outline-none focus:border-[#164236] focus:ring-2 focus:ring-[#C68B2C]/30">
+                                        <button type="button"
+                                                @click="if (row.quantity < rowMaxQty(row)) row.quantity++"
+                                                :class="row.quantity >= rowMaxQty(row) ? 'bg-gray-200 text-[#4B5563] cursor-not-allowed' : 'bg-[#1E3E34] hover:bg-[#142B24] text-white'"
+                                                class="w-12 h-12 rounded-xl font-bold text-xl flex items-center justify-center cursor-pointer">
                                             +
                                         </button>
                                     </div>
-                                    <p x-show="rowMaxQty(row) < 100" x-cloak class="text-[11px] text-[#1E3E34] mt-1">
+                                    <p x-show="rowMaxQty(row) < 100" x-cloak class="text-xs text-[#1E3E34] mt-1">
                                         Maks. <span x-text="rowMaxQty(row)"></span> unit.
                                     </p>
                                 </div>
@@ -880,16 +1044,15 @@
                         </template>
                     </div>
 
-                    <!-- Tombol Tambah Jenis AC Lain -->
-                    <button type="button"
-                            @click="addRow()"
-                            class="w-full min-h-[52px] py-3 px-4 rounded-xl border-2 border-dashed border-[#925E12] bg-[#FEF7E6] hover:bg-[#925E12] hover:text-white text-[#925E12] font-bold text-base flex items-center justify-center gap-2 cursor-pointer transition-colors">
-                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                        </svg>
-                        <span>Tambah Jenis AC / Keluhan Lain</span>
-                    </button>
-                </div>
+                <!-- Tombol Tambah Jenis AC Lain -->
+                <button type="button"
+                        @click="addRow()"
+                        class="w-full min-h-[52px] py-3 px-4 rounded-xl border-2 border-dashed border-[#925E12] bg-[#FEF7E6] hover:bg-[#925E12] hover:text-white text-[#925E12] font-bold text-base flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    <span>Tambah Jenis AC / Keluhan Lain</span>
+                </button>
             </div>
 
             <!-- BAGIAN 4: JADWAL -->
@@ -1151,7 +1314,7 @@
         </div>
 
         <!-- Bar Aksi Modal -->
-        <div class="px-4 sm:px-5 py-3.5 bg-[#FAF9F6] border-t border-[#78716C] grid grid-cols-2 gap-2.5">
+        <div class="px-4 sm:px-5 py-3.5 bg-[#FAF9F6] border-t border-[#78716C] grid grid-cols-1 min-[420px]:grid-cols-2 gap-2.5">
             <button type="button"
                     autofocus
                     @click="closeConfirmModal()"

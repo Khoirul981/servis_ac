@@ -576,6 +576,48 @@ class OrderTest extends TestCase
     }
 
     /**
+     * Test pemesanan dengan pilihan range PK tetap dibatasi inventaris dan dihitung sesuai tarif range.
+     */
+    public function test_order_with_pk_range_respects_registered_units_and_uses_range_rate(): void
+    {
+        $masjid = Masjid::factory()->create(['name' => 'Masjid Range', 'pic_phone' => '081284561920']);
+        AcUnit::create([
+            'masjid_id' => $masjid->id,
+            'room_name' => 'Ruang Utama',
+            'ac_type' => '2 PK',
+            'quantity' => 2,
+        ]);
+
+        $payload = [
+            'is_new_masjid' => '0',
+            'masjid_id' => $masjid->id,
+            'address' => 'Jl. Range',
+            'pic_name' => 'Pak Range',
+            'pic_phone' => '081284561920',
+            'service_items' => [
+                [
+                    'ac_type' => '1 - 5 PK',
+                    'service_category' => 'Cuci Rutin',
+                    'room_name' => 'Ruang Utama',
+                    'quantity' => 3,
+                ],
+            ],
+        ];
+
+        $this->post('/pesan', $payload)->assertSessionHasErrors('service_items');
+        $this->assertDatabaseMissing('orders', ['masjid_id' => $masjid->id]);
+
+        $payload['service_items'][0]['quantity'] = 2;
+        $response = $this->post('/pesan', $payload);
+        $response->assertRedirect();
+
+        $order = Order::where('masjid_id', $masjid->id)->latest()->first();
+        $this->assertNotNull($order);
+        $this->assertSame(150000, (int) $order->base_amount);
+        $this->assertSame('1 - 5 PK', $order->serviceItems->first()->ac_type);
+    }
+
+    /**
      * Test pelacakan menolak nomor WhatsApp yang tidak cocok dengan data pemesan.
      */
     public function test_track_rejects_mismatched_contact(): void

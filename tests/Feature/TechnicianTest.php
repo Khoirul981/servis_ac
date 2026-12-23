@@ -83,6 +83,37 @@ class TechnicianTest extends TestCase
     }
 
     /**
+     * Test teknisi tidak dapat memulai pekerjaan kedua saat masih ada pekerjaan berjalan.
+     */
+    public function test_technician_cannot_start_second_job_while_another_is_in_progress(): void
+    {
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+
+        $activeOrder = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIKERJAKAN,
+        ]);
+
+        $secondOrder = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+        ]);
+
+        $response = $this->actingAs($tech)->post('/teknisi/order/'.$secondOrder->id.'/mulai');
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('orders', [
+            'id' => $secondOrder->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+        ]);
+        $this->assertDatabaseHas('orders', [
+            'id' => $activeOrder->id,
+            'status' => Order::STATUS_DIKERJAKAN,
+        ]);
+    }
+
+    /**
      * Test tombol 2: teknisi dapat mengunggah foto bukti servis.
      */
     public function test_technician_can_upload_service_photo(): void
@@ -315,6 +346,60 @@ class TechnicianTest extends TestCase
         $this->assertEquals('transfer', $freshOrder->payment_method);
         $this->assertNotNull($freshOrder->payment_proof);
         Storage::disk('public')->assertExists($freshOrder->payment_proof);
+    }
+
+    /**
+     * Test teknisi dapat membuka lembar kerja versi cetak, sedangkan pesanan teknisi lain ditolak.
+     */
+    public function test_technician_can_print_own_work_order_and_not_others(): void
+    {
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $otherTech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $masjid = Masjid::factory()->create(['name' => 'Masjid Al Ikhlas']);
+
+        $order = Order::factory()->create([
+            'masjid_id' => $masjid->id,
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+        ]);
+
+        $response = $this->actingAs($tech)->get('/teknisi/order/'.$order->id.'/cetak');
+        $response->assertOk();
+        $response->assertSee($order->order_number);
+        $response->assertSee('Masjid Al Ikhlas');
+        $response->assertSee('LEMBAR KERJA TEKNISI');
+
+        $forbidden = $this->actingAs($otherTech)->get('/teknisi/order/'.$order->id.'/cetak');
+        $forbidden->assertStatus(403);
+    }
+
+    /**
+     * Test teknisi dapat melaporkan identitas pembayar yang berbeda dari contact person DKM.
+     */
+    public function test_technician_can_report_different_payer_identity(): void
+    {
+        Storage::fake('public');
+
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $order = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_PEKERJAAN_SELESAI,
+            'payment_proof' => null,
+        ]);
+
+        $response = $this->actingAs($tech)->post('/teknisi/order/'.$order->id.'/lapor-bayar', [
+            'payment_method' => 'transfer',
+            'payment_proof' => UploadedFile::fake()->image('bukti.jpg'),
+            'payer_name' => 'Pak Joko',
+            'payer_relation' => 'Bendahara DKM',
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'payer_name' => 'Pak Joko',
+            'payer_relation' => 'Bendahara DKM',
+        ]);
     }
 
     /**

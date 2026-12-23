@@ -156,14 +156,8 @@ class AdminController extends Controller
         $serviceDate = $request->input('service_date');
         $serviceTime = $request->input('service_time');
 
-        // Deteksi Bentrok Jadwal: Cek apakah teknisi sudah memiliki tugas servis aktif di tanggal & jam/sesi yang sama persis
-        $conflict = Order::where('technician_id', $technicianId)
-            ->where('id', '!=', $order->id)
-            ->whereIn('status', [Order::STATUS_DIJADWALKAN, Order::STATUS_DIKERJAKAN])
-            ->whereDate('service_date', $serviceDate)
-            ->where('service_time', $serviceTime)
-            ->with('masjid')
-            ->first();
+        // Deteksi Bentrok Jadwal: cek tumpang tindih sesi (termasuk format jam legacy seperti "09:00 WIB").
+        $conflict = Order::findScheduleConflict($technicianId, $serviceDate, $serviceTime, $order->id);
 
         if ($conflict) {
             $tech = User::find($technicianId);
@@ -236,6 +230,8 @@ class AdminController extends Controller
                     'order_number' => $o->order_number,
                     'masjid_name' => $o->masjid?->name ?? 'Masjid',
                     'service_time' => $o->service_time,
+                    'service_window' => $o->serviceWindow(),
+                    'slot_index' => Order::serviceSlotIndex($o->service_time),
                     'ac_count' => (int) $o->ac_count,
                     'estimated_minutes' => (int) $o->ac_count * self::MINUTES_PER_AC_UNIT,
                 ]),
@@ -268,24 +264,49 @@ class AdminController extends Controller
         $request->validate([
             'payment_method' => ['required', 'in:transfer,qris,cash'],
             'password' => ['required', 'string', 'current_password'], // H2: Password confirmation
+            'payer_name' => ['nullable', 'string', 'max:100'],
+            'payer_relation' => ['nullable', 'string', 'max:50'],
+            'payer_verified' => ['nullable', 'boolean'],
         ], [
             'payment_method.required' => 'Pilih metode pembayaran yang diterima.',
             'password.required' => 'Konfirmasi kata sandi wajib diisi untuk verifikasi pembayaran.',
             'password.current_password' => 'Kata sandi yang dimasukkan tidak sesuai.',
         ]);
 
+        $payerName = $request->exists('payer_name')
+            ? (filled($request->input('payer_name')) ? trim((string) $request->input('payer_name')) : null)
+            : $order->payer_name;
+        $payerRelation = $request->exists('payer_relation')
+            ? (filled($request->input('payer_relation')) ? trim((string) $request->input('payer_relation')) : null)
+            : $order->payer_relation;
+
+        $picName = $order->masjid?->pic_name;
+        $isDifferentPayer = $payerName !== null
+            && $this->normalizePersonName($payerName) !== $this->normalizePersonName((string) $picName);
+
+        if ($isDifferentPayer && ! $request->boolean('payer_verified')) {
+            return back()->withInput()->withErrors([
+                'payer_verified' => 'Pembayar berbeda dari contact person DKM ('.$picName.'). Konfirmasi validasi pembayaran terlebih dahulu.',
+            ]);
+        }
+
         $order->update([
             'status' => Order::STATUS_SELESAI,
             'payment_method' => $request->input('payment_method'),
+            'payer_name' => $payerName,
+            'payer_relation' => $payerRelation,
             'paid_at' => now(),
         ]);
 
         $metodeLabel = $this->receiptService->resolvePaymentMethodLabel($order->payment_method);
+        $payerInfo = $payerName
+            ? ' • Pembayar: '.$payerName.($payerRelation ? " ({$payerRelation})" : '').($isDifferentPayer ? ' [divalidasi admin, berbeda dari contact person]' : '')
+            : '';
         ActivityLog::record(
             category: ActivityLog::CATEGORY_PAYMENT,
             action: 'payment.confirmed',
             title: 'Memverifikasi pembayaran LUNAS & menerbitkan kuitansi resmi',
-            description: "Metode: {$metodeLabel} • Total dibayar: Rp ".number_format($order->grandTotal(), 0, ',', '.').'.',
+            description: "Metode: {$metodeLabel} • Total dibayar: Rp ".number_format($order->grandTotal(), 0, ',', '.').$payerInfo.'.',
             order: $order,
         );
 
@@ -598,5 +619,15 @@ class AdminController extends Controller
             ->withQueryString();
 
         return view('admin.activity-logs.index', compact('logs', 'search', 'category', 'categoryCounts'));
+    }
+
+    /**
+     * Normalisasi nama orang untuk membandingkan pembayar dengan contact person DKM.
+     */
+    private function normalizePersonName(string $name): string
+    {
+        $normalized = preg_replace('/\s+/', ' ', trim(mb_strtolower($name))) ?? '';
+
+        return $normalized;
     }
 }

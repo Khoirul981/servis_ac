@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'additional_notes',
     'payment_method',
     'payment_proof',
+    'payer_name',
+    'payer_relation',
     'paid_at',
     'dkm_complaint',
     'contact_role',
@@ -37,6 +39,122 @@ class Order extends Model
     public const STATUS_MENUNGGU_BAYAR = 'menunggu_bayar';
     public const STATUS_SELESAI = 'selesai';
     public const STATUS_BATAL = 'batal';
+
+    /**
+     * Katalog sesi jam kedatangan standar dalam menit sejak tengah malam.
+     *
+     * @var array<int, array{start: int, end: int}>
+     */
+    public const SERVICE_SLOTS = [
+        0 => ['start' => 510, 'end' => 690],   // Pagi (08:30 - 11:30 WIB)
+        1 => ['start' => 780, 'end' => 900],   // Siang Ba'da Dzuhur (13:00 - 15:00 WIB)
+        2 => ['start' => 960, 'end' => 1050],  // Sore Ba'da Ashar (16:00 - 17:30 WIB)
+    ];
+
+    /**
+     * Ubah teks `service_time` menjadi rentang menit [start, end].
+     *
+     * Mendukung format sesi ("Pagi (08:30 - 11:30 WIB)") maupun jam tunggal
+     * legacy ("09:00 WIB", "13:30 WIB") yang dipetakan ke sesi standar yang memuatnya.
+     *
+     * @return array{start: int, end: int}|null
+     */
+    public static function parseServiceWindow(?string $serviceTime): ?array
+    {
+        $text = trim((string) $serviceTime);
+        if ($text === '' || str_contains(strtolower($text), 'fleksibel')) {
+            return null;
+        }
+
+        if (preg_match('/(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})/', $text, $matches)) {
+            $start = ((int) $matches[1] * 60) + (int) $matches[2];
+            $end = ((int) $matches[3] * 60) + (int) $matches[4];
+
+            return ['start' => $start, 'end' => max($start, $end)];
+        }
+
+        if (preg_match('/(\d{1,2})[:.](\d{2})/', $text, $matches)) {
+            $point = ((int) $matches[1] * 60) + (int) $matches[2];
+            foreach (self::SERVICE_SLOTS as $slot) {
+                if ($point >= $slot['start'] && $point <= $slot['end']) {
+                    return $slot;
+                }
+            }
+
+            return ['start' => $point, 'end' => $point];
+        }
+
+        return null;
+    }
+
+    /**
+     * Apakah dua rentang waktu servis saling tumpang tindih.
+     *
+     * @param  array{start: int, end: int}|null  $first
+     * @param  array{start: int, end: int}|null  $second
+     */
+    public static function serviceWindowsOverlap(?array $first, ?array $second): bool
+    {
+        if ($first === null || $second === null) {
+            return false;
+        }
+
+        return $first['start'] <= $second['end'] && $second['start'] <= $first['end'];
+    }
+
+    /**
+     * Indeks sesi standar untuk sebuah teks `service_time` (null bila di luar sesi standar).
+     */
+    public static function serviceSlotIndex(?string $serviceTime): ?int
+    {
+        $window = self::parseServiceWindow($serviceTime);
+        if ($window === null) {
+            return null;
+        }
+
+        foreach (self::SERVICE_SLOTS as $index => $slot) {
+            if ($window['start'] === $slot['start'] && $window['end'] === $slot['end']) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Rentang waktu servis pesanan ini.
+     *
+     * @return array{start: int, end: int}|null
+     */
+    public function serviceWindow(): ?array
+    {
+        return self::parseServiceWindow($this->service_time);
+    }
+
+    /**
+     * Cari pesanan aktif lain milik teknisi yang jadwalnya bentrok dengan tanggal & jam target.
+     */
+    public static function findScheduleConflict(int $technicianId, string $serviceDate, string $serviceTime, int $excludeOrderId = 0): ?self
+    {
+        $targetWindow = self::parseServiceWindow($serviceTime);
+
+        $candidates = self::with('masjid')
+            ->where('technician_id', $technicianId)
+            ->when($excludeOrderId > 0, fn ($query) => $query->where('id', '!=', $excludeOrderId))
+            ->whereIn('status', [self::STATUS_DIJADWALKAN, self::STATUS_DIKERJAKAN])
+            ->whereDate('service_date', $serviceDate)
+            ->get();
+
+        if ($targetWindow === null) {
+            return $candidates->first(
+                fn (self $candidate) => trim((string) $candidate->service_time) === trim($serviceTime)
+            );
+        }
+
+        return $candidates->first(
+            fn (self $candidate) => self::serviceWindowsOverlap($targetWindow, $candidate->serviceWindow())
+        );
+    }
 
     /**
      * Get the masjid for this order.

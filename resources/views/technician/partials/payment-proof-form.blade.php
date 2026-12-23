@@ -33,6 +33,36 @@
         </div>
     </div>
 
+    <!-- Identitas Pembayar (opsional, jika berbeda dari contact person DKM) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#FAF9F6] border border-[#D6D3C9]">
+        <div class="space-y-1.5">
+            <label for="payer_name" class="block text-sm font-bold text-[#111827]">
+                Nama Pembayar <span class="font-normal text-[#374151]">(opsional)</span>
+            </label>
+            <input type="text"
+                   id="payer_name"
+                   name="payer_name"
+                   value="{{ old('payer_name', $order->payer_name) }}"
+                   maxlength="100"
+                   placeholder="Nama pengurus/jamaah yang membayar"
+                   class="w-full min-h-[44px] px-3 py-2 bg-white border border-[#78716C] rounded-lg text-sm text-[#111827] placeholder-[#374151] focus:outline-none focus:border-[#164236]">
+            <p class="text-xs text-[#374151]">Kosongkan jika pembayar sama dengan contact person ({{ $order->masjid->pic_name ?? '-' }}).</p>
+        </div>
+        <div class="space-y-1.5">
+            <label for="payer_relation" class="block text-sm font-bold text-[#111827]">
+                Hubungan dengan DKM <span class="font-normal text-[#374151]">(opsional)</span>
+            </label>
+            <select id="payer_relation"
+                    name="payer_relation"
+                    class="w-full min-h-[44px] px-3 py-2 bg-white border border-[#78716C] rounded-lg text-sm text-[#111827] focus:outline-none focus:border-[#164236]">
+                <option value="">-- Pilih --</option>
+                @foreach(['Contact Person (PIC)', 'Bendahara DKM', 'Ketua DKM', 'Sekretaris DKM', 'Marbot / Jamaah', 'Lainnya'] as $relationOption)
+                    <option value="{{ $relationOption }}" @selected(old('payer_relation', $order->payer_relation) === $relationOption)>{{ $relationOption }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+
     <!-- Unggah Foto Bukti Transfer / Pembayaran -->
     <div class="space-y-2">
         <label class="block text-sm font-bold text-[#111827]">
@@ -60,7 +90,7 @@
                         <span class="text-xs sm:text-sm text-[#374151] block">Akan dikirim ke Admin untuk dicek</span>
                     </div>
                 </div>
-                <button type="button" @click="clearPaymentProof()" class="min-h-[38px] px-3 py-1.5 rounded-xl border border-red-300 bg-white text-red-700 hover:bg-red-50 text-xs sm:text-sm font-bold cursor-pointer shrink-0">
+                <button type="button" @click="clearPaymentProof()" class="min-h-[44px] px-3 py-1.5 rounded-xl border border-red-300 bg-white text-red-700 hover:bg-red-50 text-xs sm:text-sm font-bold cursor-pointer shrink-0">
                     Ganti Foto
                 </button>
             </div>
