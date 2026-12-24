@@ -15,12 +15,12 @@
 
         <div class="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <!-- Pencarian + Reset -->
-            <form method="GET" action="{{ route('admin.users.index') }}" class="flex items-center gap-2">
+            <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap items-center gap-2">
                 <input type="text"
                        name="search"
                        value="{{ $search ?? '' }}"
                        placeholder="Cari nama, email, atau nomor HP..."
-                       class="min-h-[46px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] w-full sm:w-64 bg-white">
+                       class="min-h-[46px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] flex-1 min-w-0 sm:flex-none sm:w-64 bg-white">
                 <button type="submit" class="min-h-[46px] px-4 py-2.5 bg-[#111827] hover:bg-black text-white rounded-xl text-sm font-bold cursor-pointer transition-colors">
                     Cari
                 </button>
@@ -58,7 +58,7 @@
 
     <!-- DAFTAR AKUN PETUGAS (LEBAR PENUH) -->
     <div class="space-y-3">
-        <div class="flex items-center justify-between px-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
             <h2 class="text-sm font-bold text-[#374151] uppercase tracking-wider">
                 Daftar Petugas Aktif ({{ $users->count() }})
             </h2>
@@ -89,7 +89,7 @@
 
                         <button type="button"
                                 onclick="openEditUserModal({{ $user->id }}, '{{ addslashes($user->name) }}', '{{ addslashes($user->email) }}', '{{ $user->phone }}', '{{ $user->role }}')"
-                                class="min-h-[40px] px-3.5 py-1.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold transition-colors cursor-pointer text-xs sm:text-sm">
+                                class="min-h-[44px] px-3.5 py-1.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold transition-colors cursor-pointer text-xs sm:text-sm">
                             Edit
                         </button>
 
@@ -97,7 +97,7 @@
                             <form method="POST" action="{{ route('admin.users.destroy', $user->id) }}" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus akun petugas {{ addslashes($user->name) }}?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="min-h-[40px] px-3.5 py-1.5 rounded-xl border-2 border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold transition-colors cursor-pointer text-xs sm:text-sm">
+                                <button type="submit" class="min-h-[44px] px-3.5 py-1.5 rounded-xl border-2 border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold transition-colors cursor-pointer text-xs sm:text-sm">
                                     Hapus
                                 </button>
                             </form>
@@ -115,11 +115,15 @@
 </div>
 
 <!-- MODAL TAMBAH PETUGAS BARU -->
-<div id="modal-create-user" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-md w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between pb-3 border-b border-[#D6D3C9]">
-            <h3 class="text-lg font-bold text-[#111827]">Tambah Petugas Baru</h3>
-            <button type="button" onclick="closeCreateUserModal()" class="text-[#374151] hover:text-[#111827] text-2xl font-bold cursor-pointer">&times;</button>
+<div id="modal-create-user" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
+            <h3 class="text-base sm:text-lg font-bold text-[#111827] leading-snug">Tambah Petugas Baru</h3>
+            <button type="button" onclick="closeCreateUserModal()" aria-label="Tutup modal tambah petugas" class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+            </button>
         </div>
 
         <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-4">
@@ -199,11 +203,11 @@
                        class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
-                <button type="button" onclick="closeCreateUserModal()" class="min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
+                <button type="button" onclick="closeCreateUserModal()" class="w-full sm:w-auto min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="btn-cta-sheen min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
+                <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
                     Simpan Akun Petugas
                 </button>
             </div>
@@ -212,11 +216,15 @@
 </div>
 
 <!-- MODAL EDIT PETUGAS -->
-<div id="modal-edit-user" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-md w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between pb-3 border-b border-[#D6D3C9]">
-            <h3 class="text-lg font-bold text-[#111827]">Perbarui Akun Petugas</h3>
-            <button type="button" onclick="closeEditUserModal()" class="text-[#374151] hover:text-[#111827] text-2xl font-bold cursor-pointer">&times;</button>
+<div id="modal-edit-user" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
+            <h3 class="text-base sm:text-lg font-bold text-[#111827] leading-snug">Perbarui Akun Petugas</h3>
+            <button type="button" onclick="closeEditUserModal()" aria-label="Tutup modal edit petugas" class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+            </button>
         </div>
 
         <form id="form-edit-user" method="POST" action="" class="space-y-4">
@@ -296,11 +304,11 @@
                 <span class="text-xs sm:text-sm text-[#374151] block">Isi hanya jika ingin mereset password akun ini.</span>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
-                <button type="button" onclick="closeEditUserModal()" class="min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
+                <button type="button" onclick="closeEditUserModal()" class="w-full sm:w-auto min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="btn-cta-sheen min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
+                <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
                     Simpan Perubahan
                 </button>
             </div>

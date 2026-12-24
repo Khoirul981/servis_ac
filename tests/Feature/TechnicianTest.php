@@ -83,6 +83,37 @@ class TechnicianTest extends TestCase
     }
 
     /**
+     * Test teknisi tidak dapat memulai pekerjaan kedua saat masih ada pekerjaan berjalan.
+     */
+    public function test_technician_cannot_start_second_job_while_another_is_in_progress(): void
+    {
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+
+        $activeOrder = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIKERJAKAN,
+        ]);
+
+        $secondOrder = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+        ]);
+
+        $response = $this->actingAs($tech)->post('/teknisi/order/'.$secondOrder->id.'/mulai');
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('orders', [
+            'id' => $secondOrder->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+        ]);
+        $this->assertDatabaseHas('orders', [
+            'id' => $activeOrder->id,
+            'status' => Order::STATUS_DIKERJAKAN,
+        ]);
+    }
+
+    /**
      * Test tombol 2: teknisi dapat mengunggah foto bukti servis.
      */
     public function test_technician_can_upload_service_photo(): void
@@ -113,6 +144,32 @@ class TechnicianTest extends TestCase
 
         $photo = OrderPhoto::first();
         Storage::disk('public')->assertExists($photo->photo_url);
+    }
+
+    /**
+     * Test unggah foto menolak file non-gambar (verifikasi MIME di sisi server).
+     */
+    public function test_technician_photo_upload_rejects_non_image_file(): void
+    {
+        Storage::fake('public');
+
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+
+        $order = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIKERJAKAN,
+        ]);
+
+        // File PDF lolos aturan 'file' tetapi ditolak oleh verifikasi MIME gambar.
+        $file = UploadedFile::fake()->create('bukan_gambar.pdf', 100, 'application/pdf');
+
+        $response = $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/foto', [
+            'photo' => $file,
+            'photo_type' => 'sebelum',
+        ]);
+
+        $response->assertSessionHasErrors('photo');
+        $this->assertDatabaseMissing('order_photos', ['order_id' => $order->id]);
     }
 
     /**
@@ -167,6 +224,7 @@ class TechnicianTest extends TestCase
     /**
      * Test tombol 4: teknisi berhasil menyelesaikan pekerjaan jika minimal 1 foto Sebelum dan 1 foto Sesudah sudah ada.
      * Status berubah menjadi pekerjaan_selesai dan dialihkan ke halaman pelaporan pembayaran terpisah.
+     * Wajib ada minimal 1 foto "sebelum" DAN 1 foto "sesudah".
      */
     public function test_technician_can_complete_work_when_photo_is_present(): void
     {
@@ -179,15 +237,16 @@ class TechnicianTest extends TestCase
             'status' => Order::STATUS_DIKERJAKAN,
         ]);
 
-        // Buat 1 foto sebelum & 1 foto sesudah
+        // Buat foto "sebelum" DAN "sesudah" (keduanya wajib)
         OrderPhoto::create([
             'order_id' => $order->id,
-            'photo_url' => 'order_photos/fake_before.jpg',
+            'photo_url' => 'order_photos/fake_sebelum.jpg',
             'photo_type' => 'sebelum',
         ]);
+
         OrderPhoto::create([
             'order_id' => $order->id,
-            'photo_url' => 'order_photos/fake_after.jpg',
+            'photo_url' => 'order_photos/fake_sesudah.jpg',
             'photo_type' => 'sesudah',
         ]);
 
@@ -287,6 +346,91 @@ class TechnicianTest extends TestCase
         $this->assertEquals('transfer', $freshOrder->payment_method);
         $this->assertNotNull($freshOrder->payment_proof);
         Storage::disk('public')->assertExists($freshOrder->payment_proof);
+    }
+
+    /**
+     * Test teknisi dapat membuka lembar kerja versi cetak, sedangkan pesanan teknisi lain ditolak.
+     */
+    public function test_technician_can_print_own_work_order_and_not_others(): void
+    {
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $otherTech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $masjid = Masjid::factory()->create(['name' => 'Masjid Al Ikhlas']);
+
+        $order = Order::factory()->create([
+            'masjid_id' => $masjid->id,
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_DIJADWALKAN,
+        ]);
+
+        $response = $this->actingAs($tech)->get('/teknisi/order/'.$order->id.'/cetak');
+        $response->assertOk();
+        $response->assertSee($order->order_number);
+        $response->assertSee('Masjid Al Ikhlas');
+        $response->assertSee('LEMBAR KERJA TEKNISI');
+
+        $forbidden = $this->actingAs($otherTech)->get('/teknisi/order/'.$order->id.'/cetak');
+        $forbidden->assertStatus(403);
+    }
+
+    /**
+     * Test teknisi dapat melaporkan identitas pembayar yang berbeda dari contact person DKM.
+     */
+    public function test_technician_can_report_different_payer_identity(): void
+    {
+        Storage::fake('public');
+
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $order = Order::factory()->create([
+            'technician_id' => $tech->id,
+            'status' => Order::STATUS_PEKERJAAN_SELESAI,
+            'payment_proof' => null,
+        ]);
+
+        $response = $this->actingAs($tech)->post('/teknisi/order/'.$order->id.'/lapor-bayar', [
+            'payment_method' => 'transfer',
+            'payment_proof' => UploadedFile::fake()->image('bukti.jpg'),
+            'payer_name' => 'Pak Joko',
+            'payer_relation' => 'Bendahara DKM',
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'payer_name' => 'Pak Joko',
+            'payer_relation' => 'Bendahara DKM',
+        ]);
+    }
+
+    /**
+     * Test pembayaran TANPA foto bukti ditolak untuk metode transfer maupun qris.
+     * Pesanan tidak boleh mencapai status menunggu verifikasi tanpa bukti pembayaran.
+     */
+    public function test_payment_proof_is_required_for_transfer_and_qris(): void
+    {
+        Storage::fake('public');
+
+        $tech = User::factory()->create(['role' => User::ROLE_TECHNICIAN]);
+        $masjid = Masjid::factory()->create();
+
+        foreach (['transfer', 'qris'] as $method) {
+            $order = Order::factory()->create([
+                'masjid_id' => $masjid->id,
+                'technician_id' => $tech->id,
+                'status' => Order::STATUS_PEKERJAAN_SELESAI,
+                'payment_proof' => null,
+            ]);
+
+            $response = $this->actingAs($tech)->post('/teknisi/order/' . $order->id . '/lapor-bayar', [
+                'payment_method' => $method,
+            ]);
+
+            $response->assertSessionHasErrors('payment_proof');
+
+            $freshOrder = $order->fresh();
+            $this->assertNotEquals(Order::STATUS_MENUNGGU_VERIFIKASI, $freshOrder->status);
+            $this->assertNull($freshOrder->payment_proof);
+        }
     }
 
     /**

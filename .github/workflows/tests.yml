@@ -1,0 +1,41 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, sqlite3, gd, mbstring, xml, bcmath, ctype, json, fileinfo, openssl, tokenizer
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress --no-interaction
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run tests
+        run: php artisan test --compact
+
+      - name: Compile views
+        run: php artisan view:cache
+
+      - name: Lint compiled views
+        run: |
+          status=0
+          for f in $(find storage/framework/views -name '*.php'); do
+            php -l "$f" || status=1
+          done
+          exit $status

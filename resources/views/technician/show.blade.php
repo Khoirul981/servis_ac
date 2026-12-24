@@ -8,13 +8,20 @@
     $hasRequiredPhotos = $beforePhotoCount >= 1 && $afterPhotoCount >= 1;
 @endphp
 
-    <!-- Tombol Kembali -->
-    <div>
-        <a href="{{ route('technician.dashboard') }}" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#EBF2EE] inline-flex items-center gap-1.5 text-sm font-bold text-[#164236] transition-colors text-decoration-none">
+    <!-- Tombol Kembali & Cetak Lembar Kerja -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <a href="{{ route('technician.dashboard') }}" class="min-h-[44px] px-3 py-1.5 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#EBF2EE] inline-flex items-center gap-1.5 text-sm font-bold text-[#164236] transition-colors text-decoration-none">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
             </svg>
             <span>Kembali ke Daftar Tugas</span>
+        </a>
+        <a href="{{ route('technician.order.print', $order->id) }}" target="_blank" rel="noopener"
+           class="min-h-[44px] px-3.5 py-1.5 rounded-xl border-2 border-[#C68B2C] bg-[#FEF7E6] hover:bg-[#FDEBC2] inline-flex items-center gap-1.5 text-sm font-bold text-[#164236] transition-colors text-decoration-none">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6 18.25m11.28-4.421c.24.03.48.062.72.096m-.72-.096L18 18.25M6.75 18.75h10.5a1.5 1.5 0 0 0 1.5-1.5V9.75a1.5 1.5 0 0 0-1.5-1.5h-10.5a1.5 1.5 0 0 0-1.5 1.5v7.5a1.5 1.5 0 0 0 1.5 1.5Zm9-10.5v-3a1.5 1.5 0 0 0-1.5-1.5h-4.5a1.5 1.5 0 0 0-1.5 1.5v3" />
+            </svg>
+            <span>Cetak Lembar Kerja</span>
         </a>
     </div>
 
@@ -31,13 +38,12 @@
             <p class="text-sm sm:text-base text-[#111827] leading-relaxed">
                 Foto bukti dan rincian biaya sudah dikunci permanen (data unit AC masjid tetap bisa dikelola). Lanjutkan ke halaman pelaporan pembayaran untuk mengirim bukti ke Admin.
             </p>
-            <a href="{{ route('technician.order.payment', $order->id) }}"
-               class="btn-cta-sheen w-full min-h-[50px] py-3 px-4 rounded-xl bg-[#164236] hover:bg-[#103128] text-white font-bold text-sm sm:text-base shadow-xs transition-colors flex items-center justify-center gap-2 text-decoration-none cursor-pointer">
-                <span>Buka Halaman Pelaporan Bukti Pembayaran</span>
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                </svg>
-            </a>
+            <div class="pt-1">
+                <a href="{{ route('technician.order.payment', $order->id) }}"
+                   class="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-[#1E3E34] hover:bg-[#142B24] text-white font-semibold text-xs transition-colors text-decoration-none">
+                    Buka Halaman Pelaporan Bukti Pembayaran &rarr;
+                </a>
+            </div>
         </div>
     @endif
 
@@ -64,14 +70,10 @@
         ])
 
         <!-- Dua Tombol Navigasi Cepat -->
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <div class="grid grid-cols-2 gap-2 pt-2">
             <a href="{{ $mapsUrl }}" target="_blank" rel="noopener noreferrer"
-               class="min-h-[48px] px-3 py-2 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-colors text-decoration-none">
-                <svg class="w-5 h-5 text-[#164236] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z"></path>
-                    <circle cx="12" cy="11" r="2.5"></circle>
-                </svg>
-                <span>Buka Maps</span>
+               class="min-h-[44px] px-3 py-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-800 text-xs font-medium flex items-center justify-center">
+                Buka Google Maps
             </a>
             <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer"
                class="min-h-[48px] px-3 py-2 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#DCFCE7]/50 hover:border-[#86EFAC] text-[#111827] text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-colors text-decoration-none">
@@ -87,7 +89,7 @@
     <!-- DAFTAR AC DI MASJID INI (HANYA UNTUK MASJID YANG DITUGASKAN KE TEKNISI) -->
     <!-- ========================================================================= -->
     <div class="rounded-2xl border border-[#164236]/30 bg-white shadow-sm overflow-hidden" x-data="{ openAcSection: false }">
-        <div class="px-4 py-3.5 emerald-lattice-bg text-white flex items-center justify-between gap-3 cursor-pointer" @click="openAcSection = !openAcSection">
+        <div class="px-4 py-3.5 emerald-lattice-bg bg-[#164236] text-white flex items-center justify-between gap-3 cursor-pointer" @click="openAcSection = !openAcSection">
             <div class="flex items-center gap-3 min-w-0">
                 <span class="w-10 h-10 rounded-xl bg-[#F2C96B]/20 ring-1 ring-[#F2C96B]/60 text-[#F2C96B] flex items-center justify-center shrink-0" aria-hidden="true">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -103,7 +105,7 @@
             </div>
             <button type="button"
                     :class="openAcSection ? 'border-white/40 bg-white/15 hover:bg-white/25 text-white' : 'border-[#C68B2C] bg-[#FEF7E6] hover:bg-[#F7DF9C] text-[#164236]'"
-                    class="min-h-[38px] px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0">
+                    class="min-h-[44px] px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0">
                 <span x-text="openAcSection ? 'Tutup Daftar' : 'Kelola Unit AC'"></span>
                 <svg class="w-4 h-4 transition-transform duration-150 shrink-0" :class="openAcSection ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
@@ -137,16 +139,16 @@
                                 </div>
                             </div>
 
-                            <div class="flex items-center justify-end gap-2 pt-2.5 border-t border-[#E7E5DC]">
+                            <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-gray-200">
                                 <button type="button"
                                         @click="openEditAc({{ $unit->id }}, '{{ addslashes($unit->room_name) }}', '{{ addslashes($unit->ac_type) }}', '{{ addslashes($unit->brand ?? '') }}', {{ $unit->quantity ?? 1 }})"
-                                        class="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs transition-colors cursor-pointer">
+                                        class="min-h-[44px] px-3 py-1.5 rounded-lg border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs transition-colors cursor-pointer">
                                     Edit
                                 </button>
-                                <form method="POST" action="{{ route('technician.order.ac.destroy', ['id' => $order->id, 'unit_id' => $unit->id]) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus unit AC di {{ addslashes($unit->room_name) }} ini?');" class="inline">
+                                <form method="POST" action="{{ route('technician.order.ac.destroy', ['id' => $order->id, 'unit_id' => $unit->id]) }}" data-confirm='{ "title": "Hapus Unit AC", "message": "Apakah Anda yakin ingin menghapus unit AC di {{ addslashes($unit->room_name) }} ini?", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }' class="inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="min-h-[38px] px-3 py-1.5 rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs transition-colors cursor-pointer">
+                                    <button type="submit" class="min-h-[44px] px-3 py-1.5 rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs transition-colors cursor-pointer">
                                         Hapus
                                     </button>
                                 </form>
@@ -160,6 +162,7 @@
                 </div>
             @endif
 
+            <!-- Tombol Tambah Unit AC Baru -->
             <button type="button"
                     @click="showAddAcModal = true"
                     class="btn-cta-sheen w-full min-h-[48px] py-2.5 px-4 bg-[#164236] hover:bg-[#103128] text-white font-bold text-sm sm:text-base rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2">
@@ -198,8 +201,8 @@
             <form method="POST" action="{{ route('technician.order.start', $order->id) }}">
                 @csrf
                 <button type="submit"
-                        class="btn-cta-sheen w-full min-h-[50px] py-3 px-4 bg-[#164236] hover:bg-[#103128] text-white font-bold text-sm sm:text-base rounded-xl shadow-xs flex items-center justify-center cursor-pointer transition-colors">
-                    Saya Sudah Tiba &amp; Mulai Bekerja
+                        class="w-full min-h-[48px] py-3 px-5 bg-[#1E3E34] hover:bg-[#142B24] text-white font-medium text-sm rounded-lg shadow-xs flex items-center justify-center cursor-pointer transition-colors">
+                    Saya Sudah Tiba & Mulai Bekerja
                 </button>
             </form>
         @else
@@ -208,9 +211,9 @@
                     {{ $order->isWorkCompleted() ? 'Kedatangan tercatat & pekerjaan di lokasi telah selesai.' : 'Pekerjaan sedang berlangsung di lokasi masjid.' }}
                 </span>
                 @if($order->status === 'dikerjakan')
-                    <form method="POST" action="{{ route('technician.order.revert', $order->id) }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan status tiba dan mengembalikannya ke status dijadwalkan?');" class="inline">
+                    <form method="POST" action="{{ route('technician.order.revert', $order->id) }}" data-confirm='{ "title": "Batalkan Status Tiba", "message": "Apakah Anda yakin ingin membatalkan status tiba dan mengembalikannya ke status dijadwalkan?", "confirmLabel": "Ya, batalkan", "cancelLabel": "Batal" }' class="inline">
                         @csrf
-                        <button type="submit" class="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-red-300 bg-white hover:bg-red-50 text-red-700 font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto">
+                        <button type="submit" class="min-h-[44px] px-3.5 py-1.5 rounded-xl border border-red-300 bg-white hover:bg-red-50 text-red-700 font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto">
                             Batalkan Status Tiba
                         </button>
                     </form>
@@ -277,16 +280,17 @@
                                 </div>
 
                                 @if(!$order->isWorkCompleted())
-                                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E7E5DC]">
+                                    <!-- Aksi CRUD: Edit & Hapus -->
+                                    <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-gray-100">
                                         <button type="button"
                                                 @click="openEditPhoto({{ $photo->id }}, '{{ $photo->photo_type }}', '{{ addslashes($photo->caption ?? '') }}')"
-                                                class="min-h-[38px] px-3 py-1 rounded-lg border border-[#A8A29E] hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs sm:text-sm transition-colors cursor-pointer">
+                                                class="min-h-[44px] px-3 py-1 rounded-lg border border-[#A8A29E] hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs sm:text-sm transition-colors cursor-pointer">
                                             Edit
                                         </button>
-                                        <form method="POST" action="{{ route('technician.order.photo.destroy', $photo->id) }}" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus foto bukti servis ini?')">
+                                        <form method="POST" action="{{ route('technician.order.photo.destroy', $photo->id) }}" class="inline" data-confirm='{ "title": "Hapus Foto Bukti", "message": "Apakah Anda yakin ingin menghapus foto bukti servis ini?", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="min-h-[38px] px-3 py-1 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 font-bold text-xs sm:text-sm transition-colors cursor-pointer">
+                                            <button type="submit" class="min-h-[44px] px-3 py-1 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 font-bold text-xs sm:text-sm transition-colors cursor-pointer">
                                                 Hapus
                                             </button>
                                         </form>
@@ -295,6 +299,46 @@
                             </div>
                         </div>
                     @endforeach
+                </div>
+            </div>
+        @endif
+
+        <!-- Required Photo Types Indicator -->
+        @if(!$order->isWorkCompleted())
+            <div class="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-2">
+                <span class="text-xs font-semibold text-gray-700 block uppercase tracking-wider flex items-center gap-1.5">
+                    <span class="w-4 h-4 rounded border border-gray-300 flex items-center justify-center text-[10px] font-bold text-gray-400">!</span>
+                    Foto Wajib untuk Menyelesaikan Pekerjaan:
+                </span>
+                <div class="flex flex-wrap gap-2">
+                    <span class="px-3 py-1.5 rounded-lg text-xs font-medium border-2 transition-all
+                        {{ $order->hasSebelumPhoto() ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-amber-50 border-amber-200 text-amber-600 opacity-60' }}"
+                        :class="{ 'opacity-100': {{ $order->hasSebelumPhoto() ? 'true' : 'false' }} }">
+                        <span class="flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full {{ $order->hasSebelumPhoto() ? 'bg-amber-600' : 'bg-gray-300' }}"></span>
+                            Sebelum Servis
+                            @if($order->hasSebelumPhoto())
+                                <span class="text-[10px] font-bold">&#10003;</span>
+                            @endif
+                        </span>
+                    </span>
+                    <span class="px-3 py-1.5 rounded-lg text-xs font-medium border-2 transition-all
+                        {{ $order->hasSesudahPhoto() ? 'bg-green-50 border-green-300 text-green-800' : 'bg-green-50 border-green-200 text-green-600 opacity-60' }}"
+                        :class="{ 'opacity-100': {{ $order->hasSesudahPhoto() ? 'true' : 'false' }} }">
+                        <span class="flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full {{ $order->hasSesudahPhoto() ? 'bg-green-600' : 'bg-gray-300' }}"></span>
+                            Sesudah Servis
+                            @if($order->hasSesudahPhoto())
+                                <span class="text-[10px] font-bold">&#10003;</span>
+                            @endif
+                        </span>
+                    </span>
+                    <span class="px-3 py-1.5 rounded-lg text-xs font-medium border-2 bg-blue-50 border-blue-200 text-blue-600 opacity-60">
+                        <span class="flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-gray-300"></span>
+                            Sparepart (Opsional)
+                        </span>
+                    </span>
                 </div>
             </div>
         @endif
@@ -324,17 +368,11 @@
                     </div>
                 </div>
 
-                <!-- Kotak Upload Garis Putus-Putus -->
-                <div class="border-2 border-dashed border-[#164236]/45 rounded-xl p-4 bg-[#EBF2EE]/60 text-center hover:bg-[#EBF2EE] transition-colors">
-                    <label for="cameraInput" class="block cursor-pointer space-y-1.5">
-                        <div class="mx-auto w-10 h-10 rounded-full bg-[#164236] text-white flex items-center justify-center">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"></path>
-                                <circle cx="12" cy="13" r="4"></circle>
-                            </svg>
-                        </div>
-                        <span class="block text-sm sm:text-base font-bold text-[#164236]">Ambil Foto Kamera</span>
-                        <span class="block text-xs sm:text-sm text-[#374151]">Sentuh untuk memanggil kamera atau galeri</span>
+                <!-- Kotak Upload Garis Putus-Putus (Sesuai Panduan Section 5.2) -->
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 bg-gray-50 text-center hover:bg-gray-100 transition-colors">
+                    <label for="cameraInput" class="block cursor-pointer">
+                        <span class="block text-sm font-semibold text-gray-800">Ambil Foto Kamera</span>
+                        <span class="block text-xs text-gray-500 mt-0.5">Sentuh untuk memanggil kamera atau galeri</span>
                         <input type="file"
                                id="cameraInput"
                                accept="image/*"
@@ -380,7 +418,7 @@
                     <input type="text"
                            name="caption"
                            placeholder="Keterangan foto (contoh: AC Shaf Depan)"
-                           class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm sm:text-base text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
+                           class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
                 </div>
 
                 <button type="submit"
@@ -403,7 +441,7 @@
     @php
         $hasSpareparts = $order->spareparts->isNotEmpty() || $order->additional_amount > 0;
     @endphp
-    <div class="bg-white rounded-2xl border border-[#D6D3C9] border-t-4 {{ $order->additional_amount > 0 ? 'border-t-[#15803D]' : 'border-t-[#C68B2C]' }} p-4 sm:p-5 shadow-sm space-y-3.5"
+    <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-sm space-y-4"
          x-data="{
              showAddForm: false,
              newItemName: '',
@@ -425,20 +463,26 @@
                 <span class="text-xs sm:text-sm text-[#374151]">Opsional, bisa lebih dari satu item</span>
             </div>
 
-            @if($order->isWorkCompleted())
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#F6F5F0] text-[#374151] border border-[#D6D3C9] whitespace-nowrap shrink-0">
-                    Terkunci
-                </span>
+            @if(!$order->isWorkCompleted())
+                <button type="button"
+                        @click="showAddForm = !showAddForm"
+                        class="text-xs font-semibold text-[#1E3E34] hover:underline cursor-pointer">
+                    <span x-text="showAddForm ? 'Tutup Form' : '+ Tambah Suku Cadang'"></span>
+                </button>
             @elseif($hasSpareparts)
                 <button type="button"
                         x-show="!showAddForm"
                         @click="showAddForm = true"
-                        class="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#C68B2C] bg-[#FEF7E6] hover:bg-[#F7DF9C] text-[#164236] text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5">
+                        class="min-h-[44px] px-3.5 py-1.5 rounded-xl border border-[#C68B2C] bg-[#FEF7E6] hover:bg-[#F7DF9C] text-[#164236] text-xs sm:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                     </svg>
                     <span>Tambah</span>
                 </button>
+            @else
+                <span class="px-2.5 py-1 rounded text-[11px] font-semibold bg-gray-100 text-gray-600 border border-gray-200">
+                    Terkunci
+                </span>
             @endif
         </div>
 
@@ -454,24 +498,24 @@
                     @foreach($order->spareparts as $item)
                         <div class="px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                             <div class="space-y-0.5">
-                                <strong class="text-sm sm:text-base font-bold text-[#111827] block">{{ $item->item_name }}</strong>
-                                <span class="text-[#374151] text-xs sm:text-sm">
+                                <strong class="text-sm font-semibold text-gray-900 block">{{ $item->item_name }}</strong>
+                                <span class="text-gray-500 text-xs">
                                     {{ $item->quantity }} unit &times; Rp {{ number_format($item->price, 0, ',', '.') }} =
-                                    <span class="font-bold text-[#111827]">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</span>
+                                    <span class="font-semibold text-gray-900">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</span>
                                 </span>
                             </div>
 
                             @if(!$order->isWorkCompleted())
-                                <div class="flex items-center gap-2 self-end sm:self-auto">
+                                <div class="flex items-center gap-1.5 self-end sm:self-auto">
                                     <button type="button"
                                             @click="openEditSparepart({{ $item->id }}, '{{ addslashes($item->item_name) }}', {{ $item->quantity }}, {{ (int)$item->price }})"
-                                            class="min-h-[38px] px-3 py-1 rounded-lg border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs sm:text-sm transition-colors cursor-pointer">
+                                            class="min-h-[44px] px-3 py-1 rounded-lg border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs sm:text-sm transition-colors cursor-pointer">
                                         Edit
                                     </button>
-                                    <form method="POST" action="{{ route('technician.order.sparepart.item.destroy', $item->id) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus suku cadang {{ addslashes($item->item_name) }} ini?');" class="inline">
+                                    <form method="POST" action="{{ route('technician.order.sparepart.item.destroy', $item->id) }}" data-confirm='{ "title": "Hapus Suku Cadang", "message": "Apakah Anda yakin ingin menghapus suku cadang {{ addslashes($item->item_name) }} ini?", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }' class="inline">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="min-h-[38px] px-3 py-1 rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs sm:text-sm transition-colors cursor-pointer">
+                                        <button type="submit" class="min-h-[44px] px-3 py-1 rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs sm:text-sm transition-colors cursor-pointer">
                                             Hapus
                                         </button>
                                     </form>
@@ -481,11 +525,22 @@
                     @endforeach
                 </div>
 
-                <!-- Baris Total Biaya Tambahan -->
-                <div class="px-3.5 py-3 bg-[#F6F5F0] flex items-center justify-between font-bold text-sm sm:text-base border-t border-[#D6D3C9]">
-                    <span class="text-[#164236]">Total Biaya Tambahan:</span>
-                    <span class="text-base sm:text-lg text-[#164236] whitespace-nowrap">Rp {{ number_format($order->additional_amount, 0, ',', '.') }}</span>
-                </div>
+                @if(!$order->isWorkCompleted())
+                    <div class="flex items-center justify-between pt-1 text-xs">
+                        <button type="button"
+                                @click="showAddForm = true"
+                                class="text-xs font-semibold text-[#1E3E34] hover:underline cursor-pointer">
+                            + Tambah Suku Cadang Lainnya
+                        </button>
+                        <form method="POST" action="{{ route('technician.order.sparepart.destroy', $order->id) }}" data-confirm='{ "title": "Hapus Semua Suku Cadang", "message": "Apakah Anda yakin ingin menghapus seluruh catatan suku cadang tambahan ini?", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }' class="inline">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="text-xs text-red-600 hover:underline cursor-pointer">
+                                Hapus Semua Suku Cadang
+                            </button>
+                        </form>
+                    </div>
+                @endif
             </div>
         @elseif($order->additional_amount > 0)
             <div class="rounded-xl border border-[#D6D3C9] bg-white overflow-hidden text-sm">
@@ -496,18 +551,17 @@
                 <div class="p-3.5 space-y-2">
                     <p class="text-[#374151] leading-relaxed">{{ $order->additional_notes }}</p>
 
-                    @if(!$order->isWorkCompleted())
-                        <div class="flex items-center justify-end gap-2 pt-2 border-t border-[#E7E5DC]">
-                            <form method="POST" action="{{ route('technician.order.sparepart.destroy', $order->id) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus catatan biaya tambahan ini?');" class="inline">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="min-h-[38px] px-3 py-1 rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs sm:text-sm transition-colors cursor-pointer">
-                                    Hapus Biaya
-                                </button>
-                            </form>
-                        </div>
-                    @endif
-                </div>
+                @if(!$order->isWorkCompleted())
+                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-200">
+                        <form method="POST" action="{{ route('technician.order.sparepart.destroy', $order->id) }}" data-confirm='{ "title": "Hapus Biaya Tambahan", "message": "Apakah Anda yakin ingin menghapus catatan biaya tambahan ini?", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }' class="inline">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="px-2.5 py-1.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 font-semibold text-xs transition-colors cursor-pointer">
+                                Hapus Biaya
+                            </button>
+                        </form>
+                    </div>
+                @endif
             </div>
         @endif
 
@@ -539,8 +593,8 @@
                                name="item_name"
                                x-model="newItemName"
                                required
-                               placeholder="Contoh: Kapasitor 35uF, Tambah Freon R32 1kg"
-                               class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm sm:text-base text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
+                               placeholder="Contoh: Kapasitor 35uF, Tambah Freon R32 1kg, Pipa AC"
+                               class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white">
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
@@ -568,7 +622,7 @@
                                    min="0"
                                    required
                                    placeholder="Contoh: 75000"
-                                   class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-base text-[#111827] outline-none focus:border-[#164236] bg-white font-mono font-bold">
+                                   class="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white font-mono">
                         </div>
                     </div>
 
@@ -577,13 +631,15 @@
                         <span class="font-bold text-base whitespace-nowrap" x-text="'Rp ' + formatRupiah(newSubtotal)"></span>
                     </div>
 
-                    <div class="flex items-center justify-end pt-0.5">
+                    <div class="flex items-center justify-end gap-2 pt-1">
+                        @if($order->spareparts->isNotEmpty() || $order->additional_amount > 0)
+                            <button type="button" @click="showAddForm = false" class="px-3.5 py-2 rounded-lg border border-gray-300 text-gray-700 text-xs font-medium hover:bg-gray-50 cursor-pointer">
+                                Batal
+                            </button>
+                        @endif
                         <button type="submit"
-                                class="btn-cta-sheen w-full sm:w-auto min-h-[48px] px-5 py-2.5 bg-[#164236] hover:bg-[#103128] text-white font-bold text-sm sm:text-base rounded-xl border-b-[3px] border-[#C68B2C] transition-colors cursor-pointer inline-flex items-center justify-center gap-2">
-                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                            </svg>
-                            <span>Simpan Suku Cadang ke Daftar</span>
+                                class="px-4 py-2 bg-[#1E3E34] hover:bg-[#142B24] text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer">
+                            + Simpan Suku Cadang ke Daftar
                         </button>
                     </div>
                 </form>
@@ -628,69 +684,41 @@
         </div>
 
         @if(!$order->isWorkCompleted())
-            @if(!$hasRequiredPhotos)
-                <div class="p-3 rounded-xl bg-[#FEF7E6] border border-[#C68B2C]/60 text-[#925E12] text-xs sm:text-sm font-bold">
-                    Unggah minimal 1 foto Sebelum &amp; 1 foto Sesudah di Langkah 2 terlebih dahulu.
-                </div>
-            @elseif($order->status !== 'dikerjakan')
-                <div class="p-3 rounded-xl bg-[#FEF7E6] border border-[#C68B2C]/60 text-[#925E12] text-xs sm:text-sm font-bold">
-                    Tekan tombol tiba di Langkah 1 terlebih dahulu.
+            @php
+                $hasSebelum = $order->hasSebelumPhoto();
+                $hasSesudah = $order->hasSesudahPhoto();
+                $canComplete = $hasSebelum && $hasSesudah && $order->status === 'dikerjakan';
+            @endphp
+
+            @if(!$hasSebelum || !$hasSesudah)
+                <div class="p-3 rounded-lg bg-[#FFEDD5] border border-[#FDBA74] text-[#C2410C] text-xs font-medium space-y-1">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3.5 h-3.5 rounded-full bg-[#C2410C] flex items-center justify-center text-white text-[10px] font-bold">!</span>
+                        <span>Tombol selesai terkunci. Wajib mengunggah:</span>
+                    </span>
+                    @if(!$hasSebelum)
+                        <span class="ml-5 flex items-center gap-1 text-[#C2410C]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#FDBA74]"></span>
+                            Foto "Sebelum" (sebelum servis) - BELUM ADA
+                        </span>
+                    @endif
+                    @if(!$hasSesudah)
+                        <span class="ml-5 flex items-center gap-1 text-[#C2410C]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#FDBA74]"></span>
+                            Foto "Sesudah" (sesudah servis) - BELUM ADA
+                        </span>
+                    @endif
                 </div>
             @endif
 
-            <button type="button"
-                    @click="showConfirmCompleteModal = true"
-                    @if(!$hasRequiredPhotos || $order->status !== 'dikerjakan') disabled @endif
-                    class="w-full min-h-[52px] py-3 px-4 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] disabled:bg-[#9CA3AF] disabled:border-[#9CA3AF] disabled:opacity-60 disabled:cursor-not-allowed text-white border border-[#991B1B] font-bold text-sm sm:text-base shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer">
-                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                <span>Selesaikan Pekerjaan</span>
-            </button>
-
-            <!-- Modal Konfirmasi Kunci Permanen -->
-            <div x-show="showConfirmCompleteModal" x-cloak class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-                <div @click.away="showConfirmCompleteModal = false" class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl">
-                    <div class="flex items-center gap-3 pb-3 border-b border-[#E7E5DC]">
-                        <span class="w-10 h-10 rounded-xl bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] flex items-center justify-center shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
-                            </svg>
-                        </span>
-                        <h3 class="text-lg font-bold text-[#111827]">Selesaikan &amp; Kunci Pekerjaan?</h3>
-                    </div>
-
-                    <p class="p-3.5 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] text-sm font-semibold text-[#991B1B] leading-relaxed">
-                        Data layanan, foto bukti, dan suku cadang akan dikunci permanen dan tidak bisa diedit lagi (kecuali data unit AC masjid yang masih bisa dikelola).
-                    </p>
-
-                    <div class="p-3.5 rounded-xl bg-[#F6F5F0] border border-[#D6D3C9] text-sm space-y-1.5">
-                        <div class="flex justify-between gap-2">
-                            <span class="text-[#374151]">Foto Bukti:</span>
-                            <strong class="text-[#111827]">{{ $beforePhotoCount }} Sebelum &bull; {{ $afterPhotoCount }} Sesudah</strong>
-                        </div>
-                        <div class="flex justify-between gap-2">
-                            <span class="text-[#374151]">Total Tagihan:</span>
-                            <strong class="text-[#164236]">Rp {{ number_format($order->grandTotal(), 0, ',', '.') }}</strong>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-2.5 pt-1">
-                        <button type="button"
-                                @click="showConfirmCompleteModal = false"
-                                class="min-h-[48px] px-4 py-2.5 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-sm cursor-pointer transition-colors">
-                            Batal
-                        </button>
-                        <form method="POST" action="{{ route('technician.order.complete', $order->id) }}">
-                            @csrf
-                            <button type="submit"
-                                    class="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white font-bold text-sm cursor-pointer transition-colors">
-                                Ya, Kunci &amp; Selesai
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+            <form method="POST" action="{{ route('technician.order.complete', $order->id) }}" data-confirm='{ "title": "Selesaikan Pekerjaan", "message": "Apakah Anda yakin seluruh pengerjaan servis AC di lokasi masjid telah selesai dikerjakan? Data pengerjaan akan terkunci setelah ini.", "confirmLabel": "Ya, selesaikan", "cancelLabel": "Batal" }' class="inline">
+                @csrf
+                <button type="submit"
+                        @if($order->photos->isEmpty() || $order->status !== 'dikerjakan') disabled @endif
+                        class="w-full min-h-[48px] py-3.5 px-6 bg-[#1E3E34] hover:bg-[#142B24] disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-lg shadow-xs transition-colors flex items-center justify-center cursor-pointer">
+                    Konfirmasi Pekerjaan Servis Selesai & Kunci Data
+                </button>
+            </form>
         @else
             <div class="p-4 sm:p-5 rounded-xl bg-[#DCFCE7] border border-[#86EFAC] space-y-3">
                 <div class="flex items-center justify-between gap-2">
@@ -704,11 +732,8 @@
                     Foto bukti dan rincian biaya sudah dikunci permanen (data unit AC masjid tetap bisa dikelola). Lanjutkan ke halaman pelaporan pembayaran untuk mengirim bukti ke Admin.
                 </p>
                 <a href="{{ route('technician.order.payment', $order->id) }}"
-                   class="btn-cta-sheen w-full min-h-[50px] py-3 px-4 rounded-xl bg-[#164236] hover:bg-[#103128] text-white font-bold text-sm sm:text-base shadow-xs transition-colors flex items-center justify-center gap-2 text-decoration-none cursor-pointer">
-                    <span>Buka Halaman Pelaporan Bukti Pembayaran</span>
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                    </svg>
+                   class="w-full min-h-[48px] py-3.5 px-6 bg-[#1E3E34] hover:bg-[#142B24] text-white font-semibold text-sm rounded-lg shadow-xs transition-colors flex items-center justify-center text-decoration-none cursor-pointer">
+                    Buka Halaman Pelaporan Bukti Pembayaran &rarr;
                 </a>
             </div>
         @endif
@@ -717,11 +742,15 @@
     <!-- ========================================================================= -->
     <!-- MODAL EDIT KETERANGAN & KATEGORI FOTO -->
     <!-- ========================================================================= -->
-    <div x-show="showEditPhotoModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-        <div @click.away="showEditPhotoModal = false" class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-md w-full p-6 space-y-4 shadow-xl">
-            <div class="flex items-center justify-between pb-3 border-b border-[#D6D3C9]">
+    <div x-show="showEditPhotoModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+        <div @click.away="showEditPhotoModal = false" class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
                 <h3 class="text-lg font-bold text-[#111827]">Perbarui Foto Bukti Servis</h3>
-                <button type="button" @click="showEditPhotoModal = false" class="text-[#374151] hover:text-[#111827] text-2xl font-bold cursor-pointer">&times;</button>
+                <button type="button" @click="showEditPhotoModal = false" aria-label="Tutup modal edit foto" class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
 
             <form :action="'/teknisi/order/foto/' + editPhotoId" method="POST" enctype="multipart/form-data" class="space-y-4">
@@ -748,11 +777,11 @@
                     <span class="text-sm text-[#374151] block">Pilih file baru jika ingin mengganti foto yang sudah ada.</span>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
-                    <button type="button" @click="showEditPhotoModal = false" class="min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
+                    <button type="button" @click="showEditPhotoModal = false" class="w-full sm:w-auto min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="btn-cta-sheen min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
+                    <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
                         Simpan Perubahan
                     </button>
                 </div>
@@ -785,11 +814,15 @@
     <!-- ========================================================================= -->
     <!-- MODAL EDIT SUKU CADANG / SPAREPART -->
     <!-- ========================================================================= -->
-    <div x-show="showEditSparepartModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-        <div @click.away="showEditSparepartModal = false" class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-md w-full p-6 space-y-4 shadow-xl">
-            <div class="flex items-center justify-between pb-3 border-b border-[#D6D3C9]">
+    <div x-show="showEditSparepartModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+        <div @click.away="showEditSparepartModal = false" class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
                 <h3 class="text-lg font-bold text-[#111827]">Perbarui Suku Cadang</h3>
-                <button type="button" @click="showEditSparepartModal = false" class="text-[#374151] hover:text-[#111827] text-2xl font-bold cursor-pointer">&times;</button>
+                <button type="button" @click="showEditSparepartModal = false" aria-label="Tutup modal edit suku cadang" class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
             </div>
 
             <form :action="'/teknisi/order/sparepart/' + editSparepartId" method="POST" class="space-y-4">
@@ -801,7 +834,7 @@
                     <input type="text" name="item_name" x-model="editSparepartName" required class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="space-y-1.5">
                         <label class="block text-sm sm:text-base font-bold text-[#111827]">Jumlah (Qty): <span class="text-red-600">*</span></label>
                         <input type="number" name="quantity" x-model="editSparepartQty" min="1" max="999" required class="w-full min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-base text-[#111827] outline-none focus:border-[#164236] bg-white font-mono font-bold">
@@ -817,11 +850,11 @@
                     <span class="font-bold text-base sm:text-lg" x-text="'Rp ' + new Intl.NumberFormat('id-ID').format((parseInt(editSparepartQty) || 0) * (parseFloat(editSparepartPrice) || 0))"></span>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
-                    <button type="button" @click="showEditSparepartModal = false" class="min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
+                    <button type="button" @click="showEditSparepartModal = false" class="w-full sm:w-auto min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
                         Batal
                     </button>
-                    <button type="submit" class="btn-cta-sheen min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
+                    <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
                         Simpan Perubahan
                     </button>
                 </div>
@@ -832,8 +865,8 @@
     <!-- ========================================================================= -->
     <!-- MODAL TAMBAH UNIT AC OLEH TEKNISI -->
     <!-- ========================================================================= -->
-    <div x-show="showAddAcModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-        <div @click.away="showAddAcModal = false" class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl">
+    <div x-show="showAddAcModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+        <div @click.away="showAddAcModal = false" class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-[#E7E5DC]">
                 <h3 class="text-lg font-bold text-[#111827]">Catat Unit AC Baru</h3>
                 <button type="button" @click="showAddAcModal = false" aria-label="Tutup modal" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors">
@@ -850,7 +883,7 @@
                     <input type="text" name="room_name" required placeholder="Contoh: Shaf Depan, Ruang Imam" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="space-y-1.5">
                         <label class="block text-sm font-bold text-[#111827]">Tipe / Kapasitas PK <span class="text-red-600">*</span></label>
                         <select name="ac_type" required class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
@@ -870,11 +903,11 @@
                     <input type="text" name="brand" placeholder="Contoh: Daikin, Panasonic, Sharp" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
                 </div>
 
-                <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
-                    <button type="button" @click="showAddAcModal = false" class="min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                    <button type="button" @click="showAddAcModal = false" class="w-full sm:w-auto min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
                         Batal
                     </button>
-                    <button type="submit" class="btn-cta-sheen min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
+                    <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
                         Simpan Unit AC
                     </button>
                 </div>
@@ -885,8 +918,8 @@
     <!-- ========================================================================= -->
     <!-- MODAL EDIT UNIT AC OLEH TEKNISI -->
     <!-- ========================================================================= -->
-    <div x-show="showEditAcModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-        <div @click.away="showEditAcModal = false" class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl">
+    <div x-show="showEditAcModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+        <div @click.away="showEditAcModal = false" class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-[#E7E5DC]">
                 <h3 class="text-lg font-bold text-[#111827]">Perbarui Data Unit AC</h3>
                 <button type="button" @click="showEditAcModal = false" aria-label="Tutup modal" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors">
@@ -904,7 +937,7 @@
                     <input type="text" name="room_name" x-model="editAcRoom" required placeholder="Contoh: Shaf Depan, Ruang Imam" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="space-y-1.5">
                         <label class="block text-sm font-bold text-[#111827]">Tipe / Kapasitas PK <span class="text-red-600">*</span></label>
                         <select name="ac_type" x-model="editAcType" required class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
@@ -924,11 +957,11 @@
                     <input type="text" name="brand" x-model="editAcBrand" placeholder="Contoh: Daikin, Panasonic, Sharp" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
                 </div>
 
-                <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
-                    <button type="button" @click="showEditAcModal = false" class="min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                    <button type="button" @click="showEditAcModal = false" class="w-full sm:w-auto min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
                         Batal
                     </button>
-                    <button type="submit" class="btn-cta-sheen min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
+                    <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
                         Simpan Perubahan
                     </button>
                 </div>
@@ -939,8 +972,8 @@
     <!-- ========================================================================= -->
     <!-- MODAL TAMBAH ITEM LAYANAN OLEH TEKNISI -->
     <!-- ========================================================================= -->
-    <div x-show="showAddServiceItemModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-        <div @click.away="showAddServiceItemModal = false" class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl">
+    <div x-show="showAddServiceItemModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+        <div @click.away="showAddServiceItemModal = false" class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-[#E7E5DC]">
                 <h3 class="text-lg font-bold text-[#111827]">Tambah Item Layanan</h3>
                 <button type="button" @click="showAddServiceItemModal = false" aria-label="Tutup modal" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors">
@@ -957,7 +990,7 @@
                     <input type="text" name="room_name" x-model="addServiceItemRoom" placeholder="Contoh: Ruang Imam, Lantai 1 Makmum" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="space-y-1.5">
                         <label class="block text-sm font-bold text-[#111827]">Kapasitas PK <span class="text-red-600">*</span></label>
                         <select name="ac_type" x-model="addServiceItemType" required class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
@@ -992,11 +1025,11 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
-                    <button type="button" @click="showAddServiceItemModal = false" class="min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                    <button type="button" @click="showAddServiceItemModal = false" class="w-full sm:w-auto min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
                         Batal
                     </button>
-                    <button type="submit" class="btn-cta-sheen min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
+                    <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
                         Simpan Item Layanan
                     </button>
                 </div>
@@ -1007,8 +1040,8 @@
     <!-- ========================================================================= -->
     <!-- MODAL SESUAIKAN ITEM LAYANAN OLEH TEKNISI -->
     <!-- ========================================================================= -->
-    <div x-show="showEditServiceItemModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-        <div @click.away="showEditServiceItemModal = false" class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl">
+    <div x-show="showEditServiceItemModal" x-cloak class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+        <div @click.away="showEditServiceItemModal = false" class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-[#E7E5DC]">
                 <h3 class="text-lg font-bold text-[#111827]">Sesuaikan Item Layanan</h3>
                 <button type="button" @click="showEditServiceItemModal = false" aria-label="Tutup modal" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors">
@@ -1026,7 +1059,7 @@
                     <input type="text" name="room_name" x-model="editServiceItemRoom" placeholder="Contoh: Ruang Imam, Lantai 1 Makmum" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="space-y-1.5">
                         <label class="block text-sm font-bold text-[#111827]">Kapasitas PK <span class="text-red-600">*</span></label>
                         <select name="ac_type" x-model="editServiceItemType" required class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
@@ -1061,11 +1094,11 @@
                     </div>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
-                    <button type="button" @click="showEditServiceItemModal = false" class="min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                    <button type="button" @click="showEditServiceItemModal = false" class="w-full sm:w-auto min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
                         Batal
                     </button>
-                    <button type="submit" class="btn-cta-sheen min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
+                    <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
                         Simpan Perubahan
                     </button>
                 </div>
@@ -1108,9 +1141,11 @@ function technicianWork() {
             this.showAddServiceItemModal = true;
         },
         openEditServiceItem(id, room, type, category, qty) {
+            const validAcTypes = @json(array_keys(\App\Models\AcUnit::CAPACITY_OPTIONS));
+            const rangeDefaults = { '< 1 PK': '0.5 PK', '1 - 5 PK': '1 PK', '> 5 PK': '5 PK' };
             this.editServiceItemId = id;
             this.editServiceItemRoom = room || '';
-            this.editServiceItemType = type || '1 PK';
+            this.editServiceItemType = validAcTypes.includes(type) ? type : (rangeDefaults[type] || '1 PK');
             this.editServiceItemCategory = category || 'Cuci Rutin';
             this.editServiceItemQty = Math.max(1, parseInt(qty, 10) || 1);
             this.showEditServiceItemModal = true;

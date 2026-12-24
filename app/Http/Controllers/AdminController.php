@@ -5,20 +5,24 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Order;
 use App\Models\OrderPhoto;
+use App\Models\Setting;
 use App\Models\User;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\ImageUploadService;
+use App\Services\ReceiptService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class AdminController extends Controller
 {
     private const MINUTES_PER_AC_UNIT = 40;
+
+    public function __construct(private readonly ReceiptService $receiptService) {}
 
     /**
      * Papan Operasional Meja Admin (4 Tab Utama).
@@ -52,19 +56,22 @@ class AdminController extends Controller
             'photos',
             'spareparts',
             'serviceItems',
-            'activityLogs' => fn ($query) => $query->latest('id'),
+            'activityLogs' => fn ($query) => $query->latest('id')->limit(5),
         ]);
 
         match ($activeTab) {
             'berjalan' => $ordersQuery->whereIn('status', [Order::STATUS_DIJADWALKAN, Order::STATUS_DIKERJAKAN])
-                ->orderByRaw("CASE WHEN status = 'dikerjakan' THEN 1 ELSE 2 END")
+                ->orderByRaw('CASE WHEN status = ? THEN 1 ELSE 2 END', [Order::STATUS_DIKERJAKAN])
                 ->orderBy('service_date'),
             'verifikasi_bukti', 'menunggu_bayar', Order::STATUS_MENUNGGU_BAYAR => $ordersQuery->whereIn('status', [
-                    Order::STATUS_PEKERJAAN_SELESAI,
-                    Order::STATUS_MENUNGGU_VERIFIKASI,
-                    Order::STATUS_MENUNGGU_BAYAR,
-                ])
-                ->orderByRaw("CASE WHEN status = 'menunggu_verifikasi' THEN 1 WHEN status = 'pekerjaan_selesai' THEN 2 ELSE 3 END")
+                Order::STATUS_PEKERJAAN_SELESAI,
+                Order::STATUS_MENUNGGU_VERIFIKASI,
+                Order::STATUS_MENUNGGU_BAYAR,
+            ])
+                ->orderByRaw(
+                    'CASE WHEN status = ? THEN 1 WHEN status = ? THEN 2 ELSE 3 END',
+                    [Order::STATUS_MENUNGGU_VERIFIKASI, Order::STATUS_PEKERJAAN_SELESAI],
+                )
                 ->latest('updated_at'),
             Order::STATUS_SELESAI => $ordersQuery->whereIn('status', [Order::STATUS_SELESAI, Order::STATUS_BATAL])
                 ->latest('paid_at'),
@@ -101,7 +108,26 @@ class AdminController extends Controller
         // Daftar teknisi aktif untuk dropdown penugasan
         $technicians = User::where('role', User::ROLE_TECHNICIAN)->orderBy('name')->get();
 
-        return view('admin.dashboard', compact('orders', 'counts', 'activeTab', 'technicians', 'search'));
+        $demoMode = Setting::demoMode();
+
+        return view('admin.dashboard', compact('orders', 'counts', 'activeTab', 'technicians', 'demoMode'));
+    }
+
+    /**
+     * Aktif / nonaktifkan Mode Demo (menampilkan daftar akun uji coba di halaman login).
+     */
+    public function toggleDemoMode(Request $request): RedirectResponse
+    {
+        $enabled = $request->boolean('enabled');
+
+        Setting::setDemoMode($enabled);
+
+        return back()->with(
+            'success',
+            $enabled
+                ? 'Mode Demo diaktifkan. Daftar akun uji coba kini tampil di halaman login.'
+                : 'Mode Demo dinonaktifkan. Daftar akun uji coba disembunyikan dari halaman login.'
+        );
     }
 
     /**
@@ -111,8 +137,9 @@ class AdminController extends Controller
     {
         $order = Order::findOrFail($id);
 
+        // Hanya pesanan baru atau yang sudah dijadwalkan yang dapat dijadwalkan ulang.
         if (! in_array($order->status, [Order::STATUS_PESANAN_BARU, Order::STATUS_DIJADWALKAN], true)) {
-            return back()->with('error', 'Jadwal tidak dapat diubah karena teknisi sudah mulai bekerja atau pesanan telah diproses lebih lanjut.');
+            return back()->with('error', 'Pesanan ini tidak dapat dijadwalkan ulang karena statusnya sudah berjalan atau final.');
         }
 
         $request->validate([
@@ -129,14 +156,8 @@ class AdminController extends Controller
         $serviceDate = $request->input('service_date');
         $serviceTime = $request->input('service_time');
 
-        // Deteksi Bentrok Jadwal: Cek apakah teknisi sudah memiliki tugas servis aktif di tanggal & jam/sesi yang sama persis
-        $conflict = Order::where('technician_id', $technicianId)
-            ->where('id', '!=', $order->id)
-            ->whereIn('status', [Order::STATUS_DIJADWALKAN, Order::STATUS_DIKERJAKAN])
-            ->whereDate('service_date', $serviceDate)
-            ->where('service_time', $serviceTime)
-            ->with('masjid')
-            ->first();
+        // Deteksi Bentrok Jadwal: cek tumpang tindih sesi (termasuk format jam legacy seperti "09:00 WIB").
+        $conflict = Order::findScheduleConflict($technicianId, $serviceDate, $serviceTime, $order->id);
 
         if ($conflict) {
             $tech = User::find($technicianId);
@@ -162,7 +183,7 @@ class AdminController extends Controller
             category: ActivityLog::CATEGORY_STATUS,
             action: 'order.assigned',
             title: $wasScheduled ? 'Memperbarui jadwal & teknisi' : 'Menugaskan teknisi & menetapkan jadwal kunjungan',
-            description: 'Teknisi: ' . ($order->technician?->name ?? '-') . " • Jadwal: {$tglIndo}, {$serviceTime}.",
+            description: 'Teknisi: '.($order->technician?->name ?? '-')." • Jadwal: {$tglIndo}, {$serviceTime}.",
             order: $order,
         );
 
@@ -181,14 +202,20 @@ class AdminController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'phone']);
 
-        $busyOrders = Order::with('masjid:id,name')
+        // Semua pekerjaan aktif (tanpa filter tanggal) untuk menghitung beban kerja teknisi.
+        $activeOrders = Order::with('masjid:id,name')
             ->whereIn('status', [Order::STATUS_DIJADWALKAN, Order::STATUS_DIKERJAKAN])
-            ->whereDate('service_date', $date)
             ->when($excludeOrderId > 0, fn ($q) => $q->where('id', '!=', $excludeOrderId))
-            ->get(['id', 'technician_id', 'masjid_id', 'service_time', 'order_number', 'ac_count']);
+            ->get(['id', 'technician_id', 'masjid_id', 'service_date', 'service_time', 'order_number', 'ac_count']);
 
-        $schedules = $technicians->map(function ($tech) use ($busyOrders) {
-            $assigned = $busyOrders->where('technician_id', $tech->id)->values();
+        $schedules = $technicians->map(function ($tech) use ($activeOrders, $date) {
+            $assigned = $activeOrders->where('technician_id', $tech->id)->values();
+
+            // Tugas untuk tanggal terpilih (dipakai deteksi bentrok sesi).
+            $tasksForDate = $assigned->filter(
+                fn ($o) => $o->service_date?->toDateString() === $date
+            )->values();
+
             $totalAcUnits = (int) $assigned->sum('ac_count');
 
             return [
@@ -198,11 +225,13 @@ class AdminController extends Controller
                 'task_count' => $assigned->count(),
                 'total_ac_units' => $totalAcUnits,
                 'estimated_minutes' => $totalAcUnits * self::MINUTES_PER_AC_UNIT,
-                'tasks' => $assigned->map(fn ($o) => [
+                'tasks' => $tasksForDate->map(fn ($o) => [
                     'order_id' => $o->id,
                     'order_number' => $o->order_number,
                     'masjid_name' => $o->masjid?->name ?? 'Masjid',
                     'service_time' => $o->service_time,
+                    'service_window' => $o->serviceWindow(),
+                    'slot_index' => Order::serviceSlotIndex($o->service_time),
                     'ac_count' => (int) $o->ac_count,
                     'estimated_minutes' => (int) $o->ac_count * self::MINUTES_PER_AC_UNIT,
                 ]),
@@ -217,29 +246,67 @@ class AdminController extends Controller
 
     /**
      * Verifikasi Pelunasan Pembayaran & Terbitkan Kuitansi.
+     * H2: Require password confirmation for admin payment verification
      */
     public function confirmPayment(Request $request, int $id): RedirectResponse
     {
         $order = Order::findOrFail($id);
 
+        // Verifikasi pembayaran hanya berlaku pada tahap setelah pekerjaan selesai.
+        if (! in_array($order->status, [
+            Order::STATUS_PEKERJAAN_SELESAI,
+            Order::STATUS_MENUNGGU_VERIFIKASI,
+            Order::STATUS_MENUNGGU_BAYAR,
+        ], true)) {
+            return back()->with('error', 'Pesanan ini belum berada pada tahap verifikasi pembayaran.');
+        }
+
         $request->validate([
             'payment_method' => ['required', 'in:transfer,qris,cash'],
+            'password' => ['required', 'string', 'current_password'], // H2: Password confirmation
+            'payer_name' => ['nullable', 'string', 'max:100'],
+            'payer_relation' => ['nullable', 'string', 'max:50'],
+            'payer_verified' => ['nullable', 'boolean'],
         ], [
             'payment_method.required' => 'Pilih metode pembayaran yang diterima.',
+            'password.required' => 'Konfirmasi kata sandi wajib diisi untuk verifikasi pembayaran.',
+            'password.current_password' => 'Kata sandi yang dimasukkan tidak sesuai.',
         ]);
+
+        $payerName = $request->exists('payer_name')
+            ? (filled($request->input('payer_name')) ? trim((string) $request->input('payer_name')) : null)
+            : $order->payer_name;
+        $payerRelation = $request->exists('payer_relation')
+            ? (filled($request->input('payer_relation')) ? trim((string) $request->input('payer_relation')) : null)
+            : $order->payer_relation;
+
+        $picName = $order->masjid?->pic_name;
+        $isDifferentPayer = $payerName !== null
+            && $this->normalizePersonName($payerName) !== $this->normalizePersonName((string) $picName);
+
+        if ($isDifferentPayer && ! $request->boolean('payer_verified')) {
+            return back()->withInput()->withErrors([
+                'payer_verified' => 'Pembayar berbeda dari contact person DKM ('.$picName.'). Konfirmasi validasi pembayaran terlebih dahulu.',
+            ]);
+        }
 
         $order->update([
             'status' => Order::STATUS_SELESAI,
             'payment_method' => $request->input('payment_method'),
+            'payer_name' => $payerName,
+            'payer_relation' => $payerRelation,
             'paid_at' => now(),
         ]);
 
-        $metodeLabel = self::resolvePaymentMethodLabel($order->payment_method);
+        $metodeLabel = $this->receiptService->resolvePaymentMethodLabel($order->payment_method);
+        $payerInfo = $payerName
+            ? ' • Pembayar: '.$payerName.($payerRelation ? " ({$payerRelation})" : '').($isDifferentPayer ? ' [divalidasi admin, berbeda dari contact person]' : '')
+            : '';
         ActivityLog::record(
             category: ActivityLog::CATEGORY_PAYMENT,
             action: 'payment.confirmed',
             title: 'Memverifikasi pembayaran LUNAS & menerbitkan kuitansi resmi',
-            description: "Metode: {$metodeLabel} • Total dibayar: Rp " . number_format($order->grandTotal(), 0, ',', '.') . '.',
+            description: "Metode: {$metodeLabel} • Total dibayar: Rp ".number_format($order->grandTotal(), 0, ',', '.').$payerInfo.'.',
             order: $order,
         );
 
@@ -254,23 +321,16 @@ class AdminController extends Controller
     {
         $order = Order::findOrFail($id);
 
-        if (! in_array($order->status, [Order::STATUS_PESANAN_BARU, Order::STATUS_DIJADWALKAN], true)) {
-            return back()->with('error', "Pesanan {$order->order_number} tidak dapat dibatalkan karena sudah dalam pengerjaan atau selesai.");
+        // Pesanan yang sudah final tidak dapat dibatalkan lagi.
+        if (in_array($order->status, [Order::STATUS_SELESAI, Order::STATUS_BATAL], true)) {
+            return back()->with('error', 'Pesanan telah berstatus final dan tidak dapat dibatalkan.');
         }
 
-        $validated = $request->validate([
-            'reason' => ['nullable', 'string', 'max:255'],
-        ]);
-
-        $reason = trim((string) ($validated['reason'] ?? ''));
-        if ($reason === '') {
-            $reason = 'Atas permintaan pemesan';
-        }
+        $reason = $request->input('reason', 'Atas permintaan pemesan');
 
         $order->update([
             'status' => Order::STATUS_BATAL,
-            'technician_id' => null,
-            'additional_notes' => trim(($order->additional_notes ?? '') . ' [Dibatalkan oleh Admin: ' . $reason . ']'),
+            'additional_notes' => trim(($order->additional_notes ?? '').' [Dibatalkan oleh Admin: '.$reason.']'),
         ]);
 
         ActivityLog::record(
@@ -292,7 +352,7 @@ class AdminController extends Controller
         $order = Order::with(['photos', 'masjid'])->findOrFail($id);
 
         if ($order->status !== Order::STATUS_BATAL) {
-            return back()->with('error', "Hanya pesanan berstatus Dibatalkan yang dapat dihapus permanen.");
+            return back()->with('error', 'Hanya pesanan berstatus Dibatalkan yang dapat dihapus permanen.');
         }
 
         $orderNumber = $order->order_number;
@@ -340,40 +400,40 @@ class AdminController extends Controller
         // Susun teks pesan kuitansi ke WhatsApp DKM
         $cleanPhone = preg_replace('/[^0-9]/', '', $order->masjid->pic_phone);
         if (str_starts_with($cleanPhone, '08')) {
-            $cleanPhone = '628' . substr($cleanPhone, 2);
+            $cleanPhone = '628'.substr($cleanPhone, 2);
         }
 
-        $metodeText = self::resolvePaymentMethodLabel($order->payment_method);
+        $metodeText = $this->receiptService->resolvePaymentMethodLabel($order->payment_method);
 
-        $tglBayar = $order->paid_at ? $order->paid_at->translatedFormat('d F Y, H:i') . ' WIB' : now()->translatedFormat('d F Y');
+        $tglBayar = $order->paid_at ? $order->paid_at->translatedFormat('d F Y, H:i').' WIB' : now()->translatedFormat('d F Y');
         $orderUrl = route('order.status', ['order_number' => $order->order_number]);
 
         $salutation = $order->masjid?->picSalutation() ?? 'Pengurus';
-        $waText = "Assalamualaikum Wr. Wb. {$salutation},\n\n" .
-            "Terima kasih atas kepercayaannya merawat AC di *{$order->masjid->name}*. Berikut bukti pelunasan resmi servis AC:\n\n" .
-            "*KUITANSI RESMI HERLINK*\n" .
-            "-------------------------------------\n" .
-            "- *No. Kuitansi*: {$order->order_number}\n" .
-            "- *Masjid*: {$order->masjid->name}\n" .
-            "- *Teknisi*: " . ($order->technician->name ?? 'Tim Servis') . "\n" .
-            "- *Layanan*: {$order->ac_count} Unit AC ({$order->dkm_complaint})\n" .
-            "- *Biaya Servis*: Rp " . number_format($order->base_amount, 0, ',', '.') . "\n";
+        $waText = "Assalamualaikum Wr. Wb. {$salutation},\n\n".
+            "Terima kasih atas kepercayaannya merawat AC di *{$order->masjid->name}*. Berikut bukti pelunasan resmi servis AC:\n\n".
+            "*KUITANSI RESMI HERLINK*\n".
+            "-------------------------------------\n".
+            "- *No. Kuitansi*: {$order->order_number}\n".
+            "- *Masjid*: {$order->masjid->name}\n".
+            '- *Teknisi*: '.($order->technician->name ?? 'Tim Servis')."\n".
+            "- *Layanan*: {$order->ac_count} Unit AC ({$order->dkm_complaint})\n".
+            '- *Biaya Servis*: Rp '.number_format($order->base_amount, 0, ',', '.')."\n";
 
         if ($order->additional_amount > 0) {
-            $waText .= "- *Tambahan Sparepart*: Rp " . number_format($order->additional_amount, 0, ',', '.') . " ({$order->additional_notes})\n";
+            $waText .= '- *Tambahan Sparepart*: Rp '.number_format($order->additional_amount, 0, ',', '.')." ({$order->additional_notes})\n";
         }
 
-        $waText .= "- *TOTAL DIBAYAR*: Rp " . number_format($order->grandTotal(), 0, ',', '.') . "\n" .
-            "- *Metode*: {$metodeText}\n" .
-            "- *Waktu Pelunasan*: {$tglBayar}\n" .
-            "- *Status*: LUNAS & SUDAH DIBAYAR\n" .
-            "-------------------------------------\n\n" .
-            "*Lihat Data Pesanan Anda*:\n" .
-            "{$orderUrl}\n\n" .
+        $waText .= '- *TOTAL DIBAYAR*: Rp '.number_format($order->grandTotal(), 0, ',', '.')."\n".
+            "- *Metode*: {$metodeText}\n".
+            "- *Waktu Pelunasan*: {$tglBayar}\n".
+            "- *Status*: LUNAS & SUDAH DIBAYAR\n".
+            "-------------------------------------\n\n".
+            "*Lihat Data Pesanan Anda*:\n".
+            "{$orderUrl}\n\n".
             "Jazakumullahu khairan katsiran. Semoga AC masjid senantiasa sejuk dan membawa kenyamanan bagi para jamaah ibadah. Aamiin ya Rabbal 'Alamin.";
 
-        $whatsappUrl = "https://wa.me/{$cleanPhone}?text=" . rawurlencode($waText);
-        $signatureData = self::getReceiptSignatureData();
+        $whatsappUrl = "https://wa.me/{$cleanPhone}?text=".rawurlencode($waText);
+        $signatureData = $this->receiptService->getSignatureData();
         $pdfDownloadUrl = route('admin.order.receipt.pdf', $order->id);
 
         return view('admin.receipt', compact('order', 'whatsappUrl', 'metodeText', 'orderUrl', 'signatureData', 'pdfDownloadUrl'));
@@ -386,129 +446,7 @@ class AdminController extends Controller
     {
         $order = Order::with(['masjid', 'technician', 'photos', 'spareparts', 'serviceItems'])->findOrFail($id);
 
-        return self::buildReceiptPdfResponse($order);
-    }
-
-    /**
-     * Bangun response unduhan PDF kuitansi 1 halaman A4 yang identik untuk Admin dan DKM.
-     */
-    public static function buildReceiptPdfResponse(Order $order): Response
-    {
-        $order->loadMissing(['masjid', 'technician', 'spareparts', 'serviceItems']);
-
-        $metodeText = self::resolvePaymentMethodLabel($order->payment_method);
-        $signatureData = self::getReceiptSignatureData();
-        $logoDataUri = self::encodeImageToDataUri(public_path('images/posyantek.png'));
-        $signatureDataUri = self::encodeImageToDataUri($signatureData['signature_file_path']);
-
-        $pdf = Pdf::loadView('admin.receipt-pdf', compact(
-            'order',
-            'metodeText',
-            'signatureData',
-            'logoDataUri',
-            'signatureDataUri'
-        ))->setPaper('a4', 'portrait');
-
-        return $pdf->download('Kuitansi-' . $order->order_number . '.pdf');
-    }
-
-    /**
-     * Terjemahkan kode metode pembayaran menjadi label yang mudah dibaca pada kuitansi.
-     */
-    public static function resolvePaymentMethodLabel(?string $paymentMethod): string
-    {
-        return match ($paymentMethod) {
-            'transfer' => 'Transfer Bank',
-            'qris' => 'QRIS',
-            'cash' => 'Tunai (Dititipkan via Teknisi)',
-            default => 'Lunas',
-        };
-    }
-
-    /**
-     * Ubah berkas gambar lokal menjadi data URI base64 agar ter-render keandalan penuh oleh DomPDF.
-     */
-    private static function encodeImageToDataUri(?string $absolutePath): ?string
-    {
-        if (! is_string($absolutePath) || $absolutePath === '' || ! is_file($absolutePath)) {
-            return null;
-        }
-
-        $extension = strtolower((string) pathinfo($absolutePath, PATHINFO_EXTENSION));
-
-        if ($extension === 'webp' && function_exists('imagecreatefromwebp') && function_exists('imagepng')) {
-            $image = @imagecreatefromwebp($absolutePath);
-            if ($image !== false) {
-                ob_start();
-                imagealphablending($image, false);
-                imagesavealpha($image, true);
-                imagepng($image);
-                $pngData = ob_get_clean();
-                imagedestroy($image);
-
-                if (is_string($pngData) && $pngData !== '') {
-                    return 'data:image/png;base64,' . base64_encode($pngData);
-                }
-            }
-        }
-
-        $contents = @file_get_contents($absolutePath);
-        if (! is_string($contents) || $contents === '') {
-            return null;
-        }
-
-        $mime = match ($extension) {
-            'jpg', 'jpeg' => 'image/jpeg',
-            'gif' => 'image/gif',
-            'svg' => 'image/svg+xml',
-            default => 'image/png',
-        };
-
-        return "data:{$mime};base64," . base64_encode($contents);
-    }
-
-    /**
-     * Ambil pengaturan gambar tanda tangan & penanda tangan resmi kuitansi.
-     *
-     * @return array{signature_url: ?string, signature_file_path: ?string, has_uploaded_signature: bool, signer_role: string, signer_name: string}
-     */
-    public static function getReceiptSignatureData(): array
-    {
-        $settings = self::readReceiptSettings();
-        $signerRole = trim((string) ($settings['signer_role'] ?? '')) ?: 'Pengelola Servis AC';
-        $signerName = trim((string) ($settings['signer_name'] ?? '')) ?: 'Admin Operasional';
-        $signaturePath = $settings['signature_path'] ?? null;
-
-        if (is_string($signaturePath) && $signaturePath !== '' && Storage::disk('public')->exists($signaturePath)) {
-            $version = Storage::disk('public')->lastModified($signaturePath);
-
-            return [
-                'signature_url' => asset('storage/' . $signaturePath) . '?v=' . $version,
-                'signature_file_path' => Storage::disk('public')->path($signaturePath),
-                'has_uploaded_signature' => true,
-                'signer_role' => $signerRole,
-                'signer_name' => $signerName,
-            ];
-        }
-
-        $fallbackUrl = null;
-        $fallbackFilePath = null;
-        foreach (['ttd-admin.png', 'ttd-admin.webp', 'ttd-admin.jpg', 'ttd-admin.jpeg'] as $candidate) {
-            $candidatePath = public_path('images/' . $candidate);
-            if (file_exists($candidatePath)) {
-                $fallbackUrl = asset('images/' . $candidate);
-                $fallbackFilePath = $candidatePath;
-                break;
-            }
-        }
-
-        return [
-            'signature_url' => $fallbackUrl,
-            'signature_file_path' => $fallbackFilePath,
-            'has_uploaded_signature' => false,
-            'signer_role' => $signerRole,
-            'signer_name' => $signerName,
-        ];
+        return $this->receiptService->buildPdfResponse($order);
     }
 
     /**
@@ -528,29 +466,19 @@ class AdminController extends Controller
             'signer_name.max' => 'Nama penanda tangan maksimal 100 karakter.',
         ]);
 
-        $settings = self::readReceiptSettings();
+        $this->receiptService->updateSignature(
+            $request->file('signature'),
+            $validated['signer_role'] ?? null,
+            $validated['signer_name'] ?? null,
+        );
 
-        if ($request->hasFile('signature')) {
-            $oldPath = $settings['signature_path'] ?? null;
-            if (is_string($oldPath) && $oldPath !== '' && Storage::disk('public')->exists($oldPath)) {
-                Storage::disk('public')->delete($oldPath);
-            }
-
-            $extension = $request->file('signature')->extension();
-            $settings['signature_path'] = $request->file('signature')->storeAs('receipt', 'signature.' . $extension, 'public');
-        }
-
-        $settings['signer_role'] = trim((string) ($validated['signer_role'] ?? '')) ?: 'Pengelola Servis AC';
-        $settings['signer_name'] = trim((string) ($validated['signer_name'] ?? '')) ?: 'Admin Operasional';
-
-        self::writeReceiptSettings($settings);
-
+        $signatureData = $this->receiptService->getSignatureData();
         $imageActionNote = $request->hasFile('signature') ? ' (gambar tanda tangan baru diunggah)' : '';
         ActivityLog::record(
             category: ActivityLog::CATEGORY_MASTER,
             action: 'receipt_signature.updated',
             title: 'Memperbarui tanda tangan & penanda tangan resmi kuitansi',
-            description: "Jabatan: {$settings['signer_role']} • Nama: {$settings['signer_name']}{$imageActionNote}.",
+            description: "Jabatan: {$signatureData['signer_role']} • Nama: {$signatureData['signer_name']}{$imageActionNote}.",
             subjectLabel: 'Pengaturan Kuitansi',
         );
 
@@ -562,15 +490,7 @@ class AdminController extends Controller
      */
     public function destroyReceiptSignature(): RedirectResponse
     {
-        $settings = self::readReceiptSettings();
-        $oldPath = $settings['signature_path'] ?? null;
-
-        if (is_string($oldPath) && $oldPath !== '' && Storage::disk('public')->exists($oldPath)) {
-            Storage::disk('public')->delete($oldPath);
-        }
-
-        $settings['signature_path'] = null;
-        self::writeReceiptSettings($settings);
+        $this->receiptService->destroySignature();
 
         ActivityLog::record(
             category: ActivityLog::CATEGORY_MASTER,
@@ -584,36 +504,8 @@ class AdminController extends Controller
     }
 
     /**
-     * Baca konfigurasi tanda tangan kuitansi dari storage publik.
-     *
-     * @return array<string, mixed>
-     */
-    private static function readReceiptSettings(): array
-    {
-        if (! Storage::disk('public')->exists('receipt/settings.json')) {
-            return [];
-        }
-
-        $decoded = json_decode((string) Storage::disk('public')->get('receipt/settings.json'), true);
-
-        return is_array($decoded) ? $decoded : [];
-    }
-
-    /**
-     * Tulis konfigurasi tanda tangan kuitansi ke storage publik.
-     *
-     * @param array<string, mixed> $settings
-     */
-    private static function writeReceiptSettings(array $settings): void
-    {
-        Storage::disk('public')->put(
-            'receipt/settings.json',
-            json_encode($settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
-        );
-    }
-
-    /**
      * Perbarui Kategori & Keterangan Foto Bukti Servis oleh Admin.
+     * C3: Server-side MIME type verification using getMimeType() and GD getimagesize()
      */
     public function updatePhoto(Request $request, int $photo_id): RedirectResponse
     {
@@ -622,9 +514,8 @@ class AdminController extends Controller
         $validated = $request->validate([
             'photo_type' => ['required', 'in:sebelum,sesudah,sparepart'],
             'caption' => ['nullable', 'string', 'max:255'],
-            'photo' => ['nullable', 'image', 'max:5120'],
+            'photo' => ['nullable', 'file', 'max:5120'],
         ], [
-            'photo.image' => 'File pengganti harus berupa gambar.',
             'photo.max' => 'Ukuran foto maksimal 5 MB.',
         ]);
 
@@ -634,10 +525,17 @@ class AdminController extends Controller
         ];
 
         if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+
+            // C3: Server-side MIME type verification
+            if ($error = ImageUploadService::validate($file)) {
+                return back()->withErrors(['photo' => $error])->withInput();
+            }
+
             if ($photo->photo_url && Storage::disk('public')->exists($photo->photo_url)) {
                 Storage::disk('public')->delete($photo->photo_url);
             }
-            $payload['photo_url'] = $request->file('photo')->store('order_photos', 'public');
+            $payload['photo_url'] = ImageUploadService::store($file, 'order_photos', 'order', $photo->order_id);
         }
 
         $photo->update($payload);
@@ -647,7 +545,7 @@ class AdminController extends Controller
             category: ActivityLog::CATEGORY_STATUS,
             action: 'photo.updated',
             title: 'Admin memperbarui foto bukti servis',
-            description: 'Kategori: ' . ucfirst((string) $photo->photo_type) . ($photo->caption ? " • Keterangan: {$photo->caption}" : ''),
+            description: 'Kategori: '.ucfirst((string) $photo->photo_type).($photo->caption ? " • Keterangan: {$photo->caption}" : ''),
             order: $photo->order,
         );
 
@@ -674,7 +572,7 @@ class AdminController extends Controller
                 category: ActivityLog::CATEGORY_STATUS,
                 action: 'photo.deleted',
                 title: 'Admin menghapus foto bukti servis',
-                description: 'Kategori foto yang dihapus: ' . ucfirst($photoType) . '.',
+                description: 'Kategori foto yang dihapus: '.ucfirst($photoType).'.',
                 order: $order,
             );
         }
@@ -721,5 +619,15 @@ class AdminController extends Controller
             ->withQueryString();
 
         return view('admin.activity-logs.index', compact('logs', 'search', 'category', 'categoryCounts'));
+    }
+
+    /**
+     * Normalisasi nama orang untuk membandingkan pembayar dengan contact person DKM.
+     */
+    private function normalizePersonName(string $name): string
+    {
+        $normalized = preg_replace('/\s+/', ' ', trim(mb_strtolower($name))) ?? '';
+
+        return $normalized;
     }
 }

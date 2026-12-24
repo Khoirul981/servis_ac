@@ -15,12 +15,12 @@
 
         <div class="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <!-- Pencarian -->
-            <form method="GET" action="{{ route('admin.masjids.index') }}" class="flex items-center gap-2">
+            <form method="GET" action="{{ route('admin.masjids.index') }}" class="flex flex-wrap items-center gap-2">
                 <input type="text"
                        name="search"
                        value="{{ $search }}"
                        placeholder="Cari nama atau alamat masjid..."
-                       class="min-h-[46px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] w-full sm:w-64 bg-white">
+                       class="min-h-[46px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] flex-1 min-w-0 sm:flex-none sm:w-64 bg-white">
                 <button type="submit" class="min-h-[46px] px-4 py-2.5 bg-[#111827] hover:bg-black text-white rounded-xl text-sm font-bold cursor-pointer transition-colors">
                     Cari
                 </button>
@@ -132,18 +132,18 @@
                             <td class="py-4 px-4 text-right whitespace-nowrap">
                                 <div class="flex items-center justify-end gap-2">
                                     <a href="{{ route('admin.masjids.show', $masjid->id) }}"
-                                       class="min-h-[40px] inline-flex items-center px-3.5 py-1.5 rounded-xl border-2 border-[#164236] bg-[#EBF2EE] hover:bg-[#164236] hover:text-white text-[#164236] font-bold text-xs sm:text-sm transition-colors text-decoration-none whitespace-nowrap">
+                                       class="min-h-[44px] inline-flex items-center px-3.5 py-1.5 rounded-xl border-2 border-[#164236] bg-[#EBF2EE] hover:bg-[#164236] hover:text-white text-[#164236] font-bold text-xs sm:text-sm transition-colors text-decoration-none whitespace-nowrap">
                                         Kelola Unit AC
                                     </a>
                                     <button type="button"
                                             onclick="openEditMasjidModal({{ $masjid->id }}, '{{ addslashes($masjid->name) }}', '{{ addslashes($masjid->address) }}', '{{ addslashes($masjid->pic_name) }}', '{{ $masjid->pic_phone }}')"
-                                            class="min-h-[40px] px-3.5 py-1.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">
+                                            class="min-h-[44px] px-3.5 py-1.5 rounded-xl border-2 border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">
                                         Edit
                                     </button>
-                                    <form method="POST" action="{{ route('admin.masjids.destroy', $masjid->id) }}" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data masjid {{ addslashes($masjid->name) }}?')">
+                                    <form method="POST" action="{{ route('admin.masjids.destroy', $masjid->id) }}" class="inline" data-confirm='{ "title": "Hapus Masjid", "message": "Apakah Anda yakin ingin menghapus data masjid {{ addslashes($masjid->name) }}? Tindakan ini tidak dapat dibatalkan.", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="min-h-[40px] px-3.5 py-1.5 rounded-xl border-2 border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">
+                                        <button type="submit" class="min-h-[44px] px-3.5 py-1.5 rounded-xl border-2 border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap">
                                             Hapus
                                         </button>
                                     </form>
@@ -167,11 +167,15 @@
 </div>
 
 <!-- MODAL TAMBAH MASJID BARU -->
-<div id="modal-create-masjid" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-lg w-full p-6 space-y-4 shadow-xl">
-        <div class="flex items-center justify-between pb-3 border-b border-[#D6D3C9]">
-            <h3 class="text-lg font-bold text-[#111827]">Tambah Masjid / Musholla Baru</h3>
-            <button type="button" onclick="closeCreateMasjidModal()" class="text-[#374151] hover:text-[#111827] text-2xl font-bold cursor-pointer">&times;</button>
+<div id="modal-create-masjid" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
+            <h3 class="text-base sm:text-lg font-bold text-[#111827] leading-snug">Tambah Masjid / Musholla Baru</h3>
+            <button type="button" onclick="closeCreateMasjidModal()" aria-label="Tutup modal tambah masjid" class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+            </button>
         </div>
 
         <form method="POST" action="{{ route('admin.masjids.store') }}" class="space-y-4">
@@ -220,11 +224,11 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
-                <button type="button" onclick="closeCreateMasjidModal()" class="min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
+                <button type="button" onclick="closeCreateMasjidModal()" class="w-full sm:w-auto min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="btn-cta-sheen min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
+                <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
                     Simpan Data Masjid
                 </button>
             </div>
@@ -233,11 +237,15 @@
 </div>
 
 <!-- MODAL EDIT MASJID -->
-<div id="modal-edit-masjid" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-lg w-full p-6 space-y-4 shadow-xl">
-        <div class="flex items-center justify-between pb-3 border-b border-[#D6D3C9]">
-            <h3 class="text-lg font-bold text-[#111827]">Perbarui Data Masjid</h3>
-            <button type="button" onclick="closeEditMasjidModal()" class="text-[#374151] hover:text-[#111827] text-2xl font-bold cursor-pointer">&times;</button>
+<div id="modal-edit-masjid" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border-2 border-[#D6D3C9] max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#D6D3C9]">
+            <h3 class="text-base sm:text-lg font-bold text-[#111827] leading-snug">Perbarui Data Masjid</h3>
+            <button type="button" onclick="closeEditMasjidModal()" aria-label="Tutup modal edit masjid" class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+            </button>
         </div>
 
         <form id="form-edit-masjid" method="POST" action="" class="space-y-4">
@@ -287,11 +295,11 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
-                <button type="button" onclick="closeEditMasjidModal()" class="min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#D6D3C9]">
+                <button type="button" onclick="closeEditMasjidModal()" class="w-full sm:w-auto min-h-[48px] px-4 py-2.5 rounded-xl border-2 border-[#A8A29E] text-[#111827] text-sm sm:text-base font-bold hover:bg-[#F6F5F0] cursor-pointer">
                     Batal
                 </button>
-                <button type="submit" class="btn-cta-sheen min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
+                <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm sm:text-base font-bold cursor-pointer transition-colors">
                     Simpan Perubahan
                 </button>
             </div>

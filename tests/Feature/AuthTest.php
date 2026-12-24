@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -186,5 +187,50 @@ class AuthTest extends TestCase
         $intendedLogin->assertRedirect('/admin/masjids');
         $intendedLogin->assertSessionHas('success');
         $intendedLogin->assertSessionMissing('error');
+    }
+
+    /**
+     * Test daftar akun demo tampil di halaman login saat Mode Demo aktif (default).
+     */
+    public function test_login_page_shows_demo_accounts_when_demo_mode_on(): void
+    {
+        Setting::setDemoMode(true);
+
+        $response = $this->get('/login');
+
+        $response->assertStatus(200);
+        $response->assertSee('Akun Uji Coba Cepat');
+        $response->assertSee('admin@servisac.com', false);
+    }
+
+    /**
+     * Test daftar akun demo disembunyikan saat Mode Demo dinonaktifkan.
+     */
+    public function test_login_page_hides_demo_accounts_when_demo_mode_off(): void
+    {
+        Setting::setDemoMode(false);
+
+        $response = $this->get('/login');
+
+        $response->assertStatus(200);
+        $response->assertDontSee('Akun Uji Coba Cepat');
+    }
+
+    /**
+     * Test admin dapat menonaktifkan Mode Demo lewat tombol di Meja Operasional.
+     */
+    public function test_admin_can_toggle_demo_mode_off(): void
+    {
+        Setting::setDemoMode(true);
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $response = $this->actingAs($admin)->post('/admin/demo-mode', ['enabled' => '0']);
+
+        $response->assertRedirect();
+        $this->assertFalse(Setting::demoMode());
+
+        // Halaman login kini tidak menampilkan daftar demo
+        $this->get('/login')->assertDontSee('Akun Uji Coba Cepat');
     }
 }

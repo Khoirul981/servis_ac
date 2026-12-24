@@ -2,13 +2,10 @@
 <html lang="id" class="h-full bg-[#F6F5F0]">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ?? 'Herlink - Perawatan Pendingin Ruang Ibadah' }}</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/posyantek.png') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ $title ?? 'Service AC Herlink' }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -16,48 +13,47 @@
 
     <!-- Bilah Navigasi Atas (Header Hijau Zamrud + Garis Emas) -->
     <header class="emerald-lattice-bg bg-[#164236] text-white border-b-[3px] border-[#C68B2C] sticky top-0 z-40 shadow-sm">
-        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
-            <div class="flex items-center gap-3 min-w-0 select-none">
-                <div class="w-11 h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 select-none">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
                     <img src="{{ asset('images/posyantek.png') }}" alt="Logo Forum Posyantek Kota Bekasi" class="w-full h-full object-contain rounded-full">
                 </div>
-                <div class="w-[2px] h-9 rounded-full bg-gradient-to-b from-[#FFF5CC] via-[#F2C96B] to-[#C68B2C] shrink-0" aria-hidden="true"></div>
                 <div class="min-w-0">
-                    <span class="brand-herlink block text-xl sm:text-2xl leading-none truncate">Herlink</span>
-                    <span class="block text-xs sm:text-sm font-normal text-[#D8E7DF] leading-tight truncate mt-1">Perawatan Pendingin Ruang Ibadah</span>
+                    <span class="block text-base sm:text-lg font-bold text-white leading-tight truncate">Service AC Herlink</span>
+                    <span class="block text-[11px] sm:text-xs font-normal text-[#D8E7DF] truncate">Perawatan Pendingin Ruang Ibadah</span>
                 </div>
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 shrink-0">
                 @auth
                     @if(Auth::user()->isAdmin())
-                        <nav aria-label="Navigasi admin" class="hidden md:flex items-center gap-1 bg-white/10 border border-white/20 p-1 rounded-xl text-xs lg:text-sm font-medium">
+                        <nav class="hidden xl:flex items-center gap-1 bg-[#EBF2EE] p-1 rounded-lg text-sm font-medium">
                             <a href="{{ route('admin.dashboard') }}"
-                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
-                                Operasional
+                               class="px-3 py-1.5 rounded-md transition-colors {{ request()->routeIs('admin.dashboard') ? 'bg-[#1E3E34] text-white font-semibold' : 'text-gray-700 hover:text-gray-900' }}">
+                                Meja Operasional
                             </a>
                             <a href="{{ route('admin.masjids.index') }}"
-                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.masjids.*') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
-                                Masjid &amp; AC
+                               class="px-3 py-1.5 rounded-md transition-colors {{ request()->routeIs('admin.masjids.*') ? 'bg-[#1E3E34] text-white font-semibold' : 'text-gray-700 hover:text-gray-900' }}">
+                                Data Masjid &amp; AC
                             </a>
                             <a href="{{ route('admin.users.index') }}"
-                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.users.*') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
-                                Petugas
+                               class="px-3 py-1.5 rounded-md transition-colors {{ request()->routeIs('admin.users.*') ? 'bg-[#1E3E34] text-white font-semibold' : 'text-gray-700 hover:text-gray-900' }}">
+                                Akun Petugas
                             </a>
                             <a href="{{ route('admin.activity-logs.index') }}"
-                               class="px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors {{ request()->routeIs('admin.activity-logs.*') ? 'bg-white text-[#164236] font-bold shadow-xs' : 'text-white/90 hover:text-white hover:bg-white/10' }}">
+                               class="px-3 py-1.5 rounded-md transition-colors {{ request()->routeIs('admin.activity-logs.*') ? 'bg-[#1E3E34] text-white font-semibold' : 'text-gray-700 hover:text-gray-900' }}">
                                 Log Aktivitas
                             </a>
                         </nav>
 
-                        <div class="hidden md:block w-px h-7 bg-white/20 shrink-0" aria-hidden="true"></div>
+                        <div class="hidden xl:block w-px h-7 bg-white/20 shrink-0" aria-hidden="true"></div>
                     @endif
                 @endauth
 
                 <!-- Menu Aksi Tablet & Desktop (Inline Lengkap) -->
                 <div class="hidden sm:flex items-center gap-3 lg:gap-4">
                     @auth
-                        <div class="{{ Auth::user()->isAdmin() ? 'hidden lg:block' : '' }} text-right max-w-[170px]">
+                        <div class="text-right max-w-[170px]">
                             <span class="block text-[11px] font-semibold uppercase tracking-wider text-[#D8E7DF]/90 leading-tight">
                                 {{ Auth::user()->isAdmin() ? 'Admin Pengelola' : 'Teknisi Lapangan' }}
                             </span>
@@ -68,7 +64,7 @@
 
                         <button type="button"
                                 data-open-logout-dialog
-                                class="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#991B1B]/70 hover:bg-[#DC2626] border border-[#FCA5A5]/45 shadow-xs transition-all cursor-pointer whitespace-nowrap">
+                                class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#991B1B]/70 hover:bg-[#DC2626] border border-[#FCA5A5]/45 shadow-xs transition-all cursor-pointer whitespace-nowrap">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
                             </svg>
@@ -77,7 +73,7 @@
                     @else
                         @if (! request()->routeIs('login'))
                             <a href="{{ route('login') }}"
-                               class="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-[#164236] bg-[#FEF7E6] hover:bg-[#FDEBC2] border-2 border-[#C68B2C] shadow-xs transition-all whitespace-nowrap text-decoration-none">
+                               class="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-[#164236] bg-[#FEF7E6] hover:bg-[#FDEBC2] border-2 border-[#C68B2C] shadow-xs transition-all whitespace-nowrap text-decoration-none">
                                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                                 </svg>
@@ -145,7 +141,7 @@
 
         @auth
             @if(Auth::user()->isAdmin())
-                <nav aria-label="Navigasi admin" class="md:hidden bg-[#0F2F26] border-t border-white/15 px-2.5 py-2">
+                <nav aria-label="Navigasi admin" class="xl:hidden bg-[#0F2F26] border-t border-white/15 px-2.5 py-2">
                     <div class="grid grid-cols-4 gap-1 bg-white/10 border border-white/20 p-1 rounded-xl">
                         <a href="{{ route('admin.dashboard') }}"
                            @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif
@@ -185,20 +181,11 @@
         @endauth
     </header>
 
-    <!-- Notifikasi Flash Message -->
-    <div class="max-w-5xl mx-auto px-3 sm:px-4 w-full pt-3 sm:pt-4 print:hidden">
-        @if (session('success'))
-            <div class="mb-4 p-4 rounded-xl bg-[#DCFCE7] border-2 border-[#86EFAC] text-[#15803D] text-sm sm:text-base font-semibold leading-relaxed">
-                {{ session('success') }}
-            </div>
-        @endif
+    <!-- Notifikasi Toast -->
+    @include('partials.toasts')
 
-        @if (session('error'))
-            <div class="mb-4 p-4 rounded-xl bg-[#FEE2E2] border-2 border-[#FCA5A5] text-[#B91C1C] text-sm sm:text-base font-semibold leading-relaxed">
-                {{ session('error') }}
-            </div>
-        @endif
-    </div>
+    <!-- Konfirmasi Popup -->
+    @include('partials.confirm')
 
     <!-- Konten Halaman Utama -->
     <main class="flex-1 max-w-5xl mx-auto px-3 sm:px-4 py-3 sm:py-6 w-full print:max-w-none print:p-0">
@@ -206,10 +193,79 @@
         @yield('content')
     </main>
 
+<!-- Navigasi Bawah (Mobile) -->
+    <nav aria-label="Navigasi bawah" class="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-50 flex items-stretch pb-[env(safe-area-inset-bottom)]">
+        @if(request()->routeIs('home', 'order.create'))
+        <button type="button"
+                data-order-nav-home
+                @if(request()->routeIs('home')) aria-current="page" @endif
+                class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] {{ request()->routeIs('home') ? 'text-[#1E3E34] font-bold' : 'text-gray-600' }} cursor-pointer">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+            </svg>
+            <span>Beranda</span>
+        </button>
+        @else
+        <a href="{{ route('home') }}" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+            </svg>
+            <span>Beranda</span>
+        </a>
+        @endif
+        @if(request()->routeIs('home', 'order.create'))
+        <button type="button"
+                data-order-nav-pesan
+                @if(request()->routeIs('order.create')) aria-current="page" @endif
+                class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] {{ request()->routeIs('order.create') ? 'text-[#1E3E34] font-bold' : 'text-gray-600' }} cursor-pointer">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+            <span>Pesan</span>
+        </button>
+        @else
+        <a href="{{ route('order.create') }}" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+            <span>Pesan</span>
+        </a>
+        @endif
+        <a href="{{ route('order.track') }}" @if(request()->routeIs('order.track')) aria-current="page" @endif class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] {{ request()->routeIs('order.track') ? 'text-[#1E3E34] font-bold' : 'text-gray-600' }}">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            </svg>
+            <span>Status</span>
+        </a>
+        <a href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
+            </svg>
+            <span>Bantuan</span>
+        </a>
+    </nav>
+
+    <!-- Tombol Pesan Servis (Sticky, guest) -->
+    @guest
+    <div class="guest-sticky-cta md:hidden fixed bottom-[calc(52px+env(safe-area-inset-bottom))] inset-x-0 px-4 pb-2 z-40">
+        @if(request()->routeIs('home', 'order.create'))
+        <button type="button"
+                data-order-sticky-cta
+                class="min-h-[48px] w-full flex items-center justify-center text-center py-3 bg-[#1E3E34] hover:bg-[#142B24] text-white font-bold text-base rounded-xl shadow-lg cursor-pointer">
+            <span data-order-sticky-cta-label>Lanjutkan</span>
+        </button>
+        @else
+        <a href="{{ route('order.create') }}" class="min-h-[48px] w-full flex items-center justify-center text-center py-3 bg-[#1E3E34] hover:bg-[#142B24] text-white font-bold text-base rounded-xl shadow-lg">
+            Pesan Servis AC
+        </a>
+        @endif
+    </div>
+    @endguest
+
     <!-- Kaki Halaman (Footer) -->
-    <footer class="bg-white border-t border-[#D6D3C9] py-4 sm:py-5 mt-8 sm:mt-10">
-        <div class="max-w-5xl mx-auto px-3 sm:px-4 text-center text-sm text-[#374151]">
-            Herlink &bull; Servis AC Masjid &amp; Musholla &bull; Layanan Perawatan Mandiri &bull; Terhubung WhatsApp &amp; Google Maps
+    <footer class="bg-white border-t border-gray-200 py-5 mt-10 {{ auth()->check() ? 'mb-16' : 'mb-32' }} md:mb-0">
+        <div class="max-w-5xl mx-auto px-4 text-center text-xs text-gray-500">
+            Sistem Servis AC Masjid & Musholla &bull; Layanan Perawatan Mandiri &bull; Terhubung WhatsApp & Google Maps
         </div>
     </footer>
 
@@ -217,7 +273,7 @@
         <dialog id="logout-confirm-dialog"
                 closedby="any"
                 aria-labelledby="logout-confirm-title"
-                class="m-auto w-[min(92vw,26rem)] rounded-2xl border border-[#D6D3C9] bg-white p-0 text-[#111827] shadow-2xl">
+                class="m-auto w-[min(92vw,26rem)] max-h-[90vh] overflow-y-auto rounded-2xl border border-[#D6D3C9] bg-white p-0 text-[#111827] shadow-2xl">
             <div class="p-5 sm:p-6 space-y-4">
                 <div class="flex items-start justify-between gap-3">
                     <div class="flex items-center gap-3 min-w-0">
@@ -302,6 +358,17 @@
                 });
             }
         }
+
+        // Tombol navigasi & sticky CTA pada halaman formulir tidak reload (agar isian form tidak ter-reset)
+        const dispatchOrderFormAction = (eventName) => {
+            window.dispatchEvent(new CustomEvent(eventName));
+        };
+        document.querySelectorAll('[data-order-sticky-cta]').forEach((btn) => {
+            btn.addEventListener('click', () => dispatchOrderFormAction('order-sticky-cta'));
+        });
+        document.querySelectorAll('[data-order-nav-pesan], [data-order-nav-home]').forEach((btn) => {
+            btn.addEventListener('click', () => dispatchOrderFormAction('order-nav-pesan'));
+        });
 
         // Dialog konfirmasi keluar akun agar tidak tertekan tidak sengaja
         const logoutDialog = document.getElementById('logout-confirm-dialog');
@@ -394,6 +461,66 @@
             el.setCustomValidity('Nomor WhatsApp harus berupa angka saja, diawali 08 (10–14 digit) atau 628 (11–15 digit), contoh: 081284561920.');
             syncPhoneAria(el);
         }, true);
+
+        // Sembunyikan bottom bar saat keyboard virtual terbuka & beri ruang gulir ekstra di bawah konten
+        (() => {
+            const root = document.documentElement;
+            const editableSelector = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="color"]), textarea, select, [contenteditable=""], [contenteditable="true"]';
+            const mobileQuery = window.matchMedia('(max-width: 767px)');
+            let frame = null;
+            let blurTimer = null;
+
+            const isEditable = (el) => el instanceof Element && (el.matches(editableSelector) || el.isContentEditable);
+
+            const syncKeyboardState = () => {
+                frame = null;
+                const isPhone = mobileQuery.matches;
+                const viewport = window.visualViewport;
+                const isZoomed = viewport ? viewport.scale > 1.05 : false;
+                const keyboardHeight = isPhone && viewport && !isZoomed
+                    ? Math.max(0, Math.round(window.innerHeight - viewport.height))
+                    : 0;
+                const isEditing = isPhone && isEditable(document.activeElement);
+                const keyboardOpen = isPhone && (isEditing || (!isZoomed && keyboardHeight > 120));
+
+                root.classList.toggle('keyboard-open', keyboardOpen);
+                root.style.setProperty('--keyboard-height', `${keyboardOpen ? keyboardHeight : 0}px`);
+            };
+
+            const scheduleSync = () => {
+                if (frame !== null) return;
+                frame = requestAnimationFrame(syncKeyboardState);
+            };
+
+            document.addEventListener('focusin', (event) => {
+                if (!isEditable(event.target)) return;
+                clearTimeout(blurTimer);
+                scheduleSync();
+                setTimeout(scheduleSync, 160);
+                setTimeout(scheduleSync, 320);
+            });
+
+            document.addEventListener('focusout', (event) => {
+                if (!isEditable(event.target)) return;
+                clearTimeout(blurTimer);
+                scheduleSync();
+                blurTimer = setTimeout(scheduleSync, 120);
+                setTimeout(scheduleSync, 360);
+            });
+
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', scheduleSync);
+                window.visualViewport.addEventListener('scroll', scheduleSync);
+            }
+            window.addEventListener('resize', scheduleSync);
+            window.addEventListener('orientationchange', () => {
+                setTimeout(scheduleSync, 120);
+            });
+            window.addEventListener('pageshow', scheduleSync);
+            mobileQuery.addEventListener('change', scheduleSync);
+
+            syncKeyboardState();
+        })();
     </script>
 
     @stack('scripts')

@@ -26,10 +26,15 @@
     loadingSchedules: false,
     minutesPerUnit: 40,
     slotCatalog: {
-        'Pagi (08:30 - 11:30 WIB)': { index: 0, duration: 180, label: 'Pagi' },
-        'Siang Ba\u0027da Dzuhur (13:00 - 15:00 WIB)': { index: 1, duration: 120, label: 'Siang Ba\u0027da Dzuhur' },
-        'Sore Ba\u0027da Ashar (16:00 - 17:30 WIB)': { index: 2, duration: 90, label: 'Sore Ba\u0027da Ashar' },
+        0: { index: 0, duration: 180, label: 'Pagi' },
+        1: { index: 1, duration: 120, label: 'Siang Ba\u0027da Dzuhur' },
+        2: { index: 2, duration: 90, label: 'Sore Ba\u0027da Ashar' },
     },
+    serviceSlotWindows: [
+        { start: 510, end: 690 },
+        { start: 780, end: 900 },
+        { start: 960, end: 1050 },
+    ],
     serviceTimeOptions: [
         'Pagi (08:30 - 11:30 WIB)',
         'Siang Ba\u0027da Dzuhur (13:00 - 15:00 WIB)',
@@ -38,6 +43,13 @@
 
     get isFlexibleRequest() {
         return (this.selectedOrder?.service_time || '').toLowerCase().includes('fleksibel');
+    },
+
+    get isDifferentPayer() {
+        const normalize = (str) => String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const payer = normalize(this.selectedOrder?.payer_name);
+        if (!payer) return false;
+        return payer !== normalize(this.selectedOrder?.masjid?.pic_name);
     },
 
     normalizeDateYmd(value) {
@@ -81,8 +93,45 @@
         return '\u00B1' + hours + ' jam ' + rem + ' menit';
     },
 
+    parseServiceWindow(timeStr) {
+        const text = String(timeStr || '').trim();
+        if (!text || text.toLowerCase().includes('fleksibel')) return null;
+        const range = text.match(/(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})/);
+        if (range) {
+            const start = parseInt(range[1], 10) * 60 + parseInt(range[2], 10);
+            const end = parseInt(range[3], 10) * 60 + parseInt(range[4], 10);
+            return { start, end: Math.max(start, end) };
+        }
+        const single = text.match(/(\d{1,2})[:.](\d{2})/);
+        if (single) {
+            const point = parseInt(single[1], 10) * 60 + parseInt(single[2], 10);
+            for (const slot of this.serviceSlotWindows) {
+                if (point >= slot.start && point <= slot.end) return { start: slot.start, end: slot.end };
+            }
+            return { start: point, end: point };
+        }
+        return null;
+    },
+
+    resolveSlotIndex(timeStr) {
+        const window = this.parseServiceWindow(timeStr);
+        if (!window) return null;
+        const idx = this.serviceSlotWindows.findIndex(slot => slot.start === window.start && slot.end === window.end);
+        return idx >= 0 ? idx : null;
+    },
+
+    taskConflictsWithTime(task, timeStr) {
+        const target = this.parseServiceWindow(timeStr);
+        if (!target || !task) return false;
+        const taskWindow = task.service_window || this.parseServiceWindow(task.service_time);
+        if (!taskWindow) return false;
+        return target.start <= taskWindow.end && taskWindow.start <= target.end;
+    },
+
     getSlotMeta(slotName) {
-        return this.slotCatalog[slotName] || null;
+        if (this.slotCatalog[slotName]) return this.slotCatalog[slotName];
+        const idx = this.resolveSlotIndex(slotName);
+        return idx === null ? null : (this.slotCatalog[idx] || null);
     },
 
     get selectedOrderMinutes() {
@@ -119,9 +168,12 @@
             if (res.ok) {
                 const data = await res.json();
                 this.techSchedules = data.technicians || [];
+            } else {
+                window.showFetchError(res, 'Gagal memuat jadwal teknisi. Silakan coba lagi.');
             }
         } catch (e) {
             console.error(e);
+            window.showToast('Gagal terhubung ke server saat memuat jadwal teknisi.', 'error', 7000);
         } finally {
             this.loadingSchedules = false;
         }
@@ -131,14 +183,14 @@
         if (!this.assignTechId || !this.assignTime) return null;
         const tech = this.techSchedules.find(t => t.id == this.assignTechId);
         if (!tech || !tech.tasks) return null;
-        return tech.tasks.find(task => task.service_time === this.assignTime);
+        return tech.tasks.find(task => this.taskConflictsWithTime(task, this.assignTime)) || null;
     },
 
     get selectedTechOtherTasks() {
         if (!this.assignTechId || !this.assignTime) return [];
         const tech = this.techSchedules.find(t => t.id == this.assignTechId);
         if (!tech || !tech.tasks) return [];
-        return tech.tasks.filter(task => task.service_time !== this.assignTime);
+        return tech.tasks.filter(task => !this.taskConflictsWithTime(task, this.assignTime));
     },
 
     get workloadWarnings() {
@@ -198,7 +250,7 @@
             return tech.name + ' - Tersedia (0 Tugas)';
         }
         const unitInfo = (schedule.total_ac_units || 0) + ' Unit AC';
-        const hasSlotConflict = schedule.tasks.some(task => task.service_time === this.assignTime);
+        const hasSlotConflict = schedule.tasks.some(task => this.taskConflictsWithTime(task, this.assignTime));
         if (hasSlotConflict) {
             return tech.name + ' - [BENTROK di Sesi Ini] (' + schedule.task_count + ' tugas \u2022 ' + unitInfo + ')';
         }
@@ -209,6 +261,12 @@
         if (method === 'qris') return 'QRIS';
         if (method === 'cash') return 'Tunai (Cash)';
         return 'Transfer Bank';
+    },
+
+    // Teknisi sedang bentrok bila sudah punya tugas aktif di tanggal & sesi yang dipilih.
+    techHasConflict(tech) {
+        const schedule = this.techSchedules.find(t => t.id == tech.id);
+        return !!(schedule && schedule.tasks && schedule.tasks.some(task => this.taskConflictsWithTime(task, this.assignTime)));
     },
 
     openPay(order) {
@@ -250,25 +308,26 @@
     }
 }">
 
-    <!-- Header Meja Admin -->
-    <div class="bg-white rounded-2xl border border-[#D6D3C9] border-t-4 border-t-[#164236] p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5">
-        <div class="space-y-1">
-            <span class="block text-xs font-bold uppercase tracking-wider text-[#164236]">
-                Meja Operasional
-            </span>
-            <h1 class="text-xl sm:text-2xl font-bold text-[#111827] leading-snug">Meja Kerja Operasional Servis AC</h1>
-            <p class="text-sm text-[#374151]">Penjadwalan teknisi, pemantauan pekerjaan di masjid, dan verifikasi pelunasan.</p>
+    <!-- Header Meja Admin Bersih Sesuai Panduan Section 5.3 -->
+    <div class="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Meja Kerja Operasional Servis AC</h1>
+            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Penjadwalan teknisi, pemantauan pekerjaan di masjid, dan verifikasi pelunasan.</p>
         </div>
-        <div class="w-full sm:w-auto shrink-0 flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1.5 bg-[#FAF9F6] sm:bg-transparent border border-[#E7E5DC] sm:border-0 rounded-xl px-3 py-2 sm:p-0 text-xs sm:text-sm">
-            <span class="text-[#164236] font-bold sm:px-3 sm:py-1.5 sm:bg-[#EBF2EE] sm:rounded-xl sm:border sm:border-[#164236]/20 whitespace-nowrap">
-                {{ now()->locale('id')->translatedFormat('l, d F Y') }}
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="px-3 py-1.5 bg-[#EBF2EE] text-[#1E3E34] font-semibold rounded-md border border-[#1E3E34]/20">
+                {{ now()->translatedFormat('l, d F Y') }}
             </span>
-            <span class="text-right min-w-0 leading-tight">
-                <span class="block sm:inline text-[11px] sm:text-sm text-[#374151] font-medium">
-                    Petugas<span class="hidden sm:inline">:</span>
-                </span>
-                <strong class="block sm:inline text-[#111827] truncate">{{ Auth::user()->name }}</strong>
-            </span>
+            <span class="text-gray-500 font-medium">Petugas: <strong>{{ Auth::user()->name }}</strong></span>
+            <form method="POST" action="{{ route('admin.demo.toggle') }}" class="inline">
+                @csrf
+                <input type="hidden" name="enabled" value="{{ $demoMode ? '0' : '1' }}">
+                <button type="submit"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold rounded-md border transition-colors cursor-pointer {{ $demoMode ? 'bg-green-50 text-green-700 border-green-300 hover:bg-green-100' : 'bg-gray-50 text-gray-600 border-gray-300 hover:bg-gray-100' }}">
+                    <span class="w-2 h-2 rounded-full {{ $demoMode ? 'bg-green-500' : 'bg-gray-400' }}"></span>
+                    Mode Demo: {{ $demoMode ? 'ON' : 'OFF' }}
+                </button>
+            </form>
         </div>
     </div>
 
@@ -559,7 +618,7 @@
                             @if($order->photos->isNotEmpty())
                                 <button type="button"
                                         @click="openPhotos({{ Js::from($order->photos) }}, '{{ $order->order_number }}')"
-                                        class="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-[#D6D3C9] hover:border-[#164236] hover:bg-[#EBF2EE] text-[#111827] font-bold text-xs cursor-pointer transition-colors">
+                                        class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white border border-[#D6D3C9] hover:border-[#164236] hover:bg-[#EBF2EE] text-[#111827] font-bold text-xs cursor-pointer transition-colors">
                                     <svg class="w-3.5 h-3.5 text-[#164236] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
                                     </svg>
@@ -573,7 +632,7 @@
                                         @else
                                             @click="openPay({{ Js::from($order) }})"
                                         @endif
-                                        class="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#E0F2FE] border border-[#7DD3FC] hover:bg-[#BAE6FD] text-[#0369A1] font-bold text-xs cursor-pointer transition-colors">
+                                        class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#E0F2FE] border border-[#7DD3FC] hover:bg-[#BAE6FD] text-[#0369A1] font-bold text-xs cursor-pointer transition-colors">
                                     @if($order->payment_method === 'cash')
                                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z" />
@@ -692,7 +751,7 @@
                             <span class="text-xs font-semibold text-[#B91C1C]">Pesanan Dibatalkan</span>
                             <button type="button"
                                     @click="openDeleteCancelled({{ Js::from($order) }})"
-                                    class="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-red-300 bg-white text-red-700 hover:bg-red-50 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap">
+                                    class="min-h-[44px] px-3.5 py-1.5 rounded-xl border border-red-300 bg-white text-red-700 hover:bg-red-50 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap">
                                 Hapus Fiktif
                             </button>
                         </div>
@@ -700,7 +759,7 @@
 
                     <button type="button"
                             @click="openHistory({{ Js::from($mobileHistoryPayload) }}, {{ Js::from($order->order_number) }}, {{ Js::from($order->masjid->name ?? '') }})"
-                            class="w-full min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors {{ $mobileHasServiceAdjustment ? 'border-[#C68B2C]/70 bg-[#FEF7E6] hover:bg-[#FDEBC2] text-[#925E12]' : 'border-[#D6D3C9] bg-[#FAF9F6] hover:bg-[#FEF7E6] text-[#374151] hover:text-[#925E12]' }}">
+                            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors {{ $mobileHasServiceAdjustment ? 'border-[#C68B2C]/70 bg-[#FEF7E6] hover:bg-[#FDEBC2] text-[#925E12]' : 'border-[#D6D3C9] bg-[#FAF9F6] hover:bg-[#FEF7E6] text-[#374151] hover:text-[#925E12]' }}">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                         </svg>
@@ -718,7 +777,7 @@
                 @if(!empty($search))
                     <p>Tidak ditemukan pesanan untuk pencarian <strong class="text-[#111827]">"{{ $search }}"</strong> pada tab ini.</p>
                     <a href="{{ route('admin.dashboard', ['tab' => $activeTab]) }}"
-                       class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-semibold text-sm text-decoration-none">
+                       class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-semibold text-sm text-decoration-none">
                         Reset Pencarian
                     </a>
                 @else
@@ -844,7 +903,7 @@
                                         @if($order->photos->isNotEmpty())
                                             <button type="button"
                                                     @click="openPhotos({{ Js::from($order->photos) }}, '{{ $order->order_number }}')"
-                                                    class="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F6F5F0] border border-[#D6D3C9] hover:border-[#164236] hover:bg-[#EBF2EE] text-[#111827] font-bold text-xs cursor-pointer transition-colors">
+                                                    class="min-h-[44px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F6F5F0] border border-[#D6D3C9] hover:border-[#164236] hover:bg-[#EBF2EE] text-[#111827] font-bold text-xs cursor-pointer transition-colors">
                                                 <svg class="w-3.5 h-3.5 text-[#164236] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
                                                 </svg>
@@ -858,7 +917,7 @@
                                                     @else
                                                         @click="openPay({{ Js::from($order) }})"
                                                     @endif
-                                                    class="min-h-[34px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E0F2FE] border border-[#7DD3FC] text-[#0369A1] hover:bg-[#BAE6FD] font-bold text-xs cursor-pointer transition-colors">
+                                                    class="min-h-[44px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E0F2FE] border border-[#7DD3FC] text-[#0369A1] hover:bg-[#BAE6FD] font-bold text-xs cursor-pointer transition-colors">
                                                 @if($order->payment_method === 'cash')
                                                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
                                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z" />
@@ -927,11 +986,15 @@
                             <td class="py-4 px-4 text-right">
                                 <div class="w-[198px] ml-auto flex flex-col items-stretch gap-1.5">
                                     @if($order->status === 'pesanan_baru')
-                                        <div class="w-full space-y-1.5">
-                                            <button type="button"
-                                                    @click="openAssign({{ Js::from($order) }})"
-                                                    class="btn-cta-sheen w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-[#164236] hover:bg-[#103128] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap">
-                                                Tugaskan Teknisi
+                                        <button type="button" 
+                                                @click="openAssign({{ Js::from($order) }})"
+                                                class="px-3 py-1.5 rounded-md bg-[#1E3E34] hover:bg-[#142B24] text-white font-medium text-xs transition-colors cursor-pointer">
+                                            Tugaskan
+                                        </button>
+                                        <form method="POST" action="{{ route('admin.order.cancel', $order->id) }}" data-confirm='{ "title": "Batalkan Pesanan", "message": "Batalkan pesanan ini?", "confirmLabel": "Ya, batalkan", "cancelLabel": "Batal" }' class="inline">
+                                            @csrf
+                                            <button type="submit" class="px-2 py-1.5 text-gray-500 hover:text-red-700 text-xs font-medium cursor-pointer">
+                                                Batal
                                             </button>
                                             <div class="flex items-center gap-1.5">
                                                 <a href="{{ $order->waVerificationUrl() }}"
@@ -1025,7 +1088,7 @@
                                     <div class="space-y-3">
                                         <p>Tidak ditemukan pesanan untuk pencarian <strong class="text-[#111827]">"{{ $search }}"</strong> pada tab ini.</p>
                                         <a href="{{ route('admin.dashboard', ['tab' => $activeTab]) }}"
-                                           class="inline-flex items-center justify-center min-h-[40px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-semibold text-sm text-decoration-none">
+                                           class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-semibold text-sm text-decoration-none">
                                             Reset Pencarian
                                         </a>
                                     </div>
@@ -1050,9 +1113,9 @@
     <!-- ========================================================================= -->
     <div x-show="showAssignModal"
          x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50">
         <div @click.away="showAssignModal = false"
-             class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+             class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
 
             <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E7E5DC]">
                 <h3 class="text-base sm:text-lg font-bold text-[#111827]">
@@ -1139,7 +1202,9 @@
                                 :class="selectedTechConflict ? 'border-red-500 focus:border-red-600' : 'border-[#A8A29E] focus:border-[#164236]'">
                             <option value="">-- Pilih Teknisi --</option>
                             @foreach($technicians as $tech)
-                                <option value="{{ $tech->id }}" x-text="getTechOptionLabel({{ Js::from($tech) }})">
+                                <option value="{{ $tech->id }}" 
+                                        :disabled="techHasConflict({{ Js::from($tech) }})"
+                                        x-text="getTechOptionLabel({{ Js::from($tech) }})">
                                     {{ $tech->name }} ({{ $tech->phone }})
                                 </option>
                             @endforeach
@@ -1181,7 +1246,7 @@
                         <div x-show="!selectedTechConflict && workloadWarnings.length > 0" x-cloak class="p-3.5 bg-[#FEF7E6] border border-[#C68B2C]/60 rounded-xl text-xs sm:text-sm text-[#925E12] space-y-1.5">
                             <div class="flex items-center justify-between gap-2">
                                 <strong class="font-bold block">Perhatian Estimasi Durasi &amp; Beban Unit</strong>
-                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#C68B2C] text-white shrink-0">PERINGATAN</span>
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#925E12] text-white shrink-0">PERINGATAN</span>
                             </div>
                             <ul class="list-disc list-inside text-xs space-y-1">
                                 <template x-for="(warning, idx) in workloadWarnings" :key="idx">
@@ -1200,11 +1265,11 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
-                        <button type="button" @click="showAssignModal = false" class="min-h-[46px] px-4 py-2 text-sm font-bold text-[#111827] border border-[#A8A29E] hover:bg-[#F6F5F0] rounded-xl cursor-pointer">Batal</button>
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                        <button type="button" @click="showAssignModal = false" class="w-full sm:w-auto min-h-[46px] px-4 py-2 text-sm font-bold text-[#111827] border border-[#A8A29E] hover:bg-[#F6F5F0] rounded-xl cursor-pointer">Batal</button>
                         <button type="submit"
                                 :disabled="selectedTechConflict"
-                                class="btn-cta-sheen min-h-[46px] px-5 py-2 text-sm font-bold text-white rounded-xl transition-colors"
+                                class="btn-cta-sheen w-full sm:w-auto min-h-[46px] px-5 py-2 text-sm font-bold text-white rounded-xl transition-colors"
                                 :class="selectedTechConflict ? 'opacity-50 cursor-not-allowed bg-gray-400' : 'bg-[#164236] hover:bg-[#103128] cursor-pointer'">
                             Simpan Penugasan
                         </button>
@@ -1264,7 +1329,7 @@
 
                             <button type="button"
                                     @click="openLightbox('/storage/' + selectedOrder.payment_proof, 'Bukti Pembayaran - ' + selectedOrder.order_number)"
-                                    class="w-full min-h-[40px] px-3 py-2 rounded-xl bg-white hover:bg-[#EBF2EE] border border-[#164236]/40 text-[#164236] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                                    class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white hover:bg-[#EBF2EE] border border-[#164236]/40 text-[#164236] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
                                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607ZM10.5 7.5v6m3-3h-6" />
                                 </svg>
@@ -1320,34 +1385,103 @@
                                 <button type="button"
                                         @click="selectedOrder.payment_method = 'transfer'"
                                         :class="selectedOrder.payment_method === 'transfer' ? 'border-[#164236] bg-[#EBF2EE] text-[#164236] font-bold' : 'border-[#D6D3C9] bg-white text-[#111827] hover:bg-[#F6F5F0] font-semibold'"
-                                        class="min-h-[38px] px-2 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer">
+                                        class="min-h-[44px] px-2 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer">
                                     Transfer Bank
                                 </button>
                                 <button type="button"
                                         @click="selectedOrder.payment_method = 'qris'"
                                         :class="selectedOrder.payment_method === 'qris' ? 'border-[#164236] bg-[#EBF2EE] text-[#164236] font-bold' : 'border-[#D6D3C9] bg-white text-[#111827] hover:bg-[#F6F5F0] font-semibold'"
-                                        class="min-h-[38px] px-2 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer">
+                                        class="min-h-[44px] px-2 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer">
                                     QRIS
                                 </button>
                                 <button type="button"
                                         @click="selectedOrder.payment_method = 'cash'"
                                         :class="selectedOrder.payment_method === 'cash' ? 'border-[#164236] bg-[#EBF2EE] text-[#164236] font-bold' : 'border-[#D6D3C9] bg-white text-[#111827] hover:bg-[#F6F5F0] font-semibold'"
-                                        class="min-h-[38px] px-2 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer">
+                                        class="min-h-[44px] px-2 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer">
                                     Tunai
                                 </button>
                             </div>
                         </div>
                     </div>
 
-                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
-                        <button type="button"
-                                @click="showPayModal = false"
-                                class="w-full sm:w-auto min-h-[44px] px-4 py-2 text-sm font-bold text-[#111827] border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] rounded-xl cursor-pointer transition-colors">
-                            Batal
-                        </button>
-                        <button type="submit"
-                                class="btn-cta-sheen w-full sm:w-auto min-h-[46px] px-5 py-2.5 text-sm font-bold text-white bg-[#164236] hover:bg-[#103128] rounded-xl cursor-pointer transition-colors shadow-xs">
-                            Verifikasi Lunas &amp; Buat Kuitansi
+                    <!-- Identitas Pembayar & Validasi Jika Berbeda dari Contact Person -->
+                    <div class="p-3.5 rounded-xl border space-y-2.5"
+                         :class="isDifferentPayer ? 'bg-[#FEF7E6] border-[#C68B2C]/70' : 'bg-[#FAF9F6] border-[#D6D3C9]'">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="block text-xs font-bold text-[#111827] uppercase tracking-wider">Identitas Pembayar</span>
+                            <span x-show="isDifferentPayer" x-cloak class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#925E12] text-white shrink-0">BERBEDA DARI PIC</span>
+                        </div>
+                        <p class="text-xs text-[#374151]">
+                            Contact Person (PIC) DKM: <strong class="text-[#111827]" x-text="selectedOrder.masjid?.pic_name || '-'"></strong>
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div class="space-y-1">
+                                <label for="admin_payer_name" class="block text-xs font-semibold text-[#111827]">Nama Pembayar</label>
+                                <input type="text" id="admin_payer_name" name="payer_name" maxlength="100"
+                                       x-model="selectedOrder.payer_name"
+                                       placeholder="Nama yang menyerahkan/mentransfer"
+                                       class="w-full min-h-[42px] px-3 py-2 rounded-lg border border-[#78716C] text-xs sm:text-sm text-[#111827] placeholder-[#374151] outline-none focus:border-[#164236] bg-white">
+                            </div>
+                            <div class="space-y-1">
+                                <label for="admin_payer_relation" class="block text-xs font-semibold text-[#111827]">Hubungan dengan DKM</label>
+                                <select id="admin_payer_relation" name="payer_relation" x-model="selectedOrder.payer_relation"
+                                        class="w-full min-h-[42px] px-3 py-2 rounded-lg border border-[#78716C] text-xs sm:text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
+                                    <option value="">-- Pilih --</option>
+                                    @foreach(['Contact Person (PIC)', 'Bendahara DKM', 'Ketua DKM', 'Sekretaris DKM', 'Marbot / Jamaah', 'Lainnya'] as $relationOption)
+                                        <option value="{{ $relationOption }}">{{ $relationOption }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div x-show="isDifferentPayer" x-cloak class="p-3 rounded-lg bg-white border border-[#C68B2C]/60 space-y-2">
+                            <p class="text-xs text-[#925E12] leading-relaxed">
+                                Pembayaran dilakukan/dilaporkan oleh orang yang berbeda dari contact person DKM. Pastikan dana sudah diterima dan valid sebelum menandai lunas.
+                            </p>
+                            <label class="flex items-start gap-2 text-xs font-bold text-[#111827] cursor-pointer">
+                                <input type="checkbox" name="payer_verified" value="1" class="mt-0.5 w-4 h-4 accent-[#164236]">
+                                <span>Saya sudah memvalidasi pembayaran dari pembayar ini dan menyatakan dana diterima dengan benar.</span>
+                            </label>
+                        </div>
+                        @error('payer_verified')
+                            <p class="text-xs font-semibold text-red-700">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <!-- Pilih Metode Bayar -->
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-medium text-gray-800">Konfirmasi Metode Pembayaran:</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="border border-gray-300 rounded-lg p-2.5 text-center cursor-pointer text-xs font-medium hover:border-[#1E3E34]"
+                                   :class="selectedOrder.payment_method === 'transfer' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold' : ''">
+                                <input type="radio" name="payment_method" value="transfer" x-model="selectedOrder.payment_method" class="mb-1 block mx-auto">
+                                <span>Transfer</span>
+                            </label>
+                            <label class="border border-gray-300 rounded-lg p-2.5 text-center cursor-pointer text-xs font-medium hover:border-[#1E3E34]"
+                                   :class="selectedOrder.payment_method === 'qris' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold' : ''">
+                                <input type="radio" name="payment_method" value="qris" x-model="selectedOrder.payment_method" class="mb-1 block mx-auto">
+                                <span>QRIS</span>
+                            </label>
+                            <label class="border border-gray-300 rounded-lg p-2.5 text-center cursor-pointer text-xs font-medium hover:border-[#1E3E34]"
+                                   :class="selectedOrder.payment_method === 'cash' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold' : ''">
+                                <input type="radio" name="payment_method" value="cash" x-model="selectedOrder.payment_method" class="mb-1 block mx-auto">
+                                <span>Tunai</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- H2: Password confirmation for payment verification -->
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-medium text-gray-800">Konfirmasi Kata Sandi Admin:</label>
+                        <input type="password" name="password" required
+                               class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white"
+                               placeholder="Masukkan kata sandi Anda untuk verifikasi">
+                        <p class="text-[11px] text-gray-500">Wajib diisi untuk memverifikasi pembayaran dan menerbitkan kuitansi.</p>
+                    </div>
+
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-2">
+                        <button type="button" @click="showPayModal = false" class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg cursor-pointer">Batal</button>
+                        <button type="submit" class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 text-xs font-semibold text-white bg-[#1E3E34] hover:bg-[#142B24] rounded-lg cursor-pointer transition-colors">
+                            Verifikasi Lunas & Buat Kuitansi
                         </button>
                     </div>
                 </form>
@@ -1361,8 +1495,8 @@
     <div x-show="showPhotosModal"
          x-cloak
          @click.self="showPhotosModal = false"
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-2xl w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60">
+        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-2xl w-full p-4 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
 
             <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E7E5DC]">
                 <div>
@@ -1394,13 +1528,13 @@
                                 Ketuk Perbesar
                             </span>
                         </div>
-                        <div class="p-3 text-sm space-y-2">
-                            <p class="text-[#111827] font-semibold" x-text="photo.caption || 'Tanpa keterangan'"></p>
-                            <div class="flex items-center justify-end pt-2 border-t border-[#E7E5DC]">
-                                <form :action="'/admin/order/foto/' + photo.id" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus foto bukti servis ini?')">
+                        <div class="p-3 text-xs space-y-2">
+                            <p class="text-gray-800 font-medium" x-text="photo.caption || 'Tanpa keterangan'"></p>
+                            <div class="flex items-center justify-end pt-1.5 border-t border-gray-100">
+                                <form :action="'/admin/order/foto/' + photo.id" method="POST" data-confirm='{ "title": "Hapus Foto Bukti", "message": "Apakah Anda yakin ingin menghapus foto bukti servis ini?", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="min-h-[38px] px-3 py-1 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 font-bold text-xs cursor-pointer">
+                                    <button type="submit" class="min-h-[44px] px-3 py-1 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 font-bold text-xs cursor-pointer">
                                         Hapus Foto
                                     </button>
                                 </form>
@@ -1425,8 +1559,8 @@
          x-cloak
          @click.self="showCancelModal = false"
          class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl">
-            <div class="flex items-center justify-between pb-3 border-b border-[#E7E5DC]">
+        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E7E5DC]">
                 <div>
                     <span class="block text-[11px] font-bold uppercase tracking-wider text-[#B91C1C]">Penanganan Pesanan</span>
                     <h3 class="text-lg font-bold text-[#111827]">Batalkan Pesanan</h3>
@@ -1434,7 +1568,7 @@
                 <button type="button"
                         @click="showCancelModal = false"
                         aria-label="Tutup modal batal"
-                        class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors">
+                        class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                     </svg>
@@ -1465,7 +1599,7 @@
                                 <button type="button"
                                         @click="cancelReason = '{{ $presetReason }}'"
                                         :class="cancelReason === '{{ $presetReason }}' ? 'border-[#164236] bg-[#EBF2EE] text-[#164236]' : 'border-[#D6D3C9] bg-[#FAF9F6] text-[#374151] hover:bg-[#F6F5F0]'"
-                                        class="px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer transition-colors">
+                                        class="min-h-[44px] px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors">
                                     {{ $presetReason }}
                                 </button>
                             @endforeach
@@ -1479,14 +1613,14 @@
                                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
                     </div>
 
-                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
                         <button type="button"
                                 @click="showCancelModal = false"
-                                class="min-h-[44px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm font-bold cursor-pointer transition-colors">
+                                class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm font-bold cursor-pointer transition-colors">
                             Kembali
                         </button>
                         <button type="submit"
-                                class="min-h-[44px] px-5 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-bold cursor-pointer transition-colors">
+                                class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-bold cursor-pointer transition-colors">
                             Konfirmasi Batalkan
                         </button>
                     </div>
@@ -1502,8 +1636,8 @@
          x-cloak
          @click.self="showDeleteCancelledModal = false"
          class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl">
-            <div class="flex items-center justify-between pb-3 border-b border-[#E7E5DC]">
+        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E7E5DC]">
                 <div>
                     <span class="block text-[11px] font-bold uppercase tracking-wider text-[#B91C1C]">Bersihkan Arsip</span>
                     <h3 class="text-lg font-bold text-[#111827]">Hapus Permanen Pesanan?</h3>
@@ -1511,7 +1645,7 @@
                 <button type="button"
                         @click="showDeleteCancelledModal = false"
                         aria-label="Tutup modal hapus"
-                        class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors">
+                        class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                     </svg>
@@ -1542,14 +1676,14 @@
                         </span>
                     </label>
 
-                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
                         <button type="button"
                                 @click="showDeleteCancelledModal = false"
-                                class="min-h-[44px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm font-bold cursor-pointer transition-colors">
+                                class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm font-bold cursor-pointer transition-colors">
                             Batal
                         </button>
                         <button type="submit"
-                                class="min-h-[44px] px-5 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-bold cursor-pointer transition-colors">
+                                class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-bold cursor-pointer transition-colors">
                             Ya, Hapus Permanen
                         </button>
                     </div>

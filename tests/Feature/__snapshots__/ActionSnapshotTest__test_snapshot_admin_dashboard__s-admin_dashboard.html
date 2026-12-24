@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-[#F6F5F0]">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="csrf-token" content="TOKEN">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Meja Operasional Admin - Herlink</title>
+
+    </head>
+<body class="min-h-full font-sans antialiased text-[#111827] bg-[#F6F5F0] flex flex-col justify-between selection:bg-[#164236] selection:text-white">
+
+    <!-- Bilah Navigasi Atas (Header Hijau Zamrud + Garis Emas) -->
+    <header class="emerald-lattice-bg bg-[#164236] text-white border-b-[3px] border-[#C68B2C] sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 select-none">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F2C96B] flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+                    <img src="http://localhost:8000/images/posyantek.png" alt="Logo Forum Posyantek Kota Bekasi" class="w-full h-full object-contain rounded-full">
+                </div>
+                <div class="min-w-0">
+                    <span class="block text-base sm:text-lg font-bold text-white leading-tight truncate">Service AC Herlink</span>
+                    <span class="block text-[11px] sm:text-xs font-normal text-[#D8E7DF] truncate">Perawatan Pendingin Ruang Ibadah</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3 md:gap-4 lg:gap-5 shrink-0">
+                                                            <nav class="hidden xl:flex items-center gap-1 bg-[#EBF2EE] p-1 rounded-lg text-sm font-medium">
+                            <a href="http://localhost:8000/admin" class="px-3 py-1.5 rounded-md transition-colors bg-[#1E3E34] text-white font-semibold">
+                                Meja Operasional
+                            </a>
+                            <a href="http://localhost:8000/admin/masjids" class="px-3 py-1.5 rounded-md transition-colors text-gray-700 hover:text-gray-900">
+                                Data Masjid &amp; AC
+                            </a>
+                            <a href="http://localhost:8000/admin/users" class="px-3 py-1.5 rounded-md transition-colors text-gray-700 hover:text-gray-900">
+                                Akun Petugas
+                            </a>
+                            <a href="http://localhost:8000/admin/activity-logs" class="px-3 py-1.5 rounded-md transition-colors text-gray-700 hover:text-gray-900">
+                                Log Aktivitas
+                            </a>
+                        </nav>
+
+                        <div class="hidden xl:block w-px h-7 bg-white/20 shrink-0" aria-hidden="true"></div>
+                                    
+                <!-- Menu Aksi Tablet & Desktop (Inline Lengkap) -->
+                <div class="hidden sm:flex items-center gap-3 lg:gap-4">
+                                            <div class="text-right max-w-[170px]">
+                            <span class="block text-[11px] font-semibold uppercase tracking-wider text-[#D8E7DF]/90 leading-tight">
+                                Admin Pengelola
+                            </span>
+                            <span class="block text-sm font-bold text-white leading-tight mt-1 truncate">
+                                Admin Uji
+                            </span>
+                        </div>
+
+                        <button type="button" data-open-logout-dialog class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#991B1B]/70 hover:bg-[#DC2626] border border-[#FCA5A5]/45 shadow-xs transition-all cursor-pointer whitespace-nowrap">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"></path>
+                            </svg>
+                            <span>Keluar</span>
+                        </button>
+                                    </div>
+
+                <!-- Menu Ringkas Mobile (1 Tombol Ikon + Popover Aksi) -->
+                                    <div class="sm:hidden">
+                        <button type="button" id="mobile-header-menu-trigger" popovertarget="mobile-header-menu" popovertargetaction="toggle" aria-controls="mobile-header-menu" aria-expanded="false" aria-label="Buka menu" class="mobile-menu-trigger w-[42px] h-[42px] rounded-xl border border-white/30 bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center shadow-xs transition-all cursor-pointer shrink-0">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"></path>
+                            </svg>
+                        </button>
+
+                        <div id="mobile-header-menu" popover="auto" class="mobile-header-popover bg-white text-[#111827] rounded-2xl border-2 border-[#D6D3C9] shadow-xl p-3 space-y-2.5">
+                                                            <div class="p-3 rounded-xl bg-[#F6F5F0] border border-[#D6D3C9]">
+                                    <span class="block text-[11px] font-bold uppercase tracking-wider text-[#374151]">
+                                        Admin Pengelola
+                                    </span>
+                                    <strong class="block text-sm font-bold text-[#111827] mt-0.5 truncate">
+                                        Admin Uji
+                                    </strong>
+                                </div>
+                            
+                                                            <button type="button" data-open-logout-dialog class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border-2 border-[#FCA5A5] font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"></path>
+                                    </svg>
+                                    <span>Keluar</span>
+                                </button>
+                                                    </div>
+                    </div>
+                            </div>
+        </div>
+
+                                    <nav aria-label="Navigasi admin" class="xl:hidden bg-[#0F2F26] border-t border-white/15 px-2.5 py-2">
+                    <div class="grid grid-cols-4 gap-1 bg-white/10 border border-white/20 p-1 rounded-xl">
+                        <a href="http://localhost:8000/admin" aria-current="page" class="min-h-[44px] px-1.5 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-xs transition-all whitespace-nowrap bg-white text-[#164236] font-bold shadow-xs ring-1 ring-[#F2C96B]/80">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25Z"></path>
+                            </svg>
+                            <span>Operasional</span>
+                        </a>
+                        <a href="http://localhost:8000/admin/masjids" class="min-h-[44px] px-1.5 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-xs transition-all whitespace-nowrap text-white/85 hover:text-white hover:bg-white/10 font-semibold">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"></path>
+                            </svg>
+                            <span>Masjid</span>
+                        </a>
+                        <a href="http://localhost:8000/admin/users" class="min-h-[44px] px-1.5 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-xs transition-all whitespace-nowrap text-white/85 hover:text-white hover:bg-white/10 font-semibold">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"></path>
+                            </svg>
+                            <span>Petugas</span>
+                        </a>
+                        <a href="http://localhost:8000/admin/activity-logs" class="min-h-[44px] px-1.5 py-1.5 rounded-lg flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[11px] sm:text-xs transition-all whitespace-nowrap text-white/85 hover:text-white hover:bg-white/10 font-semibold">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
+                            </svg>
+                            <span>Log</span>
+                        </a>
+                    </div>
+                </nav>
+                        </header>
+
+    <!-- Notifikasi Toast -->
+    <div x-data="{ labels: { success: 'Berhasil', error: 'Gagal', warning: 'Peringatan', info: 'Info' } }" x-init="
+                                                                                                    ">
+    <div class="toasts-container" aria-live="polite" aria-atomic="true" role="alert">
+        <template x-for="toast in Alpine.store('toast').toasts" :key="toast.id">
+            <div x-show="true" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-x-[100%] translate-y-[-4px]" x-transition:enter-end="opacity-100 translate-x-0 translate-y-0" x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 translate-x-0" x-transition:leave-end="opacity-0 translate-x-[120%]" :data-type="toast.type" class="toast">
+                <div class="toast-icon flex items-center justify-center">
+                    <svg x-show="toast.type === 'success'" class="w-5 h-5 text-green-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    <svg x-show="toast.type === 'error'" class="w-5 h-5 text-red-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <svg x-show="toast.type === 'warning'" class="w-5 h-5 text-amber-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                    </svg>
+                    <svg x-show="toast.type === 'info'" class="w-5 h-5 text-blue-600" fill="none" viewbox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div class="toast-body">
+                    <p class="toast-title" x-text="labels[toast.type] || 'Info'"></p>
+                    <p class="toast-message" x-text="toast.message"></p>
+                </div>
+                <button type="button" class="toast-close" aria-label="Tutup notifikasi">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        </template>
+    </div>
+</div>
+
+    <!-- Konfirmasi Popup -->
+    <div x-data>
+    <template x-if="Alpine.store('confirm').active !== null">
+    <div x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="confirm-backdrop fixed inset-0 z-60 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="confirm-modal w-full max-w-xs max-h-[90vh] flex flex-col overflow-hidden">
+            <button type="button" class="confirm-close-btn" aria-label="Tutup konfirmasi">
+                <span aria-hidden="true">&times;</span>
+                <span class="sr-only">Tutup konfirmasi</span>
+            </button>
+
+            <div class="confirm-header p-5 pb-3 flex items-center gap-3">
+                <div class="confirm-icon flex items-center justify-center w-6 h-6 rounded bg-red-50 text-red-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewbox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.36.37 2.9.867 4.028l2.75 2.75c.176.176.428.257.732.257h.589c.839 0 1.29-.448 1.485-.74l1.849-2.011c.729-.794 1.468-1.733 2.107-2.512a3.506 3.506 0 0 1 4.726 0c.818.818 1.482 1.841 2.045 2.621l1.849 2.011c.195.292.646.74 1.484.74h.589c.305 0 .556-.081.732-.257l2.75-2.75c.497-1.128 1.733-2.668.867-4.028a2.26 2.26 0 0 0-2.003-2.227c-1.73-.123-2.379.877-2.027 2.217l-.001.012-.012.001-.028.03c-.849.945-1.951 1.39-3.076 1.39h-.59c-1.126 0-2.228-.445-3.077-1.39l-.028-.03c-.229-.256-.368-.49-.408-.577a2.27 2.27 0 0 0-1.6-1.294c-1.07-.769-.297-2.34.376-2.227l2.75 2.75c.176.176.428.257.732.257h.589c.839 0 1.29-.448 1.485-.74l1.849-2.011c.729-.794 1.468-1.733 2.107-2.512a3.506 3.506 0 0 1 4.726 0c.818.818 1.482 1.841 2.045 2.621l1.849 2.011c.195.292.646.74 1.484.74h.589c.305 0 .556-.081.732-.257l2.75-2.75c.497-1.128 1.733-2.668.867-4.028a2.26 2.26 0 0 0-2.003-2.227c-1.73-.123-2.379.877-2.027 2.217l-.001.012-.012.001-.028.03c-.849.945-1.951 1.39-3.076 1.39h-.59c-1.126 0-2.228-.445-3.077-1.39l-.028-.03c-.229-.256-.368-.49-.408-.577a2.27 2.27 0 0 0-1.6-1.294c-1.07-.769-.297-2.34.376-2.227z"></path>
+                    </svg>
+                </div>
+                <h3 id="confirm-title" class="confirm-title text-lg font-bold text-[#111827]" x-text="Alpine.store('confirm').active.title"></h3>
+            </div>
+
+            <div class="confirm-body p-5 pt-0 text-[#4B5563] text-sm leading-relaxed" x-text="Alpine.store('confirm').active.message"></div>
+
+            <div class="confirm-actions p-5 pt-0 border-t border-gray-100 flex justify-end gap-3">
+                <button type="button" class="confirm-btn confirm-btn-cancel px-5 py-1.5 bg-gray-100 text-gray-700 border border-gray-200 rounded-lg hover:bg-gray-200 hover:text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#1E3E34] focus:ring-offset-2 transition-colors">
+                    <span x-text="Alpine.store('confirm').active.cancelLabel || 'Batal'"></span>
+                </button>
+                <button type="button" class="confirm-btn confirm-btn-confirm px-5 py-1.5 bg-[#1E3E34] text-white rounded-lg hover:bg-[#142B24] focus:outline-none focus:ring-2 focus:ring-[#1E3E34] focus:ring-offset-2 transition-colors">
+                    <span x-text="Alpine.store('confirm').active.confirmLabel || 'Ya, hapus'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+    </template>
+</div>
+
+    <!-- Konten Halaman Utama -->
+    <main class="flex-1 max-w-5xl mx-auto px-3 sm:px-4 py-3 sm:py-6 w-full print:max-w-none print:p-0">
+        
+        <div class="space-y-5" closelightbox else showassignmodal="false;" showpaymodal="false;" showphotosmodal="false;" showcancelmodal="false;" showdeletecancelledmodal="false;" showhistorymodal="false;" x-data="{
+    showAssignModal: false,
+    showPayModal: false,
+    showPhotosModal: false,
+    showCancelModal: false,
+    showDeleteCancelledModal: false,
+    showHistoryModal: false,
+    editingPayMethod: false,
+    cancelReason: 'Order fiktif / nomor tidak dapat dikonfirmasi',
+    deleteFakeMasjid: false,
+    selectedOrder: null,
+    activePhotos: [],
+    activeOrderNumber: '',
+    activeHistoryLogs: [],
+    activeHistoryOrderNumber: '',
+    activeHistoryMasjidName: '',
+    activeLightboxUrl: '',
+    lightboxCaption: '',
+    assignDate: '',
+    assignTime: 'Pagi (08:30 - 11:30 WIB)',
+    assignTechId: '',
+    techSchedules: [],
+    loadingSchedules: false,
+    minutesPerUnit: 40,
+    slotCatalog: {
+        0: { index: 0, duration: 180, label: 'Pagi' },
+        1: { index: 1, duration: 120, label: 'Siang Ba\u0027da Dzuhur' },
+        2: { index: 2, duration: 90, label: 'Sore Ba\u0027da Ashar' },
+    },
+    serviceSlotWindows: [
+        { start: 510, end: 690 },
+        { start: 780, end: 900 },
+        { start: 960, end: 1050 },
+    ],
+    serviceTimeOptions: [
+        'Pagi (08:30 - 11:30 WIB)',
+        'Siang Ba\u0027da Dzuhur (13:00 - 15:00 WIB)',
+        'Sore Ba\u0027da Ashar (16:00 - 17:30 WIB)',
+    ],
+
+    get isFlexibleRequest() {
+        return (this.selectedOrder?.service_time || '').toLowerCase().includes('fleksibel');
+    },
+
+    get isDifferentPayer() {
+        const normalize = (str) =&gt; String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const payer = normalize(this.selectedOrder?.payer_name);
+        if (!payer) return false;
+        return payer !== normalize(this.selectedOrder?.masjid?.pic_name);
+    },
+
+    normalizeDateYmd(value) {
+        if (!value) return '';
+        const str = String(value).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+            return str;
+        }
+        const parsed = new Date(str);
+        if (!Number.isNaN(parsed.getTime())) {
+            const y = parsed.getFullYear();
+            const m = String(parsed.getMonth() + 1).padStart(2, '0');
+            const d = String(parsed.getDate()).padStart(2, '0');
+            return y + '-' + m + '-' + d;
+        }
+        return str.split('T')[0];
+    },
+
+    formatOrderDateIndo(dateStr) {
+        const ymd = this.normalizeDateYmd(dateStr);
+        if (!ymd) return 'Belum ditentukan DKM';
+        const parts = ymd.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) {
+            return ymd;
+        }
+        const localDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        return new Intl.DateTimeFormat('id-ID', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        }).format(localDate);
+    },
+
+    formatDuration(minutes) {
+        const mins = Math.max(0, Number(minutes) || 0);
+        const hours = Math.floor(mins / 60);
+        const rem = mins % 60;
+        if (hours === 0) return '\u00B1' + rem + ' menit';
+        if (rem === 0) return '\u00B1' + hours + ' jam';
+        return '\u00B1' + hours + ' jam ' + rem + ' menit';
+    },
+
+    parseServiceWindow(timeStr) {
+        const text = String(timeStr || '').trim();
+        if (!text || text.toLowerCase().includes('fleksibel')) return null;
+        const range = text.match(/(\d{1,2})[:.](\d{2})\s*[-&ndash;&mdash;]\s*(\d{1,2})[:.](\d{2})/);
+        if (range) {
+            const start = parseInt(range[1], 10) * 60 + parseInt(range[2], 10);
+            const end = parseInt(range[3], 10) * 60 + parseInt(range[4], 10);
+            return { start, end: Math.max(start, end) };
+        }
+        const single = text.match(/(\d{1,2})[:.](\d{2})/);
+        if (single) {
+            const point = parseInt(single[1], 10) * 60 + parseInt(single[2], 10);
+            for (const slot of this.serviceSlotWindows) {
+                if (point &gt;= slot.start &amp;&amp; point &lt;= slot.end) return { start: slot.start, end: slot.end };
+            }
+            return { start: point, end: point };
+        }
+        return null;
+    },
+
+    resolveSlotIndex(timeStr) {
+        const window = this.parseServiceWindow(timeStr);
+        if (!window) return null;
+        const idx = this.serviceSlotWindows.findIndex(slot =&gt; slot.start === window.start &amp;&amp; slot.end === window.end);
+        return idx &gt;= 0 ? idx : null;
+    },
+
+    taskConflictsWithTime(task, timeStr) {
+        const target = this.parseServiceWindow(timeStr);
+        if (!target || !task) return false;
+        const taskWindow = task.service_window || this.parseServiceWindow(task.service_time);
+        if (!taskWindow) return false;
+        return target.start &lt;= taskWindow.end &amp;&amp; taskWindow.start &lt;= target.end;
+    },
+
+    getSlotMeta(slotName) {
+        if (this.slotCatalog[slotName]) return this.slotCatalog[slotName];
+        const idx = this.resolveSlotIndex(slotName);
+        return idx === null ? null : (this.slotCatalog[idx] || null);
+    },
+
+    get selectedOrderMinutes() {
+        return (Number(this.selectedOrder?.ac_count) || 0) * this.minutesPerUnit;
+    },
+
+    get selectedTechSchedule() {
+        if (!this.assignTechId) return null;
+        return this.techSchedules.find(t =&gt; t.id == this.assignTechId) || null;
+    },
+
+    async openAssign(order) {
+        const targetDate = this.normalizeDateYmd(order.service_date) || '2026-11-28';
+        const isFlex = (order.service_time || '').toLowerCase().includes('fleksibel');
+        const targetTime = isFlex ? '' : (order.service_time || 'Pagi (08:30 - 11:30 WIB)');
+        this.selectedOrder = order;
+        this.assignDate = targetDate;
+        this.assignTime = targetTime;
+        this.assignTechId = order.technician_id || '';
+        this.showAssignModal = true;
+        this.$nextTick(() =&gt; {
+            this.assignDate = targetDate;
+            this.assignTime = targetTime;
+        });
+        await this.checkTechSchedules();
+    },
+
+    async checkTechSchedules() {
+        if (!this.assignDate) return;
+        this.loadingSchedules = true;
+        try {
+            const excludeId = this.selectedOrder ? this.selectedOrder.id : 0;
+            const res = await fetch(`/admin/api/technician-schedule?date=${this.assignDate}&amp;exclude_order_id=${excludeId}`);
+            if (res.ok) {
+                const data = await res.json();
+                this.techSchedules = data.technicians || [];
+            } else {
+                window.showFetchError(res, 'Gagal memuat jadwal teknisi. Silakan coba lagi.');
+            }
+        } catch (e) {
+            console.error(e);
+            window.showToast('Gagal terhubung ke server saat memuat jadwal teknisi.', 'error', 7000);
+        } finally {
+            this.loadingSchedules = false;
+        }
+    },
+
+    get selectedTechConflict() {
+        if (!this.assignTechId || !this.assignTime) return null;
+        const tech = this.techSchedules.find(t =&gt; t.id == this.assignTechId);
+        if (!tech || !tech.tasks) return null;
+        return tech.tasks.find(task =&gt; this.taskConflictsWithTime(task, this.assignTime)) || null;
+    },
+
+    get selectedTechOtherTasks() {
+        if (!this.assignTechId || !this.assignTime) return [];
+        const tech = this.techSchedules.find(t =&gt; t.id == this.assignTechId);
+        if (!tech || !tech.tasks) return [];
+        return tech.tasks.filter(task =&gt; !this.taskConflictsWithTime(task, this.assignTime));
+    },
+
+    get workloadWarnings() {
+        if (this.selectedTechConflict) return [];
+        const warnings = [];
+        const orderUnits = Number(this.selectedOrder?.ac_count) || 0;
+        const orderMinutes = this.selectedOrderMinutes;
+        const currentSlot = this.getSlotMeta(this.assignTime);
+        const tech = this.selectedTechSchedule;
+
+        if (currentSlot &amp;&amp; orderMinutes &gt; currentSlot.duration) {
+            warnings.push(
+                'Unit AC cukup banyak (' + orderUnits + ' unit, estimasi ' + this.formatDuration(orderMinutes) + ') sehingga berisiko melewati batas sesi ' + currentSlot.label + ' (' + this.formatDuration(currentSlot.duration) + '). Pertimbangkan jeda sesi atau teknisi lain.'
+            );
+        }
+
+        if (tech &amp;&amp; currentSlot &amp;&amp; tech.tasks) {
+            if (orderMinutes &gt; currentSlot.duration) {
+                const nextTask = tech.tasks.find(task =&gt; {
+                    const meta = this.getSlotMeta(task.service_time);
+                    return meta &amp;&amp; meta.index === currentSlot.index + 1;
+                });
+                if (nextTask) {
+                    const nextMeta = this.getSlotMeta(nextTask.service_time);
+                    warnings.push(
+                        'Risiko molor ke sesi berikutnya: teknisi ini juga dijadwalkan di ' + nextTask.masjid_name + ' pada sesi ' + nextMeta.label + '.'
+                    );
+                }
+            }
+
+            const heavyPrevTask = tech.tasks.find(task =&gt; {
+                const meta = this.getSlotMeta(task.service_time);
+                return meta &amp;&amp; meta.index === currentSlot.index - 1 &amp;&amp; (Number(task.estimated_minutes) || 0) &gt; meta.duration;
+            });
+            if (heavyPrevTask) {
+                const prevMeta = this.getSlotMeta(heavyPrevTask.service_time);
+                warnings.push(
+                    'Risiko datang terlambat: tugas sebelumnya di ' + heavyPrevTask.masjid_name + ' (' + heavyPrevTask.ac_count + ' Unit AC, ' + this.formatDuration(heavyPrevTask.estimated_minutes) + ') berisiko melewati batas sesi ' + prevMeta.label + '.'
+                );
+            }
+
+            const totalDailyUnits = (Number(tech.total_ac_units) || 0) + orderUnits;
+            if (totalDailyUnits &gt;= 8) {
+                warnings.push(
+                    'Beban harian teknisi cukup berat: total ' + totalDailyUnits + ' Unit AC dalam 1 hari (' + this.formatDuration(totalDailyUnits * this.minutesPerUnit) + ').'
+                );
+            }
+        }
+
+        return warnings;
+    },
+
+    getTechOptionLabel(tech) {
+        const schedule = this.techSchedules.find(t =&gt; t.id == tech.id);
+        if (!schedule) return tech.name + ' (' + tech.phone + ')';
+        if (schedule.task_count === 0) {
+            return tech.name + ' - Tersedia (0 Tugas)';
+        }
+        const unitInfo = (schedule.total_ac_units || 0) + ' Unit AC';
+        const hasSlotConflict = schedule.tasks.some(task =&gt; this.taskConflictsWithTime(task, this.assignTime));
+        if (hasSlotConflict) {
+            return tech.name + ' - [BENTROK di Sesi Ini] (' + schedule.task_count + ' tugas \u2022 ' + unitInfo + ')';
+        }
+        return tech.name + ' - ' + schedule.task_count + ' tugas \u2022 ' + unitInfo + ' (Sesi ini kosong)';
+    },
+
+    paymentMethodLabel(method) {
+        if (method === 'qris') return 'QRIS';
+        if (method === 'cash') return 'Tunai (Cash)';
+        return 'Transfer Bank';
+    },
+
+    // Teknisi sedang bentrok bila sudah punya tugas aktif di tanggal &amp; sesi yang dipilih.
+    techHasConflict(tech) {
+        const schedule = this.techSchedules.find(t =&gt; t.id == tech.id);
+        return !!(schedule &amp;&amp; schedule.tasks &amp;&amp; schedule.tasks.some(task =&gt; this.taskConflictsWithTime(task, this.assignTime)));
+    },
+
+    openPay(order) {
+        if (!order.payment_method) {
+            order.payment_method = 'transfer';
+        }
+        this.editingPayMethod = false;
+        this.selectedOrder = order;
+        this.showPayModal = true;
+    },
+    openPhotos(photos, orderNumber) {
+        this.activePhotos = photos;
+        this.activeOrderNumber = orderNumber;
+        this.showPhotosModal = true;
+    },
+    openHistory(logs, orderNumber, masjidName) {
+        this.activeHistoryLogs = Array.isArray(logs) ? logs : [];
+        this.activeHistoryOrderNumber = orderNumber || '';
+        this.activeHistoryMasjidName = masjidName || '';
+        this.showHistoryModal = true;
+    },
+    openCancel(order) {
+        this.selectedOrder = order;
+        this.cancelReason = 'Order fiktif / nomor tidak dapat dikonfirmasi';
+        this.showCancelModal = true;
+    },
+    openDeleteCancelled(order) {
+        this.selectedOrder = order;
+        this.deleteFakeMasjid = false;
+        this.showDeleteCancelledModal = true;
+    },
+    openLightbox(url, caption) {
+        this.activeLightboxUrl = url;
+        this.lightboxCaption = caption || 'Pratinjau Foto';
+    },
+    closeLightbox() {
+        this.activeLightboxUrl = '';
+        this.lightboxCaption = '';
+    }
+}">
+
+    <!-- Header Meja Admin Bersih Sesuai Panduan Section 5.3 -->
+    <div class="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Meja Kerja Operasional Servis AC</h1>
+            <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Penjadwalan teknisi, pemantauan pekerjaan di masjid, dan verifikasi pelunasan.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="px-3 py-1.5 bg-[#EBF2EE] text-[#1E3E34] font-semibold rounded-md border border-[#1E3E34]/20">
+                Saturday, 28 November 2026
+            </span>
+            <span class="text-gray-500 font-medium">Petugas: <strong>Admin Uji</strong></span>
+            <form method="POST" action="http://localhost:8000/admin/demo-mode" class="inline">
+                <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                <input type="hidden" name="enabled" value="0">
+                <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold rounded-md border transition-colors cursor-pointer bg-green-50 text-green-700 border-green-300 hover:bg-green-100">
+                    <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                    Mode Demo: ON
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- BILAH TAB STATUS: 1 BARIS HORIZONTAL DI MOBILE & 4 KOLOM RAPI DI DESKTOP -->
+    <nav aria-label="Filter status pesanan" class="bg-white border border-[#D6D3C9] rounded-2xl p-1.5 shadow-xs" x-data="{
+            thumbWidth: 100,
+            thumbLeft: 0,
+            hasOverflow: false,
+            updateScrollIndicator() {
+                const el = this.$refs.tabScroller;
+                if (!el) return;
+                const maxScroll = el.scrollWidth - el.clientWidth;
+                if (maxScroll &lt;= 1) {
+                    this.hasOverflow = false;
+                    this.thumbWidth = 100;
+                    this.thumbLeft = 0;
+                    return;
+                }
+                this.hasOverflow = true;
+                const widthPct = Math.max(20, Math.min(100, (el.clientWidth / el.scrollWidth) * 100));
+                this.thumbWidth = Number(widthPct.toFixed(2));
+                const progress = Math.max(0, Math.min(1, el.scrollLeft / maxScroll));
+                this.thumbLeft = Number((progress * (100 - widthPct)).toFixed(2));
+            }
+         }" x-init="$nextTick(() =&gt; {
+            const active = $refs.tabScroller?.querySelector('[aria-current=page]');
+            if (active) {
+                active.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+            }
+            updateScrollIndicator();
+         })">
+        <div x-ref="tabScroller" class="tab-scroller flex flex-nowrap overflow-x-auto pb-2 md:pb-0 md:grid md:grid-cols-4 gap-1.5 text-xs sm:text-sm font-semibold">
+            <a href="http://localhost:8000/admin?tab=pesanan_baru" aria-current="page" class="shrink-0 whitespace-nowrap min-h-[42px] py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all bg-[#164236] text-white font-bold shadow-xs">
+                <span>Pesanan Baru</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-white text-[#164236]">
+                    1
+                </span>
+            </a>
+
+            <a href="http://localhost:8000/admin?tab=berjalan" class="shrink-0 whitespace-nowrap min-h-[42px] py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all text-[#111827] hover:bg-[#F6F5F0]">
+                <span>Sedang Berjalan</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#E0F2FE] text-[#0369A1]">
+                    0
+                </span>
+            </a>
+
+            <a href="http://localhost:8000/admin?tab=verifikasi_bukti" class="shrink-0 whitespace-nowrap min-h-[42px] py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all text-[#111827] hover:bg-[#F6F5F0]">
+                <span>Verifikasi Bukti Foto</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#FFEDD5] text-[#C2410C]">
+                    0
+                </span>
+            </a>
+
+            <a href="http://localhost:8000/admin?tab=selesai" class="shrink-0 whitespace-nowrap min-h-[42px] py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all text-[#111827] hover:bg-[#F6F5F0]">
+                <span>Selesai &amp; Lunas</span>
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-[#DCFCE7] text-[#15803D]">
+                    0
+                </span>
+            </a>
+        </div>
+
+        <div x-show="hasOverflow" x-cloak aria-hidden="true" class="touch-slide-indicator mt-1.5 mx-1 h-1.5 rounded-full bg-[#E7E5DF] overflow-hidden relative">
+            <div class="absolute inset-y-0 rounded-full bg-[#164236]" :style="'width: ' + thumbWidth + '%; left: ' + thumbLeft + '%;'"></div>
+        </div>
+    </nav>
+
+    <!-- PENCARIAN PESANAN PER TAB -->
+    <div class="mb-4 bg-white rounded-2xl border border-[#D6D3C9] p-3 sm:p-3.5 shadow-xs">
+        <form method="GET" action="http://localhost:8000/admin" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <input type="hidden" name="tab" value="pesanan_baru">
+            <div class="relative flex-1">
+                <svg class="w-4 h-4 text-[#6B7280] pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"></path>
+                </svg>
+                <input type="search" name="search" value="" placeholder="Cari no. order, nama masjid, pengurus, teknisi, atau layanan..." aria-label="Cari pesanan pada tab aktif" class="w-full min-h-[44px] pl-10 pr-3.5 py-2 text-sm rounded-xl border border-[#A8A29E] bg-white text-[#111827] placeholder-[#6B7280] focus:border-[#164236] focus:outline-none">
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="submit" class="flex-1 sm:flex-none min-h-[44px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white font-bold text-sm transition-colors cursor-pointer">
+                    Cari
+                </button>
+                            </div>
+        </form>
+            </div>
+
+    <!-- TAMPILAN MOBILE: KARTU PESANAN CLEAN & TERSTRUKTUR (md:hidden) -->
+    <div class="md:hidden space-y-3.5">
+                    
+            <div class="bg-white rounded-2xl border border-[#D6D3C9] border-t-4 border-t-[#C68B2C] p-4 shadow-sm space-y-3.5">
+                <!-- Baris Atas: No. Order, Status & Waktu Masuk -->
+                <div class="space-y-1 pb-2.5 border-b border-[#E7E5DC]">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono font-bold text-[#111827] text-sm whitespace-nowrap">SO-20261128-000001</span>
+                        <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold border shrink-0 whitespace-nowrap bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]">
+                            Pesanan Masuk
+                        </span>
+                    </div>
+                    <span class="text-xs text-[#374151] block">
+                        Masuk: 28 Nov 2026, 12:00 WIB
+                    </span>
+                </div>
+
+                <!-- Kartu Info Masjid, Pengurus & Jadwal Kunjungan -->
+                <div class="rounded-xl bg-[#FAF9F6] border border-[#D6D3C9] divide-y divide-[#E7E5DC]">
+                    <div class="px-3.5 py-2.5">
+                        <strong class="text-base font-bold text-[#111827] block leading-snug">Masjid Al Uji</strong>
+                                                    <div class="mt-1.5 mb-2.5">
+                                <span title="Pesanan pertama dari masjid ini. Disarankan konfirmasi WA sebelum kirim teknisi." class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-bold leading-tight bg-[#FEF7E6] text-[#925E12] border-[#C68B2C]/60">
+                                                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"></path>
+                                        </svg>
+                                                                        <span>Masjid Baru &bull; Perlu Cek</span>
+                                </span>
+                            </div>
+                                                <p class=" text-xs sm:text-sm text-[#374151] leading-snug">Jl. Uji No. 1, Jakarta</p>
+                    </div>
+
+                    <div class="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="block text-[11px] font-bold uppercase tracking-wider text-[#374151]">Pengurus DKM</span>
+                            <strong class="block text-sm font-bold text-[#111827]">Bapak Uji</strong>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-white border border-[#D6D3C9] text-xs font-mono font-semibold text-[#111827] shrink-0">
+                            081234509876
+                        </span>
+                    </div>
+
+                    <div class="px-3.5 py-2.5 space-y-0.5">
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-[#374151]">Jadwal Kunjungan</span>
+                        <strong class="block text-sm font-bold text-[#111827]">
+                            Minggu, 29 November 2026
+                        </strong>
+                        <span class="block text-xs text-[#374151] font-medium">
+                            Pagi (08:30 - 11:30 WIB)
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Pekerjaan Servis Terstruktur -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#374151]">Pekerjaan Servis</span>
+                        <span class="px-2 py-0.5 rounded-md bg-[#EBF2EE] text-[#164236] border border-[#164236]/20 text-xs font-bold whitespace-nowrap">
+                            1 Unit AC
+                        </span>
+                    </div>
+
+                                            <div class="px-3 py-2.5 rounded-xl border border-[#E7E5DC] bg-white text-sm text-[#111827] font-medium">
+                            Cuci Rutin
+                        </div>
+                    
+                    
+                    
+                                    </div>
+
+                <!-- Teknisi & Total Biaya -->
+                <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-[#E7E5DC] text-sm">
+                    <div class="min-w-0">
+                        <span class="block text-xs text-[#374151]">Teknisi:</span>
+                                                    <strong class="text-[#925E12]">Belum ditugaskan</strong>
+                                            </div>
+                    <div class="text-right shrink-0">
+                        <span class="block text-xs text-[#374151]">Total Biaya:</span>
+                        <strong class="text-base text-[#164236] whitespace-nowrap">Rp 65.000</strong>
+                                            </div>
+                </div>
+
+                <!-- Tombol Aksi Mobile -->
+                                <div class="pt-2.5 border-t border-[#E7E5DC] space-y-2">
+                                            <div class="w-full space-y-2">
+                            <button type="button" wib rutin al uji no. jakarta class="btn-cta-sheen w-full min-h-[46px] px-4 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white font-bold text-sm transition-colors cursor-pointer whitespace-nowrap">
+                                Tugaskan Teknisi
+                            </button>
+                            <div class="grid grid-cols-2 gap-2">
+                                <a href="https://wa.me/6281234509876?text=Assalamualaikum%20Wr.%20Wb.%20Bapak%20Uji%2C%0A%0AKami%20dari%20Admin%20%2AHerlink%20Servis%20AC%20Masjid%2A%20ingin%20mengonfirmasi%20pesanan%20servis%20AC%20berikut%3A%0A-%20No.%20Order%3A%20%2ASO-20261128-000001%2A%0A-%20Masjid%3A%20%2AMasjid%20Al%20Uji%2A%0A-%20Jadwal%3A%20%2AMinggu%2C%2029%20November%202026%2A%20%28Pagi%20%2808%3A30%20-%2011%3A30%20WIB%29%29%0A-%20Jumlah%3A%20%2A1%20Unit%20AC%2A%0A%0AApakah%20pesanan%20dan%20jadwal%20tersebut%20sudah%20sesuai%20agar%20kami%20segera%20menugaskan%20teknisi%3F" target="_blank" rel="noopener noreferrer" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#86EFAC] bg-[#DCFCE7]/75 hover:bg-[#DCFCE7] text-[#15803D] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 text-decoration-none transition-colors whitespace-nowrap">
+                                    <svg class="w-4 h-4 shrink-0" fill="currentColor" viewbox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m5.81 13.97c-.24.68-1.42 1.3-1.95 1.38-.51.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.76-2.18 1.04-2.48c.27-.3.6-.37.8-.37l.58.01c.19 0 .44-.07.69.53.26.62.87 2.13.95 2.28.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.61.18.3.79 1.3 1.69 2.11 1.16 1.04 2.14 1.36 2.44 1.51.3.15.48.13.66-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.08.13.08.73-.16 1.41Z"></path>
+                                    </svg>
+                                    <span>Konfirmasi WA</span>
+                                </a>
+                                <button type="button" wib rutin al uji no. jakarta class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-red-300 bg-white text-red-700 hover:bg-red-50 text-xs sm:text-sm font-bold cursor-pointer transition-colors whitespace-nowrap">
+                                    Batal
+                                </button>
+                            </div>
+                        </div>
+                    
+                    <button type="button" al uji class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors border-[#D6D3C9] bg-[#FAF9F6] hover:bg-[#FEF7E6] text-[#374151] hover:text-[#925E12]">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewbox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
+                        </svg>
+                        <span>Riwayat Pesanan</span>
+                                            </button>
+                </div>
+            </div>
+            </div>
+
+    <!-- TAMPILAN DESKTOP / TABLET: TABEL DATA LEGA & CLEAN (hidden md:block) -->
+    <div class="hidden md:block bg-white rounded-2xl border border-[#D6D3C9] overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-[#FAF9F6] border-b border-[#D6D3C9] text-[#374151] font-bold uppercase text-xs tracking-wider whitespace-nowrap">
+                    <tr>
+                        <th class="py-3.5 px-4">No. Order &amp; Masuk</th>
+                        <th class="py-3.5 px-4">Masjid &amp; Pengurus</th>
+                        <th class="py-3.5 px-4">Jadwal &amp; Layanan Servis</th>
+                        <th class="py-3.5 px-4">Teknisi Bertugas</th>
+                        <th class="py-3.5 px-4 text-right">Total Biaya</th>
+                        <th class="py-3.5 px-4 text-center">Status</th>
+                        <th class="py-3.5 px-4 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#E7E5DC]">
+                                                                    <tr class="hover:bg-[#FAF9F6] transition-colors align-top">
+
+                            <!-- No. Order -->
+                            <td class="py-4 px-4 whitespace-nowrap">
+                                <span class="font-mono font-bold text-[#111827] block text-sm">SO-20261128-000001</span>
+                                <span class="text-[#374151] text-xs block mt-0.5">28 Nov 2026, 12:00 WIB</span>
+                            </td>
+
+                            <!-- Masjid & Kontak -->
+                            <td class="py-4 px-4 min-w-[200px] max-w-[240px]">
+                                <strong class="text-sm sm:text-base font-bold text-[#111827] block">Masjid Al Uji</strong>
+                                                                    <div class="mt-1.5 mb-2.5">
+                                        <span title="Pesanan pertama dari masjid ini. Disarankan konfirmasi WA sebelum kirim teknisi." class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-bold leading-tight bg-[#FEF7E6] text-[#925E12] border-[#C68B2C]/60">
+                                                                                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"></path>
+                                                </svg>
+                                                                                        <span>Masjid Baru &bull; Perlu Cek</span>
+                                        </span>
+                                    </div>
+                                                                <span class="text-[#374151] text-xs block  leading-snug">Jl. Uji No. 1, Jakarta</span>
+                                <span class="text-[#111827] text-xs block mt-1.5 font-medium">Bapak Uji &bull; <span class="font-mono">081234509876</span></span>
+                            </td>
+
+                            <!-- Jadwal & Layanan -->
+                            <td class="py-4 px-4 min-w-[260px] space-y-2">
+                                <div class="text-xs leading-snug">
+                                    <span class="font-bold text-[#164236] block">
+                                        Minggu, 29 November 2026
+                                    </span>
+                                    <span class="text-[#374151]">
+                                        Pagi (08:30 - 11:30 WIB) &bull; 1 Unit AC
+                                    </span>
+                                </div>
+
+                                                                    <span class="font-semibold text-[#111827] text-xs sm:text-sm block">Cuci Rutin</span>
+                                
+                                
+                                                            </td>
+
+                            <!-- Teknisi -->
+                            <td class="py-4 px-4 whitespace-nowrap">
+                                                                    <span class="text-[#925E12] font-bold text-sm">Belum ditugaskan</span>
+                                                            </td>
+
+                            <!-- Total Biaya -->
+                            <td class="py-4 px-4 text-right whitespace-nowrap">
+                                <span class="font-bold text-base text-[#164236] block">
+                                    Rp 65.000
+                                </span>
+                                                                                            </td>
+
+                            <!-- Status Badge -->
+                            <td class="py-4 px-4 text-center whitespace-nowrap">
+                                <span class="inline-block px-2.5 py-1 rounded-lg text-xs font-bold border
+                                    bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]
+                                    
+                                    
+                                    
+                                    
+                                    
+                                    ">
+                                                                            Pesanan Masuk
+                                                                    </span>
+                            </td>
+
+                            <!-- Tombol Aksi -->
+                            <td class="py-4 px-4 text-right">
+                                <div class="w-[198px] ml-auto flex flex-col items-stretch gap-1.5">
+                                                                            <button type="button" wib rutin al uji no. jakarta class="px-3 py-1.5 rounded-md bg-[#1E3E34] hover:bg-[#142B24] text-white font-medium text-xs transition-colors cursor-pointer">
+                                            Tugaskan
+                                        </button>
+                                        <form method="POST" action="http://localhost:8000/admin/order/1/cancel" data-confirm='{ "title": "Batalkan Pesanan", "message": "Batalkan pesanan ini?", "confirmLabel": "Ya, batalkan", "cancelLabel": "Batal" }' class="inline">
+                                            <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                                            <button type="submit" class="px-2 py-1.5 text-gray-500 hover:text-red-700 text-xs font-medium cursor-pointer">
+                                                Batal
+                                            </button>
+                                            <div class="flex items-center gap-1.5">
+                                                <a href="https://wa.me/6281234509876?text=Assalamualaikum%20Wr.%20Wb.%20Bapak%20Uji%2C%0A%0AKami%20dari%20Admin%20%2AHerlink%20Servis%20AC%20Masjid%2A%20ingin%20mengonfirmasi%20pesanan%20servis%20AC%20berikut%3A%0A-%20No.%20Order%3A%20%2ASO-20261128-000001%2A%0A-%20Masjid%3A%20%2AMasjid%20Al%20Uji%2A%0A-%20Jadwal%3A%20%2AMinggu%2C%2029%20November%202026%2A%20%28Pagi%20%2808%3A30%20-%2011%3A30%20WIB%29%29%0A-%20Jumlah%3A%20%2A1%20Unit%20AC%2A%0A%0AApakah%20pesanan%20dan%20jadwal%20tersebut%20sudah%20sesuai%20agar%20kami%20segera%20menugaskan%20teknisi%3F" target="_blank" rel="noopener noreferrer" class="flex-1 min-h-[36px] px-2.5 py-1 rounded-xl border border-[#86EFAC] bg-[#DCFCE7]/75 hover:bg-[#DCFCE7] text-[#15803D] font-bold text-xs inline-flex items-center justify-center gap-1 text-decoration-none transition-colors whitespace-nowrap">
+                                                    <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewbox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m5.81 13.97c-.24.68-1.42 1.3-1.95 1.38-.51.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.76-2.18 1.04-2.48c.27-.3.6-.37.8-.37l.58.01c.19 0 .44-.07.69.53.26.62.87 2.13.95 2.28.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.61.18.3.79 1.3 1.69 2.11 1.16 1.04 2.14 1.36 2.44 1.51.3.15.48.13.66-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.08.13.08.73-.16 1.41Z"></path>
+                                                    </svg>
+                                                    <span>Konfirmasi WA</span>
+                                                </a>
+                                                <button type="button" wib rutin al uji no. jakarta class="shrink-0 min-h-[36px] px-3 py-1 rounded-xl border border-red-300 bg-white text-red-700 hover:bg-red-50 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap">
+                                                    Batal
+                                                </button>
+                                            </div>
+                                        </form>
+</div>
+                                    
+                                    <button type="button" al uji class="w-full min-h-[36px] px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap border-[#D6D3C9] bg-[#FAF9F6] hover:bg-[#FEF7E6] text-[#374151] hover:text-[#925E12]">
+                                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewbox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
+                                        </svg>
+                                        <span>Riwayat</span>
+                                                                            </button>
+                                
+                            </td>
+
+                        </tr>
+                                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Paginasi -->
+    <div>
+        
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL PENUGASAN TEKNISI -->
+    <!-- ========================================================================= -->
+    <div x-show="showAssignModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50">
+        <div false class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E7E5DC]">
+                <h3 class="text-base sm:text-lg font-bold text-[#111827]">
+                    Penugasan Teknisi &amp; Jadwal Servis
+                </h3>
+                <button type="button" false aria-label="Tutup modal penugasan" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#FEE2E2] hover:border-[#FCA5A5] text-[#374151] hover:text-[#B91C1C] flex items-center justify-center transition-colors cursor-pointer shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <template x-if="selectedOrder">
+                <form :action="'/admin/order/' + selectedOrder.id + '/assign'" method="POST" class="space-y-4">
+                    <input type="hidden" name="_token" value="TOKEN" autocomplete="off">
+                    <div class="p-3.5 bg-[#FAF9F6] rounded-xl border border-[#D6D3C9] text-sm space-y-2">
+                        <div>
+                            <span class="text-[#374151] block text-[11px] font-bold uppercase tracking-wider">Masjid</span>
+                            <strong class="text-[#111827] text-base block" x-text="selectedOrder.masjid.name"></strong>
+                        </div>
+
+                        <template x-if="selectedOrder.service_items &amp;&amp; selectedOrder.service_items.length &gt; 0">
+                            <ul class="space-y-1 text-xs border-t border-[#E7E5DC] pt-2">
+                                <template x-for="item in selectedOrder.service_items" :key="item.id">
+                                    <li class="flex flex-wrap items-center gap-1.5 text-[#111827]">
+                                        <span class="px-1.5 py-0.5 rounded bg-[#FEF7E6] text-[#925E12] border border-[#C68B2C]/40 font-bold" x-text="item.quantity + 'x ' + item.ac_type"></span>
+                                        <span class="font-semibold" x-text="item.service_category"></span>
+                                        <span class="text-[#374151]" x-show="item.room_name" x-text="'(' + item.room_name + ')'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                        <template x-if="!selectedOrder.service_items || selectedOrder.service_items.length === 0">
+                            <span class="text-[#374151] block text-xs" x-text="selectedOrder.ac_count + ' Unit AC &bull; ' + selectedOrder.dkm_complaint"></span>
+                        </template>
+
+                        <div class="pt-2 border-t border-[#E7E5DC] flex flex-col gap-0.5 text-xs">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-[#374151]">Jadwal Kunjungan Pilihan DKM</span>
+                            <span class="font-bold text-[#111827]" x-text="formatOrderDateIndo(selectedOrder.service_date) + ' &bull; ' + (selectedOrder.service_time || 'Fleksibel')"></span>
+                        </div>
+
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#EBF2EE] text-[#164236] border border-[#164236]/20 text-xs font-bold" x-text="'Estimasi pengerjaan: ' + formatDuration(selectedOrderMinutes) + ' (\u00B140 menit/unit)'"></span>
+                    </div>
+
+                    <!-- Tanggal Servis -->
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-bold text-[#111827]">Tanggal Kedatangan:</label>
+                        <input type="date" name="service_date" required x-model="assignDate" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
+                    </div>
+
+                    <!-- Jam Servis -->
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-bold text-[#111827]">Sesi Jam Kedatangan:</label>
+                        <select name="service_time" required x-model="assignTime" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm sm:text-base text-[#111827] outline-none focus:border-[#164236] bg-white">
+                            <option value="" disabled x-show="isFlexibleRequest || !assignTime">-- Pilih Sesi Jam Pasti --</option>
+                            <option value="Pagi (08:30 - 11:30 WIB)">Pagi (08:30 - 11:30 WIB)</option>
+                            <option value="Siang Ba'da Dzuhur (13:00 - 15:00 WIB)">Siang Ba'da Dzuhur (13:00 - 15:00 WIB)</option>
+                            <option value="Sore Ba'da Ashar (16:00 - 17:30 WIB)">Sore Ba'da Ashar (16:00 - 17:30 WIB)</option>
+                            <template x-if="selectedOrder?.service_time &amp;&amp; !isFlexibleRequest &amp;&amp; !serviceTimeOptions.includes(selectedOrder.service_time)">
+                                <option :value="selectedOrder.service_time" x-text="selectedOrder.service_time"></option>
+                            </template>
+                        </select>
+                        <p x-show="isFlexibleRequest" x-cloak class="px-3 py-2 rounded-xl bg-[#FEF7E6] border border-[#C68B2C]/55 text-xs font-semibold text-[#925E12] leading-relaxed">
+                            DKM memilih waktu fleksibel. Silakan tentukan sesi jam kedatangan pasti (Pagi, Siang, atau Sore) sesuai ketersediaan teknisi.
+                        </p>
+                    </div>
+
+                    <!-- Pilih Teknisi -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-sm font-bold text-[#111827]">Pilih Teknisi Lapangan:</label>
+                            <span x-show="loadingSchedules" class="text-xs text-[#374151] italic">Memeriksa jadwal...</span>
+                        </div>
+                        <select name="technician_id" required x-model="assignTechId" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border text-sm sm:text-base text-[#111827] outline-none bg-white transition-colors" :class="selectedTechConflict ? 'border-red-500 focus:border-red-600' : 'border-[#A8A29E] focus:border-[#164236]'">
+                            <option value="">-- Pilih Teknisi --</option>
+                                                            <option value="2" :disabled="techHasConflict(JSON.parse('{\u0022id\u0022:2,\u0022name\u0022:\u0022Teknisi Uji\u0022,\u0022email\u0022:\u0022tech@test.com\u0022,\u0022phone\u0022:\u0022081298765432\u0022,\u0022role\u0022:\u0022technician\u0022,\u0022email_verified_at\u0022:null,\u0022created_at\u0022:\u00222026-11-28T05:00:00.000000Z\u0022,\u0022updated_at\u0022:\u00222026-11-28T05:00:00.000000Z\u0022}'))" x-text="getTechOptionLabel(JSON.parse('{\u0022id\u0022:2,\u0022name\u0022:\u0022Teknisi Uji\u0022,\u0022email\u0022:\u0022tech@test.com\u0022,\u0022phone\u0022:\u0022081298765432\u0022,\u0022role\u0022:\u0022technician\u0022,\u0022email_verified_at\u0022:null,\u0022created_at\u0022:\u00222026-11-28T05:00:00.000000Z\u0022,\u0022updated_at\u0022:\u00222026-11-28T05:00:00.000000Z\u0022}'))">
+                                    Teknisi Uji (081298765432)
+                                </option>
+                                                    </select>
+                    </div>
+
+                    <!-- KOTAK STATUS JADWAL & INDIKATOR BENTROK -->
+                    <div class="space-y-2 pt-1">
+                        <!-- Peringatan Bentrok Jadwal -->
+                        <div x-show="selectedTechConflict" x-cloak class="p-3.5 bg-[#FEE2E2] border border-[#FCA5A5] rounded-xl text-xs sm:text-sm text-[#B91C1C] space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <strong class="font-bold block">Peringatan: Jadwal Bentrok!</strong>
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-red-700 text-white">BENTROK</span>
+                            </div>
+                            <p class="leading-relaxed">
+                                Teknisi ini sudah memiliki jadwal servis di <strong x-text="selectedTechConflict ? selectedTechConflict.masjid_name : ''"></strong> pada sesi <strong x-text="assignTime"></strong>.
+                            </p>
+                            <span class="block text-xs font-semibold">
+                                * Tombol simpan dinonaktifkan. Silakan pilih sesi jam lain atau teknisi yang tersedia.
+                            </span>
+                        </div>
+
+                        <!-- Jadwal Lain di Hari Tersebut Tapi Beda Sesi (Aman) -->
+                        <div x-show="!selectedTechConflict &amp;&amp; selectedTechOtherTasks.length &gt; 0" x-cloak class="p-3.5 bg-[#E0F2FE] border border-[#BAE6FD] rounded-xl text-xs sm:text-sm text-[#0369A1] space-y-1.5">
+                            <strong class="font-bold block">Info Jadwal Teknisi di Hari Ini:</strong>
+                            <ul class="list-disc list-inside text-xs space-y-0.5">
+                                <template x-for="task in selectedTechOtherTasks" :key="task.order_id">
+                                    <li>
+                                        <span x-text="task.service_time + ' di ' + task.masjid_name + ' (' + task.ac_count + ' Unit AC, ' + formatDuration(task.estimated_minutes) + ')'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                            <p x-show="assignTime" class="text-xs font-medium">
+                                Sesi <strong x-text="assignTime"></strong> masih aman dan tersedia untuk ditugaskan.
+                            </p>
+                        </div>
+
+                        <!-- Peringatan Estimasi Durasi & Beban Unit AC (Soft Warning) -->
+                        <div x-show="!selectedTechConflict &amp;&amp; workloadWarnings.length &gt; 0" x-cloak class="p-3.5 bg-[#FEF7E6] border border-[#C68B2C]/60 rounded-xl text-xs sm:text-sm text-[#925E12] space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <strong class="font-bold block">Perhatian Estimasi Durasi &amp; Beban Unit</strong>
+                                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#925E12] text-white shrink-0">PERINGATAN</span>
+                            </div>
+                            <ul class="list-disc list-inside text-xs space-y-1">
+                                <template x-for="(warning, idx) in workloadWarnings" :key="idx">
+                                    <li x-text="warning">
+                                </template>
+                            </ul>
+                            <span class="block text-xs font-semibold">
+                                Catatan: Peringatan ini tidak mengunci penugasan. Admin tetap dapat menyimpan atau memilih teknisi/sesi lain yang lebih longgar.
+                            </span>
+                        </div>
+
+                        <!-- Tersedia Penuh (0 Tugas) -->
+                        <div x-show="assignTechId &amp;&amp; !selectedTechConflict &amp;&amp; selectedTechOtherTasks.length === 0" x-cloak class="p-3 bg-[#EBF2EE] border border-[#164236]/25 rounded-xl text-xs sm:text-sm text-[#164236] flex items-center justify-between gap-2">
+                            <span class="font-medium">Teknisi tersedia penuh pada tanggal ini (0 tugas).</span>
+                            <span class="font-bold text-[11px] px-2 py-0.5 rounded bg-[#164236] text-white shrink-0">TERSEDIA</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                        <button type="button" false class="w-full sm:w-auto min-h-[46px] px-4 py-2 text-sm font-bold text-[#111827] border border-[#A8A29E] hover:bg-[#F6F5F0] rounded-xl cursor-pointer">Batal</button>
+                        <button type="submit" :disabled="selectedTechConflict" class="btn-cta-sheen w-full sm:w-auto min-h-[46px] px-5 py-2 text-sm font-bold text-white rounded-xl transition-colors" :class="selectedTechConflict ? 'opacity-50 cursor-not-allowed bg-gray-400' : 'bg-[#164236] hover:bg-[#103128] cursor-pointer'">
+                            Simpan Penugasan
+                        </button>
+                    </div>
+                </form>
+            </template>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL VERIFIKASI PEMBAYARAN -->
+    <!-- ========================================================================= -->
+    <div x-show="showPayModal" x-cloak false class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55">
+        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+
+            <div class="sticky top-0 z-10 bg-[#FAF9F6] px-4 sm:px-5 py-3.5 border-b border-[#E7E5DC] flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <h3 class="text-base sm:text-lg font-bold text-[#111827] leading-snug">
+                        Verifikasi Pelunasan Pembayaran
+                    </h3>
+                    <p class="text-xs font-mono text-[#374151] truncate" x-text="selectedOrder ? selectedOrder.order_number : ''"></p>
+                </div>
+                <button type="button" false aria-label="Tutup modal pembayaran" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#FEE2E2] hover:border-[#FCA5A5] text-[#374151] hover:text-[#B91C1C] flex items-center justify-center transition-colors cursor-pointer shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <template x-if="selectedOrder">
+                <form :action="'/admin/order/' + selectedOrder.id + '/pay'" method="POST" class="p-4 sm:p-5 space-y-4">
+                    <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                    <input type="hidden" name="payment_method" :value="selectedOrder.payment_method">
+
+                    <!-- Foto Bukti Pembayaran / Transfer dari Teknisi -->
+                    <template x-if="selectedOrder.payment_proof">
+                        <div class="p-3 bg-[#E0F2FE]/55 rounded-xl border border-[#BAE6FD] space-y-2.5">
+                            <span class="block text-[11px] font-bold text-[#0369A1] uppercase tracking-wider">
+                                Foto Bukti Pembayaran dari Teknisi
+                            </span>
+
+                            <div class="relative rounded-xl overflow-hidden border border-[#BAE6FD] bg-gray-900 flex items-center justify-center max-h-60 cursor-pointer group" selectedorder.payment_proof pembayaran selectedorder.order_number>
+                                <img :src="'/storage/' + selectedOrder.payment_proof" alt="Bukti Pembayaran" class="max-h-60 w-auto object-contain group-hover:opacity-90 transition-opacity">
+                                <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/65 text-white text-[11px] font-semibold">
+                                    Ketuk Perbesar
+                                </span>
+                            </div>
+
+                            <button type="button" selectedorder.payment_proof pembayaran selectedorder.order_number class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-white hover:bg-[#EBF2EE] border border-[#164236]/40 text-[#164236] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607ZM10.5 7.5v6m3-3h-6"></path>
+                                </svg>
+                                <span>Perbesar Foto Penuh</span>
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </template>
+                    <template x-if="!selectedOrder.payment_proof">
+                        <div class="p-3 bg-[#FAF9F6] rounded-xl border border-[#D6D3C9] text-xs sm:text-sm text-[#374151]">
+                            <span>Teknisi tidak menyertakan foto bukti transfer (pembayaran tunai/manual).</span>
+                        </div>
+                    </template>
+
+                    <!-- Rincian Biaya & Metode Pembayaran -->
+                    <div class="p-3.5 bg-[#FAF9F6] rounded-xl border border-[#D6D3C9] text-sm space-y-2">
+                        <span class="text-[#111827] font-bold block" x-text="selectedOrder.masjid.name"></span>
+
+                        <div class="space-y-1 text-xs sm:text-sm">
+                            <div class="flex justify-between gap-2 text-[#374151]">
+                                <span>Biaya Servis Dasar:</span>
+                                <strong class="text-[#111827] whitespace-nowrap" x-text="'Rp ' + new Intl.NumberFormat('id-ID').format(selectedOrder.base_amount)"></strong>
+                            </div>
+                            <template x-if="selectedOrder.additional_amount &gt; 0">
+                                <div class="flex justify-between gap-2 text-[#374151]">
+                                    <span>Biaya Sparepart:</span>
+                                    <strong class="text-[#111827] whitespace-nowrap" x-text="'Rp ' + new Intl.NumberFormat('id-ID').format(selectedOrder.additional_amount)"></strong>
+                                </div>
+                            </template>
+                        </div>
+
+                        <div class="pt-2 border-t border-[#D6D3C9] flex justify-between items-center gap-2 font-bold text-sm sm:text-base text-[#111827]">
+                            <span>Total Pembayaran:</span>
+                            <span class="text-lg text-[#164236] whitespace-nowrap" x-text="'Rp ' + new Intl.NumberFormat('id-ID').format(parseFloat(selectedOrder.base_amount) + parseFloat(selectedOrder.additional_amount))"></span>
+                        </div>
+
+                        <!-- Metode Pembayaran Ringkas + Tombol Koreksi Opsional (Opsi 1) -->
+                        <div class="pt-2 border-t border-[#E7E5DC] space-y-2">
+                            <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
+                                <span class="text-[#374151]">
+                                    Metode: <strong class="text-[#111827]" x-text="paymentMethodLabel(selectedOrder.payment_method)"></strong>
+                                </span>
+                                <button type="button" class="px-2.5 py-1 rounded-lg border border-[#D6D3C9] bg-white hover:bg-[#EBF2EE] hover:border-[#164236]/40 text-xs font-bold text-[#164236] cursor-pointer transition-colors">
+                                    <span x-text="editingPayMethod ? 'Tutup' : 'Ubah'"></span>
+                                </button>
+                            </div>
+
+                            <div x-show="editingPayMethod" x-cloak class="grid grid-cols-3 gap-1.5 pt-0.5">
+                                <button type="button" :class="selectedOrder.payment_method === 'transfer' ? 'border-[#164236] bg-[#EBF2EE] text-[#164236] font-bold' : 'border-[#D6D3C9] bg-white text-[#111827] hover:bg-[#F6F5F0] font-semibold'" class="min-h-[44px] px-2 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer">
+                                    Transfer Bank
+                                </button>
+                                <button type="button" :class="selectedOrder.payment_method === 'qris' ? 'border-[#164236] bg-[#EBF2EE] text-[#164236] font-bold' : 'border-[#D6D3C9] bg-white text-[#111827] hover:bg-[#F6F5F0] font-semibold'" class="min-h-[44px] px-2 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer">
+                                    QRIS
+                                </button>
+                                <button type="button" :class="selectedOrder.payment_method === 'cash' ? 'border-[#164236] bg-[#EBF2EE] text-[#164236] font-bold' : 'border-[#D6D3C9] bg-white text-[#111827] hover:bg-[#F6F5F0] font-semibold'" class="min-h-[44px] px-2 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer">
+                                    Tunai
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Identitas Pembayar & Validasi Jika Berbeda dari Contact Person -->
+                    <div class="p-3.5 rounded-xl border space-y-2.5" :class="isDifferentPayer ? 'bg-[#FEF7E6] border-[#C68B2C]/70' : 'bg-[#FAF9F6] border-[#D6D3C9]'">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="block text-xs font-bold text-[#111827] uppercase tracking-wider">Identitas Pembayar</span>
+                            <span x-show="isDifferentPayer" x-cloak class="px-2 py-0.5 rounded text-[11px] font-bold bg-[#925E12] text-white shrink-0">BERBEDA DARI PIC</span>
+                        </div>
+                        <p class="text-xs text-[#374151]">
+                            Contact Person (PIC) DKM: <strong class="text-[#111827]" x-text="selectedOrder.masjid?.pic_name || '-'"></strong>
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div class="space-y-1">
+                                <label for="admin_payer_name" class="block text-xs font-semibold text-[#111827]">Nama Pembayar</label>
+                                <input type="text" id="admin_payer_name" name="payer_name" maxlength="100" x-model="selectedOrder.payer_name" placeholder="Nama yang menyerahkan/mentransfer" class="w-full min-h-[42px] px-3 py-2 rounded-lg border border-[#78716C] text-xs sm:text-sm text-[#111827] placeholder-[#374151] outline-none focus:border-[#164236] bg-white">
+                            </div>
+                            <div class="space-y-1">
+                                <label for="admin_payer_relation" class="block text-xs font-semibold text-[#111827]">Hubungan dengan DKM</label>
+                                <select id="admin_payer_relation" name="payer_relation" x-model="selectedOrder.payer_relation" class="w-full min-h-[42px] px-3 py-2 rounded-lg border border-[#78716C] text-xs sm:text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
+                                    <option value="">-- Pilih --</option>
+                                                                            <option value="Contact Person (PIC)">Contact Person (PIC)</option>
+                                                                            <option value="Bendahara DKM">Bendahara DKM</option>
+                                                                            <option value="Ketua DKM">Ketua DKM</option>
+                                                                            <option value="Sekretaris DKM">Sekretaris DKM</option>
+                                                                            <option value="Marbot / Jamaah">Marbot / Jamaah</option>
+                                                                            <option value="Lainnya">Lainnya</option>
+                                                                    </select>
+                            </div>
+                        </div>
+                        <div x-show="isDifferentPayer" x-cloak class="p-3 rounded-lg bg-white border border-[#C68B2C]/60 space-y-2">
+                            <p class="text-xs text-[#925E12] leading-relaxed">
+                                Pembayaran dilakukan/dilaporkan oleh orang yang berbeda dari contact person DKM. Pastikan dana sudah diterima dan valid sebelum menandai lunas.
+                            </p>
+                            <label class="flex items-start gap-2 text-xs font-bold text-[#111827] cursor-pointer">
+                                <input type="checkbox" name="payer_verified" value="1" class="mt-0.5 w-4 h-4 accent-[#164236]">
+                                <span>Saya sudah memvalidasi pembayaran dari pembayar ini dan menyatakan dana diterima dengan benar.</span>
+                            </label>
+                        </div>
+                                            </div>
+
+                    <!-- Pilih Metode Bayar -->
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-medium text-gray-800">Konfirmasi Metode Pembayaran:</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="border border-gray-300 rounded-lg p-2.5 text-center cursor-pointer text-xs font-medium hover:border-[#1E3E34]" :class="selectedOrder.payment_method === 'transfer' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold' : ''">
+                                <input type="radio" name="payment_method" value="transfer" x-model="selectedOrder.payment_method" class="mb-1 block mx-auto">
+                                <span>Transfer</span>
+                            </label>
+                            <label class="border border-gray-300 rounded-lg p-2.5 text-center cursor-pointer text-xs font-medium hover:border-[#1E3E34]" :class="selectedOrder.payment_method === 'qris' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold' : ''">
+                                <input type="radio" name="payment_method" value="qris" x-model="selectedOrder.payment_method" class="mb-1 block mx-auto">
+                                <span>QRIS</span>
+                            </label>
+                            <label class="border border-gray-300 rounded-lg p-2.5 text-center cursor-pointer text-xs font-medium hover:border-[#1E3E34]" :class="selectedOrder.payment_method === 'cash' ? 'border-[#1E3E34] bg-[#EBF2EE] text-[#1E3E34] font-bold' : ''">
+                                <input type="radio" name="payment_method" value="cash" x-model="selectedOrder.payment_method" class="mb-1 block mx-auto">
+                                <span>Tunai</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- H2: Password confirmation for payment verification -->
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-medium text-gray-800">Konfirmasi Kata Sandi Admin:</label>
+                        <input type="password" name="password" required class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 outline-none focus:border-[#1E3E34] bg-white" placeholder="Masukkan kata sandi Anda untuk verifikasi">
+                        <p class="text-[11px] text-gray-500">Wajib diisi untuk memverifikasi pembayaran dan menerbitkan kuitansi.</p>
+                    </div>
+
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-2">
+                        <button type="button" false class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg cursor-pointer">Batal</button>
+                        <button type="submit" class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 text-xs font-semibold text-white bg-[#1E3E34] hover:bg-[#142B24] rounded-lg cursor-pointer transition-colors">
+                            Verifikasi Lunas &amp; Buat Kuitansi
+                        </button>
+                    </div>
+                </form>
+            </template>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL LIHAT FOTO BUKTI SERVIS OLEH ADMIN -->
+    <!-- ========================================================================= -->
+    <div x-show="showPhotosModal" x-cloak false class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60">
+        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-2xl w-full p-4 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E7E5DC]">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-[#111827]">
+                        Foto Bukti Servis Lapangan
+                    </h3>
+                    <p class="text-xs sm:text-sm text-[#374151]" x-text="'Nomor Pesanan: ' + activeOrderNumber"></p>
+                </div>
+                <button type="button" false aria-label="Tutup modal foto" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#FEE2E2] hover:border-[#FCA5A5] text-[#374151] hover:text-[#B91C1C] flex items-center justify-center transition-colors cursor-pointer shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <template x-for="photo in activePhotos" :key="photo.id">
+                    <div class="rounded-xl border border-[#D6D3C9] overflow-hidden bg-white flex flex-col justify-between">
+                        <div class="relative bg-[#F6F5F0] cursor-pointer group" photo.photo_url photo.photo_type.touppercase : activeordernumber>
+                            <img :src="photo.url || ('/storage/' + photo.photo_url)" alt="Bukti Servis" class="w-full h-44 object-cover group-hover:opacity-90 transition-opacity">
+                            <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider shadow-xs" :class="photo.photo_type === 'sebelum' ? 'bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]' : (photo.photo_type === 'sesudah' ? 'bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC]' : 'bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD]')" x-text="photo.photo_type"></span>
+                            <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/65 text-white text-[11px] font-semibold">
+                                Ketuk Perbesar
+                            </span>
+                        </div>
+                        <div class="p-3 text-xs space-y-2">
+                            <p class="text-gray-800 font-medium" x-text="photo.caption || 'Tanpa keterangan'"></p>
+                            <div class="flex items-center justify-end pt-1.5 border-t border-gray-100">
+                                <form :action="'/admin/order/foto/' + photo.id" method="POST" data-confirm='{ "title": "Hapus Foto Bukti", "message": "Apakah Anda yakin ingin menghapus foto bukti servis ini?", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
+                                    <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                                    <input type="hidden" name="_method" value="DELETE">                                    <button type="submit" class="min-h-[44px] px-3 py-1 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 font-bold text-xs cursor-pointer">
+                                        Hapus Foto
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <div class="flex justify-end pt-3 border-t border-[#E7E5DC]">
+                <button type="button" false class="min-h-[44px] px-5 py-2 text-sm font-bold text-[#111827] border border-[#A8A29E] bg-[#F6F5F0] hover:bg-[#E7E5DC] rounded-xl cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL BATALKAN PESANAN (ORDER FIKTIF / PERMINTAAN PEMESAN) -->
+    <!-- ========================================================================= -->
+    <div x-show="showCancelModal" x-cloak false class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E7E5DC]">
+                <div>
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-[#B91C1C]">Penanganan Pesanan</span>
+                    <h3 class="text-lg font-bold text-[#111827]">Batalkan Pesanan</h3>
+                </div>
+                <button type="button" false aria-label="Tutup modal batal" class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <template x-if="selectedOrder">
+                <form :action="'/admin/order/' + selectedOrder.id + '/cancel'" method="POST" class="space-y-4">
+                    <input type="hidden" name="_token" value="TOKEN" autocomplete="off">
+                    <div class="p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E7E5DC] text-sm space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono font-bold text-[#111827]" x-text="selectedOrder.order_number"></span>
+                            <span class="font-mono text-xs text-[#374151]" x-text="selectedOrder.masjid?.pic_phone || '-'"></span>
+                        </div>
+                        <strong class="block text-[#111827]" x-text="selectedOrder.masjid?.name"></strong>
+                        <span x-show="selectedOrder.technician_id" class="block text-xs text-[#925E12] font-semibold">
+                            Jadwal teknisi pada pesanan ini akan otomatis dilepas.
+                        </span>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label for="cancel-reason-input" class="block text-sm font-bold text-[#111827]">
+                            Alasan Pembatalan:
+                        </label>
+                        <div class="flex flex-wrap gap-1.5">
+                                                            <button type="button" fiktif nomor tidak dapat dikonfirmasi :class="cancelReason === 'Order fiktif / nomor tidak dapat dikonfirmasi' ? 'border-[#164236] bg-[#EBF2EE] text-[#164236]' : 'border-[#D6D3C9] bg-[#FAF9F6] text-[#374151] hover:bg-[#F6F5F0]'" class="min-h-[44px] px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors">
+                                    Order fiktif / nomor tidak dapat dikonfirmasi
+                                </button>
+                                                            <button type="button" pengurus dkm :class="cancelReason === 'Permintaan pengurus DKM' ? 'border-[#164236] bg-[#EBF2EE] text-[#164236]' : 'border-[#D6D3C9] bg-[#FAF9F6] text-[#374151] hover:bg-[#F6F5F0]'" class="min-h-[44px] px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors">
+                                    Permintaan pengurus DKM
+                                </button>
+                                                            <button type="button" tidak sesuai :class="cancelReason === 'Jadwal tidak sesuai' ? 'border-[#164236] bg-[#EBF2EE] text-[#164236]' : 'border-[#D6D3C9] bg-[#FAF9F6] text-[#374151] hover:bg-[#F6F5F0]'" class="min-h-[44px] px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors">
+                                    Jadwal tidak sesuai
+                                </button>
+                                                    </div>
+                        <input id="cancel-reason-input" type="text" name="reason" x-model="cancelReason" maxlength="255" placeholder="Tuliskan alasan pembatalan..." class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
+                    </div>
+
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                        <button type="button" false class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm font-bold cursor-pointer transition-colors">
+                            Kembali
+                        </button>
+                        <button type="submit" class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-bold cursor-pointer transition-colors">
+                            Konfirmasi Batalkan
+                        </button>
+                    </div>
+                </form>
+            </template>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL HAPUS PERMANEN ORDER DIBATALKAN / FIKTIF -->
+    <!-- ========================================================================= -->
+    <div x-show="showDeleteCancelledModal" x-cloak false class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#E7E5DC]">
+                <div>
+                    <span class="block text-[11px] font-bold uppercase tracking-wider text-[#B91C1C]">Bersihkan Arsip</span>
+                    <h3 class="text-lg font-bold text-[#111827]">Hapus Permanen Pesanan?</h3>
+                </div>
+                <button type="button" false aria-label="Tutup modal hapus" class="w-10 h-10 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <template x-if="selectedOrder">
+                <form :action="'/admin/order/' + selectedOrder.id" method="POST" class="space-y-4">
+                    <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                    <input type="hidden" name="_method" value="DELETE">
+                    <div class="p-3.5 rounded-xl bg-[#FAF9F6] border border-[#E7E5DC] text-sm space-y-1">
+                        <span class="font-mono font-bold text-[#111827] block" x-text="selectedOrder.order_number"></span>
+                        <strong class="block text-[#111827]" x-text="selectedOrder.masjid?.name"></strong>
+                        <p class="text-xs text-[#374151] pt-1">
+                            Pesanan yang sudah dibatalkan ini akan dihapus permanen agar tidak mengotori arsip Selesai &amp; Lunas.
+                        </p>
+                    </div>
+
+                    <label class="flex items-start gap-2.5 p-3 rounded-xl bg-[#FEF7E6] border border-[#C68B2C]/50 cursor-pointer select-none">
+                        <input type="checkbox" name="delete_masjid" value="1" x-model="deleteFakeMasjid" class="mt-0.5 w-4 h-4 rounded accent-[#B91C1C] border-[#C68B2C]">
+                        <span class="text-xs sm:text-sm text-[#925E12] font-semibold leading-snug">
+                            Hapus juga data masjid ini (<span x-text="selectedOrder.masjid?.name"></span>) jika belum memiliki riwayat pesanan lain
+                        </span>
+                    </label>
+
+                    <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                        <button type="button" false class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-sm font-bold cursor-pointer transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit" class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-bold cursor-pointer transition-colors">
+                            Ya, Hapus Permanen
+                        </button>
+                    </div>
+                </form>
+            </template>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL LIGHTBOX / PRATINJAU PENUH FOTO -->
+    <!-- ========================================================================= -->
+    <div x-show="activeLightboxUrl" x-cloak class="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-2xl w-full overflow-hidden shadow-2xl">
+            <div class="p-3.5 bg-[#FAF9F6] border-b border-[#E7E5DC] flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-[#111827] truncate" x-text="lightboxCaption || 'Pratinjau Foto'"></span>
+                <button type="button" aria-label="Tutup pratinjau foto" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#FEE2E2] hover:border-[#FCA5A5] text-[#374151] hover:text-[#B91C1C] flex items-center justify-center transition-colors cursor-pointer shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-2 bg-black flex items-center justify-center">
+                <img :src="activeLightboxUrl" alt="Foto Penuh" class="max-h-[78vh] object-contain w-auto rounded">
+            </div>
+            <div class="px-3.5 py-2.5 bg-[#FAF9F6] border-t border-[#E7E5DC] flex justify-end">
+                <a :href="activeLightboxUrl" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-bold text-[#164236] hover:underline inline-flex items-center gap-1">
+                    <span>Buka di Tab Baru</span>
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5"></path>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL RIWAYAT PERUBAHAN PESANAN                                           -->
+    <!-- ========================================================================= -->
+    <div x-show="showHistoryModal" x-cloak false class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-[#164236] text-white border-b-2 border-[#C68B2C] flex items-center justify-between gap-3 shrink-0">
+                <div class="min-w-0">
+                    <span class="block text-xs font-bold uppercase tracking-wider text-[#F2C96B]">Riwayat Perubahan Pesanan</span>
+                    <h3 class="text-base sm:text-lg font-bold truncate" x-text="activeHistoryOrderNumber + (activeHistoryMasjidName ? ' &bull; ' + activeHistoryMasjidName : '')"></h3>
+                </div>
+                <button type="button" false aria-label="Tutup modal riwayat" class="w-9 h-9 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-5 overflow-y-auto space-y-3 bg-[#FAF9F6]">
+                <template x-if="activeHistoryLogs.length === 0">
+                    <div class="bg-white rounded-xl border border-[#D6D3C9] p-6 text-center text-sm text-[#374151]">
+                        Belum ada catatan perubahan aktivitas oleh petugas untuk pesanan ini.
+                    </div>
+                </template>
+
+                <template x-for="log in activeHistoryLogs" :key="log.id">
+                    <div class="bg-white rounded-xl border border-[#D6D3C9] p-3.5 sm:p-4 space-y-1.5 shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-md border" :class="log.badge_class" x-text="log.category_label"></span>
+                            <span class="text-xs text-[#6B7280] font-medium" x-text="log.time_label"></span>
+                        </div>
+                        <p class="text-sm font-bold text-[#111827]" x-text="log.title"></p>
+                        <p class="text-xs sm:text-sm text-[#374151] leading-relaxed" x-show="log.description" x-text="log.description"></p>
+
+                        <template x-if="log.meta &amp;&amp; (log.meta.before || log.meta.after || log.meta.impact)">
+                            <div class="mt-2 p-2.5 rounded-xl bg-[#FEF7E6]/80 border border-[#C68B2C]/45 space-y-1 text-xs">
+                                <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2" x-show="log.meta.before || log.meta.after">
+                                    <span class="line-through text-[#991B1B] font-semibold" x-show="log.meta.before" x-text="log.meta.before"></span>
+                                    <span class="hidden sm:inline text-[#925E12] font-bold" x-show="log.meta.before &amp;&amp; log.meta.after">&rarr;</span>
+                                    <span class="text-[#164236] font-bold" x-show="log.meta.after" x-text="log.meta.after"></span>
+                                </div>
+                                <div class="text-[#925E12] font-semibold" x-show="log.meta.impact" x-text="log.meta.impact"></div>
+                            </div>
+                        </template>
+
+                        <div class="pt-1 flex items-center gap-1.5 text-xs text-[#6B7280]">
+                            <span>Oleh:</span>
+                            <strong class="text-[#111827]" x-text="log.actor_name"></strong>
+                            <span class="px-1.5 py-0.5 rounded bg-[#F6F5F0] border border-[#D6D3C9] text-[#374151] font-semibold" x-text="log.role_label"></span>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <div class="px-5 py-3 bg-white border-t border-[#E7E5DC] flex items-center justify-between gap-3 shrink-0">
+                <span class="text-xs text-[#6B7280]">Hanya menampilkan jejak aktivitas untuk pesanan ini</span>
+                <button type="button" false class="min-h-[40px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] text-xs sm:text-sm font-bold cursor-pointer transition-colors">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+    </main>
+
+<!-- Navigasi Bawah (Mobile) -->
+    <nav aria-label="Navigasi bawah" class="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-50 flex items-stretch pb-[env(safe-area-inset-bottom)]">
+                <a href="http://localhost:8000" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25"></path>
+            </svg>
+            <span>Beranda</span>
+        </a>
+                        <a href="http://localhost:8000/pesan" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
+            </svg>
+            <span>Pesan</span>
+        </a>
+                <a href="http://localhost:8000/pesan/lacak" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"></path>
+            </svg>
+            <span>Status</span>
+        </a>
+        <a href="https://wa.me/" target="_blank" rel="noopener noreferrer" class="min-h-[52px] flex-1 flex flex-col items-center justify-center gap-0.5 text-[11px] text-gray-600">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z"></path>
+            </svg>
+            <span>Bantuan</span>
+        </a>
+    </nav>
+
+    <!-- Tombol Pesan Servis (Sticky, guest) -->
+    
+    <!-- Kaki Halaman (Footer) -->
+    <footer class="bg-white border-t border-gray-200 py-5 mt-10 mb-16 md:mb-0">
+        <div class="max-w-5xl mx-auto px-4 text-center text-xs text-gray-500">
+            Sistem Servis AC Masjid &amp; Musholla &bull; Layanan Perawatan Mandiri &bull; Terhubung WhatsApp &amp; Google Maps
+        </div>
+    </footer>
+
+            <dialog id="logout-confirm-dialog" closedby="any" aria-labelledby="logout-confirm-title" class="m-auto w-[min(92vw,26rem)] max-h-[90vh] overflow-y-auto rounded-2xl border border-[#D6D3C9] bg-white p-0 text-[#111827] shadow-2xl">
+            <div class="p-5 sm:p-6 space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="w-10 h-10 rounded-xl bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5] flex items-center justify-center shrink-0" aria-hidden="true">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewbox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9"></path>
+                            </svg>
+                        </span>
+                        <div class="min-w-0">
+                            <h1 id="logout-confirm-title" class="text-lg font-bold text-[#111827] leading-snug">
+                                Keluar dari Akun?
+                            </h1>
+                            <p class="text-xs text-[#6B7280] mt-0.5 truncate">
+                                Admin Uji &bull; Admin Pengelola
+                            </p>
+                        </div>
+                    </div>
+                    <form method="dialog">
+                        <button type="submit" value="cancel" aria-label="Tutup dialog" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewbox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+
+                <p class="text-sm text-[#374151] leading-relaxed">
+                    Anda akan keluar dari sesi saat ini dan perlu masuk kembali untuk mengakses halaman petugas.
+                </p>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-[#E7E5DC]">
+                    <form method="dialog">
+                        <button type="submit" value="cancel" autofocus class="w-full min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold text-sm cursor-pointer transition-colors">
+                            Batal
+                        </button>
+                    </form>
+                    <form method="POST" action="http://localhost:8000/logout">
+                        <input type="hidden" name="_token" value="TOKEN" autocomplete="off">                        <button type="submit" class="w-full min-h-[46px] px-4 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white font-bold text-sm cursor-pointer transition-colors">
+                            Ya, Keluar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </dialog>
+    
+    <script>
+        // Sinkronisasi aria-expanded & fallback popover menu header mobile
+        const mobileMenuTrigger = document.getElementById('mobile-header-menu-trigger');
+        const mobileMenuPopover = document.getElementById('mobile-header-menu');
+        if (mobileMenuTrigger && mobileMenuPopover) {
+            if (Object.hasOwn(HTMLElement.prototype, 'popover')) {
+                mobileMenuPopover.addEventListener('toggle', (e) => {
+                    mobileMenuTrigger.setAttribute('aria-expanded', e.newState === 'open' ? 'true' : 'false');
+                });
+            } else {
+                mobileMenuPopover.removeAttribute('popover');
+                mobileMenuTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const opened = mobileMenuPopover.classList.toggle('is-open-fallback');
+                    mobileMenuTrigger.setAttribute('aria-expanded', opened ? 'true' : 'false');
+                });
+                document.addEventListener('click', (e) => {
+                    if (!mobileMenuPopover.contains(e.target) && !mobileMenuTrigger.contains(e.target)) {
+                        mobileMenuPopover.classList.remove('is-open-fallback');
+                        mobileMenuTrigger.setAttribute('aria-expanded', 'false');
+                    }
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        mobileMenuPopover.classList.remove('is-open-fallback');
+                        mobileMenuTrigger.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        }
+
+        // Tombol navigasi & sticky CTA pada halaman formulir tidak reload (agar isian form tidak ter-reset)
+        const dispatchOrderFormAction = (eventName) => {
+            window.dispatchEvent(new CustomEvent(eventName));
+        };
+        document.querySelectorAll('[data-order-sticky-cta]').forEach((btn) => {
+            btn.addEventListener('click', () => dispatchOrderFormAction('order-sticky-cta'));
+        });
+        document.querySelectorAll('[data-order-nav-pesan], [data-order-nav-home]').forEach((btn) => {
+            btn.addEventListener('click', () => dispatchOrderFormAction('order-nav-pesan'));
+        });
+
+        // Dialog konfirmasi keluar akun agar tidak tertekan tidak sengaja
+        const logoutDialog = document.getElementById('logout-confirm-dialog');
+        if (logoutDialog) {
+            document.querySelectorAll('[data-open-logout-dialog]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (mobileMenuPopover) {
+                        if (typeof mobileMenuPopover.hidePopover === 'function' && mobileMenuPopover.matches(':popover-open')) {
+                            mobileMenuPopover.hidePopover();
+                        } else {
+                            mobileMenuPopover.classList.remove('is-open-fallback');
+                            mobileMenuTrigger?.setAttribute('aria-expanded', 'false');
+                        }
+                    }
+                    logoutDialog.showModal();
+                });
+            });
+
+            logoutDialog.addEventListener('close', () => {
+                logoutDialog.returnValue = '';
+            });
+
+            if (!('closedBy' in HTMLDialogElement.prototype)) {
+                const isOutsideDialog = (e) => {
+                    const r = logoutDialog.getBoundingClientRect();
+                    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+                };
+                let pressedOutsideLogoutDialog = false;
+                logoutDialog.addEventListener('pointerdown', (e) => {
+                    pressedOutsideLogoutDialog = isOutsideDialog(e);
+                });
+                logoutDialog.addEventListener('pointerup', (e) => {
+                    if (pressedOutsideLogoutDialog && isOutsideDialog(e)) {
+                        logoutDialog.close();
+                    }
+                });
+            }
+        }
+
+        // Format angka & validasi aksesibel untuk semua input nomor WhatsApp (.wa-phone-input)
+        const linkPhoneError = (el, shown) => {
+            const errorId = el.dataset.error;
+            if (!errorId) return;
+            const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errorId);
+            if (shown) ids.push(errorId);
+            if (ids.length) {
+                el.setAttribute('aria-describedby', ids.join(' '));
+            } else {
+                el.removeAttribute('aria-describedby');
+            }
+        };
+
+        const phoneFlagged = new WeakSet();
+        const syncPhoneAria = (el) => {
+            if (!el.classList?.contains('wa-phone-input')) return;
+            const invalid = el.matches(':user-invalid');
+            if (invalid) {
+                el.setAttribute('aria-invalid', 'true');
+                linkPhoneError(el, true);
+                phoneFlagged.add(el);
+            } else if (phoneFlagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+                el.setAttribute('aria-invalid', 'false');
+                linkPhoneError(el, false);
+                phoneFlagged.delete(el);
+            }
+        };
+
+        document.querySelectorAll('.wa-phone-input').forEach((el) => syncPhoneAria(el));
+
+        document.addEventListener('input', (e) => {
+            const el = e.target;
+            if (!el.classList?.contains('wa-phone-input')) return;
+            const digits = el.value.replace(/\D/g, '').slice(0, 15);
+            if (el.value !== digits) {
+                el.value = digits;
+            }
+            el.setCustomValidity('');
+            if (el.hasAttribute('aria-invalid')) {
+                syncPhoneAria(el);
+            }
+        }, true);
+
+        document.addEventListener('blur', (e) => {
+            syncPhoneAria(e.target);
+        }, true);
+
+        document.addEventListener('invalid', (e) => {
+            const el = e.target;
+            if (!el.classList?.contains('wa-phone-input')) return;
+            el.setCustomValidity('Nomor WhatsApp harus berupa angka saja, diawali 08 (10&ndash;14 digit) atau 628 (11&ndash;15 digit), contoh: 081284561920.');
+            syncPhoneAria(el);
+        }, true);
+
+        // Sembunyikan bottom bar saat keyboard virtual terbuka & beri ruang gulir ekstra di bawah konten
+        (() => {
+            const root = document.documentElement;
+            const editableSelector = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="color"]), textarea, select, [contenteditable=""], [contenteditable="true"]';
+            const mobileQuery = window.matchMedia('(max-width: 767px)');
+            let frame = null;
+            let blurTimer = null;
+
+            const isEditable = (el) => el instanceof Element && (el.matches(editableSelector) || el.isContentEditable);
+
+            const syncKeyboardState = () => {
+                frame = null;
+                const isPhone = mobileQuery.matches;
+                const viewport = window.visualViewport;
+                const isZoomed = viewport ? viewport.scale > 1.05 : false;
+                const keyboardHeight = isPhone && viewport && !isZoomed
+                    ? Math.max(0, Math.round(window.innerHeight - viewport.height))
+                    : 0;
+                const isEditing = isPhone && isEditable(document.activeElement);
+                const keyboardOpen = isPhone && (isEditing || (!isZoomed && keyboardHeight > 120));
+
+                root.classList.toggle('keyboard-open', keyboardOpen);
+                root.style.setProperty('--keyboard-height', `${keyboardOpen ? keyboardHeight : 0}px`);
+            };
+
+            const scheduleSync = () => {
+                if (frame !== null) return;
+                frame = requestAnimationFrame(syncKeyboardState);
+            };
+
+            document.addEventListener('focusin', (event) => {
+                if (!isEditable(event.target)) return;
+                clearTimeout(blurTimer);
+                scheduleSync();
+                setTimeout(scheduleSync, 160);
+                setTimeout(scheduleSync, 320);
+            });
+
+            document.addEventListener('focusout', (event) => {
+                if (!isEditable(event.target)) return;
+                clearTimeout(blurTimer);
+                scheduleSync();
+                blurTimer = setTimeout(scheduleSync, 120);
+                setTimeout(scheduleSync, 360);
+            });
+
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', scheduleSync);
+                window.visualViewport.addEventListener('scroll', scheduleSync);
+            }
+            window.addEventListener('resize', scheduleSync);
+            window.addEventListener('orientationchange', () => {
+                setTimeout(scheduleSync, 120);
+            });
+            window.addEventListener('pageshow', scheduleSync);
+            mobileQuery.addEventListener('change', scheduleSync);
+
+            syncKeyboardState();
+        })();
+    </script>
+
+    
+</body>
+</html>

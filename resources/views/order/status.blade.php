@@ -14,7 +14,7 @@
 
     <!-- Tombol Navigasi Atas -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <a href="{{ route('order.create') }}" class="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#EBF2EE] text-sm font-bold text-[#164236] inline-flex items-center gap-1.5 transition-colors text-decoration-none">
+        <a href="{{ route('order.create') }}" class="min-h-[44px] px-3 py-1.5 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#EBF2EE] text-sm font-bold text-[#164236] inline-flex items-center gap-1.5 transition-colors text-decoration-none">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
             </svg>
@@ -80,7 +80,7 @@
                                 @click="copyOrderCode()"
                                 aria-live="polite"
                                 :class="copied ? 'border-[#15803D] bg-[#DCFCE7] text-[#15803D]' : 'border-[#164236]/40 bg-[#EBF2EE] hover:bg-[#164236] hover:text-white text-[#164236]'"
-                                class="min-h-[36px] px-3 py-1 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap">
+                                class="min-h-[44px] px-3 py-1 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap">
                             <template x-if="!copied">
                                 <span class="inline-flex items-center gap-1.5">
                                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
@@ -215,25 +215,9 @@
                         <span>Waktu Pelunasan: <strong>{{ $order->paid_at ? $order->paid_at->translatedFormat('d F Y, H:i') : '-' }} WIB</strong></span>
                         <span class="block sm:inline sm:ml-2">Metode: <strong class="uppercase">{{ $order->payment_method ?? 'Lunas' }}</strong></span>
                     </div>
-                    <a href="{{ route('order.public_receipt', ['order_number' => $order->order_number]) }}"
-                       class="min-h-[54px] w-full rounded-xl px-4 py-3 bg-gradient-to-r from-[#F6D680] via-[#ECC15B] to-[#DFAC42] hover:from-[#F0CB6B] hover:to-[#D49C30] border-2 border-[#B0791D] shadow-sm hover:shadow-md flex items-center justify-between gap-3 transition-all text-decoration-none">
-                        <span class="flex items-center gap-3 min-w-0">
-                            <span class="w-9 h-9 rounded-lg bg-[#164236] text-[#FEF7E6] flex items-center justify-center shrink-0" aria-hidden="true">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                                </svg>
-                            </span>
-                            <span class="min-w-0">
-                                <span class="block text-sm sm:text-base font-extrabold text-[#164236] leading-tight">Lihat Kuitansi Resmi</span>
-                                <span class="block text-xs font-medium text-[#164236]/85 leading-snug">Bukti pelunasan resmi siap cetak / simpan PDF</span>
-                            </span>
-                        </span>
-                        <span class="px-2.5 py-1.5 rounded-lg bg-[#164236] text-[#FEF7E6] text-xs font-bold inline-flex items-center gap-1 shrink-0">
-                            <span>Buka</span>
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                            </svg>
-                        </span>
+                    <a href="{{ \Illuminate\Support\Facades\URL::temporarySignedRoute('order.public_receipt', now()->addDays(30), ['order_number' => $order->order_number]) }}" 
+                       class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-lg bg-[#1E3E34] hover:bg-[#142B24] text-white font-semibold text-xs text-decoration-none transition-colors">
+                        Lihat Kuitansi Resmi &rarr;
                     </a>
                 </div>
             </div>
@@ -512,26 +496,21 @@
             </div>
         @endif
 
-        <!-- TOMBOL KONFIRMASI WA ADMIN -->
-        <div class="pt-4 border-t border-[#E7E5DC] space-y-2.5">
-            <a href="{{ $whatsappUrl }}"
-               target="_blank"
-               rel="noopener noreferrer"
-               class="w-full min-h-[50px] py-3 px-4 bg-[#15803D] hover:bg-[#166534] text-white font-bold text-sm sm:text-base rounded-xl shadow-sm transition-colors inline-flex items-center justify-center gap-2 text-center text-decoration-none">
-                <svg class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m5.81 13.97c-.24.68-1.42 1.3-1.95 1.38-.51.08-1.15.11-1.85-.11-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.76-2.18 1.04-2.48c.27-.3.6-.37.8-.37l.58.01c.19 0 .44-.07.69.53.26.62.87 2.13.95 2.28.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.53-.15.15-.31.31-.13.61.18.3.79 1.3 1.69 2.11 1.16 1.04 2.14 1.36 2.44 1.51.3.15.48.13.66-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.08.13.08.73-.16 1.41Z" />
-                </svg>
-                <span>{{ ($order->isPaid() || $order->status === 'batal') ? 'Hubungi Admin Herlink' : 'Konfirmasi Pesanan via WhatsApp' }}</span>
-            </a>
-
-            <p class="text-center text-xs sm:text-sm text-[#374151] leading-relaxed">
-                @if($order->status === 'batal')
-                    Butuh penjelasan atau ingin menjadwalkan ulang? Hubungi WhatsApp Admin Herlink (<strong>{{ $adminPhone }}</strong>).
-                @elseif($order->isPaid())
-                    Ada pertanyaan atau butuh bantuan terkait hasil servis? Hubungi WhatsApp Admin Herlink (<strong>{{ $adminPhone }}</strong>).
-                @else
-                    Kirimkan rincian pesanan langsung ke WhatsApp Admin Herlink (<strong>{{ $adminPhone }}</strong>) agar jadwal teknisi dapat segera dikonfirmasi.
-                @endif
+        <!-- TOMBOL KONFIRMASI WA ADMIN (H4: Server-side redirect - phone numbers not exposed in client) -->
+        <div class="pt-4 border-t border-gray-100 space-y-3">
+            <form method="GET" action="{{ route('order.whatsapp_redirect', ['order_number' => $order->order_number]) }}" class="space-y-2">
+                <input type="tel" 
+                       name="contact" 
+                       required 
+                       placeholder="No. WhatsApp pemesan (untuk verifikasi)" 
+                       class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 font-mono outline-none focus:border-[#1E3E34] bg-white">
+                <button type="submit" 
+                        class="w-full min-h-[48px] py-3.5 px-6 bg-[#1E3E34] hover:bg-[#142B24] text-white font-semibold text-sm rounded-lg transition-colors cursor-pointer">
+                    Konfirmasi Pesanan via WhatsApp
+                </button>
+            </form>
+            <p class="text-center text-xs text-gray-500">
+                Masukkan nomor WhatsApp yang digunakan saat memesan untuk verifikasi keamanan.
             </p>
         </div>
 
@@ -549,15 +528,20 @@
     </div>
 
     <!-- KOTAK CARI NOMOR PESANAN LAIN -->
-    <div class="bg-white rounded-2xl border border-[#D6D3C9] p-3.5 sm:p-5 shadow-sm">
-        <form method="GET" action="{{ route('order.track') }}" class="flex flex-col sm:flex-row gap-2.5">
-            <input type="text"
-                   name="order_number"
-                   required
-                   placeholder="Cek nomor pesanan lain (mis: SO-{{ now()->format('Ymd') }}-001)"
-                   class="flex-1 min-h-[46px] sm:min-h-[50px] px-3.5 sm:px-4 py-2 rounded-xl border-2 border-[#A8A29E] text-sm sm:text-base text-[#111827] font-mono font-bold outline-none focus:border-[#164236] bg-white">
-            <button type="submit"
-                    class="min-h-[46px] sm:min-h-[50px] px-5 py-2 bg-[#164236] hover:bg-[#103128] text-white rounded-xl text-sm sm:text-base font-bold cursor-pointer transition-colors whitespace-nowrap">
+    <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
+        <form method="GET" action="{{ route('order.track') }}" class="flex flex-col sm:flex-row gap-2">
+            <input type="text" 
+                   name="order_number" 
+                   required 
+                   placeholder="Nomor registrasi (mis: SO-{{ now()->format('Ymd') }}-001)" 
+                   class="flex-1 min-h-[44px] px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 font-mono outline-none focus:border-[#1E3E34] bg-white">
+            <input type="tel" 
+                   name="contact" 
+                   required 
+                   placeholder="No. WhatsApp pemesan" 
+                   class="flex-1 min-h-[44px] px-3.5 py-2.5 rounded-lg border border-gray-300 text-xs text-gray-900 font-mono outline-none focus:border-[#1E3E34] bg-white">
+            <button type="submit" 
+                    class="min-h-[44px] px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white rounded-lg text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap">
                 Cari Pesanan
             </button>
         </form>

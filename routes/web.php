@@ -9,20 +9,29 @@ use App\Http\Controllers\TechnicianController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman Beranda Publik & Form Pemesanan Servis DKM (Tanpa Login)
-Route::get('/', [OrderController::class, 'create'])->name('home');
-Route::get('/pesan', [OrderController::class, 'create'])->name('order.create');
-Route::post('/pesan', [OrderController::class, 'store'])->name('order.store');
-Route::get('/pesan/lacak', [OrderController::class, 'track'])->name('order.track');
-Route::get('/pesan/status/{order_number}', [OrderController::class, 'status'])->name('order.status');
-Route::get('/pesan/kuitansi/{order_number}', [OrderController::class, 'publicReceipt'])->name('order.public_receipt');
-Route::get('/pesan/kuitansi/{order_number}/pdf', [OrderController::class, 'publicReceiptPdf'])->name('order.public_receipt.pdf');
-Route::get('/pesan/sukses/{order_number}', [OrderController::class, 'success'])->name('order.success');
-Route::get('/api/masjid-autocomplete', [OrderController::class, 'searchMasjid'])->name('api.masjid.autocomplete');
+// Dibungkus throttle:public-order untuk memperlambat enumerasi nomor pesanan & scraping data masjid.
+Route::middleware('throttle:public-order')->group(function () {
+    Route::get('/', [OrderController::class, 'create'])->name('home');
+    Route::get('/pesan', [OrderController::class, 'create'])->name('order.create');
+    Route::post('/pesan', [OrderController::class, 'store'])->name('order.store');
+    Route::get('/pesan/lacak', [OrderController::class, 'track'])->name('order.track')->middleware('throttle:order_track');
+    Route::get('/pesan/status/{order_number}', [OrderController::class, 'status'])->name('order.status')->middleware('throttle:order_status');
+    Route::get('/pesan/kuitansi/{order_number}', [OrderController::class, 'publicReceipt'])->name('order.public_receipt')->middleware('throttle:order_public_receipt');
+    Route::get('/pesan/kuitansi/{order_number}/pdf', [OrderController::class, 'publicReceiptPdf'])->name('order.public_receipt.pdf')->middleware('throttle:order_public_receipt');
+    Route::get('/pesan/sukses/{order_number}', [OrderController::class, 'success'])->name('order.success');
+    Route::get('/api/masjid-autocomplete', [OrderController::class, 'searchMasjid'])->name('api.masjid.autocomplete')->middleware('throttle:api_masjid_autocomplete');
+
+    // H4: WhatsApp Deep Link Protection - Server-side redirect endpoint
+    // Removes phone numbers from client-side URLs
+    Route::get('/pesan/whatsapp/{order_number}', [OrderController::class, 'whatsappRedirect'])
+        ->name('order.whatsapp_redirect')
+        ->middleware('throttle:order_track');
+});
 
 // Autentikasi Pengguna (Admin & Teknisi)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.post');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
@@ -40,6 +49,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/receipt-signature', [AdminController::class, 'updateReceiptSignature'])->name('receipt.signature.update');
     Route::delete('/receipt-signature', [AdminController::class, 'destroyReceiptSignature'])->name('receipt.signature.destroy');
     Route::get('/api/technician-schedule', [AdminController::class, 'technicianSchedule'])->name('api.technician_schedule');
+
+    // Mode Demo (tampil/sembunyikan daftar akun uji coba di halaman login)
+    Route::post('/demo-mode', [AdminController::class, 'toggleDemoMode'])->name('demo.toggle');
 
     // Master Masjid & Unit AC
     Route::get('/masjids', [MasterMasjidController::class, 'index'])->name('masjids.index');
@@ -67,6 +79,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 Route::middleware(['auth', 'role:technician'])->prefix('teknisi')->name('technician.')->group(function () {
     Route::get('/', [TechnicianController::class, 'index'])->name('dashboard');
     Route::get('/order/{id}', [TechnicianController::class, 'show'])->name('order.show');
+    Route::get('/order/{id}/cetak', [TechnicianController::class, 'printWorkOrder'])->name('order.print');
     Route::post('/order/{id}/mulai', [TechnicianController::class, 'startWork'])->name('order.start');
     Route::post('/order/{id}/batal-mulai', [TechnicianController::class, 'revertWork'])->name('order.revert');
     Route::post('/order/{id}/foto', [TechnicianController::class, 'uploadPhoto'])->name('order.photo');

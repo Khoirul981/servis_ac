@@ -24,16 +24,16 @@
                 <p class="text-sm sm:text-base text-[#374151] leading-relaxed">{{ $masjid->address }}</p>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto shrink-0">
                 <button type="button"
                         onclick="openEditMasjidModal({{ $masjid->id }}, '{{ addslashes($masjid->name) }}', '{{ addslashes($masjid->address) }}', '{{ addslashes($masjid->pic_name) }}', '{{ $masjid->pic_phone }}')"
-                        class="flex-1 md:flex-none whitespace-nowrap min-h-[42px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
+                        class="flex-1 md:flex-none whitespace-nowrap min-h-[44px] px-4 py-2 rounded-xl border border-[#A8A29E] bg-white text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
                     Edit Profil Masjid
                 </button>
-                <form method="POST" action="{{ route('admin.masjids.destroy', $masjid->id) }}" class="flex-1 md:flex-none" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data masjid {{ addslashes($masjid->name) }} beserta seluruh unit AC-nya?')">
+                <form method="POST" action="{{ route('admin.masjids.destroy', $masjid->id) }}" class="inline" data-confirm='{ "title": "Hapus Masjid", "message": "Apakah Anda yakin ingin menghapus data masjid {{ addslashes($masjid->name) }} beserta seluruh unit AC-nya? Tindakan ini tidak dapat dibatalkan.", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="w-full md:w-auto whitespace-nowrap min-h-[42px] px-4 py-2 rounded-xl border border-red-300 bg-white text-red-700 text-sm font-bold hover:bg-red-50 cursor-pointer transition-colors">
+                    <button type="submit" class="w-full md:w-auto whitespace-nowrap min-h-[44px] px-4 py-2 rounded-xl border border-red-300 bg-white text-red-700 text-sm font-bold hover:bg-red-50 cursor-pointer transition-colors">
                         Hapus Masjid
                     </button>
                 </form>
@@ -82,13 +82,13 @@
                     <div class="pt-2.5 border-t border-[#E7E5DC] flex items-center justify-end gap-2">
                         <button type="button"
                                 onclick="openEditUnitModal({{ $unit->id }}, '{{ addslashes($unit->room_name) }}', '{{ addslashes($unit->ac_type) }}', '{{ addslashes($unit->brand ?? '') }}', {{ $unit->quantity ?? 1 }})"
-                                class="min-h-[38px] px-3 py-1.5 rounded-lg border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold transition-colors cursor-pointer text-xs">
+                                class="min-h-[44px] px-3 py-1.5 rounded-lg border border-[#A8A29E] bg-white hover:bg-[#F6F5F0] text-[#111827] font-bold transition-colors cursor-pointer text-xs">
                             Edit
                         </button>
-                        <form method="POST" action="{{ route('admin.masjids.ac.destroy', $unit->id) }}" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus unit AC di {{ addslashes($unit->room_name) }}?')">
+                        <form method="POST" action="{{ route('admin.masjids.ac.destroy', $unit->id) }}" class="inline" data-confirm='{ "title": "Hapus Unit AC", "message": "Apakah Anda yakin ingin menghapus unit AC di {{ addslashes($unit->room_name) }}?", "confirmLabel": "Ya, hapus", "cancelLabel": "Batal" }'>
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="min-h-[38px] px-3 py-1.5 rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold transition-colors cursor-pointer text-xs">
+                            <button type="submit" class="min-h-[44px] px-3 py-1.5 rounded-lg border border-red-300 bg-white text-red-700 hover:bg-red-50 font-bold transition-colors cursor-pointer text-xs">
                                 Hapus
                             </button>
                         </form>
@@ -177,8 +177,8 @@
 </div>
 
 <!-- MODAL EDIT PROFIL MASJID -->
-<div id="modal-edit-masjid" onclick="if (event.target === this) closeEditMasjidModal()" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-xl">
+<div id="modal-edit-masjid" onclick="if (event.target === this) closeEditMasjidModal()" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 border-b border-[#E7E5DC]">
             <h3 class="text-lg font-bold text-[#111827]">Perbarui Data Masjid</h3>
             <button type="button" onclick="closeEditMasjidModal()" aria-label="Tutup modal" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors">
@@ -214,11 +214,11 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
-                <button type="button" onclick="closeEditMasjidModal()" class="min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                <button type="button" onclick="closeEditMasjidModal()" class="w-full sm:w-auto min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
                     Batal
                 </button>
-                <button type="submit" class="btn-cta-sheen min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
+                <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
                     Simpan Perubahan
                 </button>
             </div>
@@ -227,8 +227,8 @@
 </div>
 
 <!-- MODAL EDIT UNIT AC -->
-<div id="modal-edit-unit" onclick="if (event.target === this) closeEditUnitModal()" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-5 sm:p-6 space-y-4 shadow-xl">
+<div id="modal-edit-unit" onclick="if (event.target === this) closeEditUnitModal()" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl border border-[#D6D3C9] max-w-md w-full p-4 sm:p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 border-b border-[#E7E5DC]">
             <h3 class="text-lg font-bold text-[#111827]">Perbarui Data Unit AC</h3>
             <button type="button" onclick="closeEditUnitModal()" aria-label="Tutup modal" class="w-9 h-9 rounded-xl border border-[#D6D3C9] bg-white hover:bg-[#F6F5F0] text-[#374151] inline-flex items-center justify-center cursor-pointer transition-colors">
@@ -247,7 +247,7 @@
                 <input type="text" id="edit-unit-room" name="room_name" required placeholder="Contoh: Shaf Depan, Ruang Imam" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="space-y-1.5">
                     <label for="edit-unit-type" class="block text-sm font-bold text-[#111827]">Tipe / Kapasitas PK <span class="text-red-600">*</span></label>
                     <select id="edit-unit-type" name="ac_type" required class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] outline-none focus:border-[#164236] bg-white">
@@ -268,11 +268,11 @@
                 <input type="text" id="edit-unit-brand" name="brand" placeholder="Contoh: Daikin, Panasonic, Sharp" class="w-full min-h-[46px] px-3.5 py-2 rounded-xl border border-[#A8A29E] text-sm text-[#111827] placeholder-[#6B7280] outline-none focus:border-[#164236] bg-white">
             </div>
 
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
-                <button type="button" onclick="closeEditUnitModal()" class="min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-3 border-t border-[#E7E5DC]">
+                <button type="button" onclick="closeEditUnitModal()" class="w-full sm:w-auto min-h-[46px] px-4 py-2 rounded-xl border border-[#A8A29E] text-[#111827] text-sm font-bold hover:bg-[#F6F5F0] cursor-pointer transition-colors">
                     Batal
                 </button>
-                <button type="submit" class="btn-cta-sheen min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
+                <button type="submit" class="btn-cta-sheen w-full sm:w-auto min-h-[46px] px-5 py-2 rounded-xl bg-[#164236] hover:bg-[#103128] text-white text-sm font-bold cursor-pointer transition-colors">
                     Simpan Perubahan
                 </button>
             </div>

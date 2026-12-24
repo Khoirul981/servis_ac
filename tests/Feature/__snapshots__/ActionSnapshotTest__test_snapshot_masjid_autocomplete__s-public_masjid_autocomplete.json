@@ -1,0 +1,21 @@
+[
+    {
+        "id": 1,
+        "name": "Masjid Al Uji",
+        "address": "Jl. Uji No. 1, Jakarta",
+        "pic_name": "Bapak Uji",
+        "pic_phone": "081234509876",
+        "ac_units": [
+            {
+                "id": 1,
+                "masjid_id": 1,
+                "room_name": "Ruang Utama",
+                "ac_type": "1 PK",
+                "brand": "Panasonic",
+                "quantity": 2,
+                "created_at": "2026-11-28T05:00:00.000000Z",
+                "updated_at": "2026-11-28T05:00:00.000000Z"
+            }
+        ]
+    }
+]

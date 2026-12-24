@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AcUnit;
 use App\Models\ActivityLog;
+use App\Models\AcUnit;
 use App\Models\Order;
 use App\Models\OrderPhoto;
 use App\Models\OrderServiceItem;
 use App\Models\OrderSparepart;
 use App\Services\AcPricingService;
+use App\Services\ImageUploadService;
+use App\Services\ReceiptService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,6 +20,8 @@ use Illuminate\View\View;
 
 class TechnicianController extends Controller
 {
+    public function __construct(private readonly ReceiptService $receiptService) {}
+
     /**
      * Beranda Tugas Teknisi (Mobile View).
      */
@@ -62,13 +66,27 @@ class TechnicianController extends Controller
         }
 
         // Tautan navigasi Google Maps
-        $encodedAddress = urlencode($order->masjid->name . ', ' . $order->masjid->address);
+        $encodedAddress = urlencode($order->masjid->name.', '.$order->masjid->address);
         $mapsUrl = "https://www.google.com/maps/search/?api=1&query={$encodedAddress}";
 
         // Tautan WhatsApp ke DKM/Marbot
         $whatsappUrl = $order->waTechnicianUrl((string) Auth::user()->name);
 
         return view('technician.show', compact('order', 'mapsUrl', 'whatsappUrl'));
+    }
+
+    /**
+     * Lembar Kerja Teknisi versi cetak (A4) untuk dibawa ke lokasi fisik.
+     */
+    public function printWorkOrder(int $id): View
+    {
+        $order = Order::with(['masjid.acUnits', 'spareparts', 'serviceItems'])->findOrFail($id);
+
+        if ($order->technician_id !== Auth::id()) {
+            abort(403, 'Anda tidak ditugaskan untuk pesanan ini.');
+        }
+
+        return view('technician.print', compact('order'));
     }
 
     /**
@@ -83,16 +101,35 @@ class TechnicianController extends Controller
         }
 
         if ($order->status === Order::STATUS_DIJADWALKAN) {
+            $activeOtherOrder = Order::with('masjid')
+                ->where('technician_id', Auth::id())
+                ->where('id', '!=', $order->id)
+                ->where('status', Order::STATUS_DIKERJAKAN)
+                ->first();
+
+            if ($activeOtherOrder) {
+                $masjidName = $activeOtherOrder->masjid?->name ?? 'masjid lain';
+
+                return back()->with(
+                    'error',
+                    "Anda masih mengerjakan pesanan {$activeOtherOrder->order_number} di {$masjidName}. Selesaikan pekerjaan tersebut atau batalkan status tiba terlebih dahulu sebelum memulai pekerjaan lain."
+                );
+            }
+
             $order->update([
                 'status' => Order::STATUS_DIKERJAKAN,
             ]);
 
             ActivityLog::record(
                 category: ActivityLog::CATEGORY_STATUS,
-                action: 'order.started',
-                title: 'Teknisi tiba di lokasi & mulai pengerjaan',
-                description: 'Status pesanan diperbarui dari Dijadwalkan menjadi Sedang Dikerjakan.',
+                action: 'order.work_started',
+                title: 'Mulai pengerjaan di lokasi',
                 order: $order,
+                meta: [
+                    'order_number' => $order->order_number,
+                    'previous_status' => Order::STATUS_DIJADWALKAN,
+                    'new_status' => Order::STATUS_DIKERJAKAN,
+                ],
             );
         }
 
@@ -121,10 +158,14 @@ class TechnicianController extends Controller
 
             ActivityLog::record(
                 category: ActivityLog::CATEGORY_STATUS,
-                action: 'order.reverted',
-                title: 'Status kedatangan teknisi dibatalkan',
-                description: 'Status pesanan dikembalikan dari Sedang Dikerjakan menjadi Dijadwalkan.',
+                action: 'order.work_reverted',
+                title: 'Batalkan status tiba di lokasi',
                 order: $order,
+                meta: [
+                    'order_number' => $order->order_number,
+                    'previous_status' => Order::STATUS_DIKERJAKAN,
+                    'new_status' => Order::STATUS_DIJADWALKAN,
+                ],
             );
         }
 
@@ -133,6 +174,7 @@ class TechnicianController extends Controller
 
     /**
      * Tombol 2: Unggah Foto Bukti Servis (Sebelum / Sesudah / Sparepart).
+     * C3: Server-side MIME type verification using getMimeType() and GD getimagesize()
      */
     public function uploadPhoto(Request $request, int $id): RedirectResponse
     {
@@ -147,17 +189,22 @@ class TechnicianController extends Controller
         }
 
         $request->validate([
-            'photo' => ['required', 'image', 'max:5120'], // Max 5MB (di browser sudah dikompres < 1MB)
+            'photo' => ['required', 'file', 'max:5120'], // Max 5MB
             'photo_type' => ['required', 'in:sebelum,sesudah,sparepart'],
             'caption' => ['nullable', 'string', 'max:255'],
         ], [
             'photo.required' => 'Foto bukti servis wajib dipilih atau diambil melalui kamera.',
-            'photo.image' => 'File harus berupa gambar foto.',
             'photo.max' => 'Ukuran foto maksimal 5 MB.',
         ]);
 
         $file = $request->file('photo');
-        $path = $file->store('order_photos', 'public');
+
+        // C3: Server-side MIME type verification
+        if ($error = ImageUploadService::validate($file)) {
+            return back()->withErrors(['photo' => $error])->withInput();
+        }
+
+        $path = ImageUploadService::store($file, 'order_photos', 'order', $order->id);
 
         OrderPhoto::create([
             'order_id' => $order->id,
@@ -171,6 +218,7 @@ class TechnicianController extends Controller
 
     /**
      * Perbarui Kategori & Keterangan Foto Bukti Servis.
+     * C3: Server-side MIME type verification using getMimeType() and GD getimagesize()
      */
     public function updatePhoto(Request $request, int $photo_id): RedirectResponse
     {
@@ -187,9 +235,8 @@ class TechnicianController extends Controller
         $validated = $request->validate([
             'photo_type' => ['required', 'in:sebelum,sesudah,sparepart'],
             'caption' => ['nullable', 'string', 'max:255'],
-            'photo' => ['nullable', 'image', 'max:5120'],
+            'photo' => ['nullable', 'file', 'max:5120'],
         ], [
-            'photo.image' => 'File pengganti harus berupa gambar.',
             'photo.max' => 'Ukuran foto maksimal 5 MB.',
         ]);
 
@@ -199,10 +246,17 @@ class TechnicianController extends Controller
         ];
 
         if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+
+            // C3: Server-side MIME type verification
+            if ($error = ImageUploadService::validate($file)) {
+                return back()->withErrors(['photo' => $error])->withInput();
+            }
+
             if ($photo->photo_url && Storage::disk('public')->exists($photo->photo_url)) {
                 Storage::disk('public')->delete($photo->photo_url);
             }
-            $payload['photo_url'] = $request->file('photo')->store('order_photos', 'public');
+            $payload['photo_url'] = ImageUploadService::store($file, 'order_photos', 'order', $photo->order_id);
         }
 
         $photo->update($payload);
@@ -278,7 +332,7 @@ class TechnicianController extends Controller
                 category: ActivityLog::CATEGORY_SPAREPART,
                 action: 'sparepart.created',
                 title: 'Menambahkan biaya suku cadang',
-                description: "{$qty}x {$itemName} (Rp " . number_format($subtotal, 0, ',', '.') . '). Total tagihan menjadi Rp ' . number_format($order->grandTotal(), 0, ',', '.') . '.',
+                description: "{$qty}x {$itemName} (Rp ".number_format($subtotal, 0, ',', '.').'). Total tagihan menjadi Rp '.number_format($order->grandTotal(), 0, ',', '.').'.',
                 order: $order,
             );
 
@@ -311,7 +365,7 @@ class TechnicianController extends Controller
             category: ActivityLog::CATEGORY_SPAREPART,
             action: 'sparepart.created',
             title: 'Mencatat biaya tambahan suku cadang',
-            description: trim((string) $request->input('additional_notes')) . ' (Rp ' . number_format((float) $request->input('additional_amount'), 0, ',', '.') . ').',
+            description: trim((string) $request->input('additional_notes')).' (Rp '.number_format((float) $request->input('additional_amount'), 0, ',', '.').').',
             order: $order,
         );
 
@@ -343,7 +397,7 @@ class TechnicianController extends Controller
             'price.required' => 'Harga satuan wajib diisi.',
         ]);
 
-        $oldSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp " . number_format((float) $sparepart->subtotal, 0, ',', '.') . ')';
+        $oldSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp ".number_format((float) $sparepart->subtotal, 0, ',', '.').')';
         $subtotal = (float) $validated['price'] * (int) $validated['quantity'];
 
         $sparepart->update([
@@ -355,7 +409,7 @@ class TechnicianController extends Controller
 
         $sparepart->order->recalculateSpareparts();
 
-        $newSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp " . number_format($subtotal, 0, ',', '.') . ')';
+        $newSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp ".number_format($subtotal, 0, ',', '.').')';
         ActivityLog::record(
             category: ActivityLog::CATEGORY_SPAREPART,
             action: 'sparepart.updated',
@@ -365,7 +419,7 @@ class TechnicianController extends Controller
             meta: [
                 'before' => $oldSummary,
                 'after' => $newSummary,
-                'impact' => 'Total tagihan kini Rp ' . number_format($sparepart->order->grandTotal(), 0, ',', '.'),
+                'impact' => 'Total tagihan kini Rp '.number_format($sparepart->order->grandTotal(), 0, ',', '.'),
             ],
         );
 
@@ -388,7 +442,7 @@ class TechnicianController extends Controller
         }
 
         $order = $sparepart->order;
-        $deletedSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp " . number_format((float) $sparepart->subtotal, 0, ',', '.') . ')';
+        $deletedSummary = "{$sparepart->quantity}x {$sparepart->item_name} (Rp ".number_format((float) $sparepart->subtotal, 0, ',', '.').')';
         $sparepart->delete();
         $order->recalculateSpareparts();
 
@@ -400,7 +454,7 @@ class TechnicianController extends Controller
             order: $order,
             meta: [
                 'before' => $deletedSummary,
-                'impact' => 'Total tagihan kini Rp ' . number_format($order->grandTotal(), 0, ',', '.'),
+                'impact' => 'Total tagihan kini Rp '.number_format($order->grandTotal(), 0, ',', '.'),
             ],
         );
 
@@ -544,7 +598,7 @@ class TechnicianController extends Controller
     {
         $roomText = $item->room_name ? " [{$item->room_name}]" : '';
 
-        return "{$item->quantity}x {$item->ac_type} {$item->service_category}{$roomText} (Rp " . number_format((float) $item->subtotal, 0, ',', '.') . ')';
+        return "{$item->quantity}x {$item->ac_type} {$item->service_category}{$roomText} (Rp ".number_format((float) $item->subtotal, 0, ',', '.').')';
     }
 
     /**
@@ -554,13 +608,13 @@ class TechnicianController extends Controller
     {
         $delta = $newAmount - $oldAmount;
         if ($delta > 0) {
-            return 'Biaya awal disesuaikan +Rp ' . number_format($delta, 0, ',', '.') . ' menjadi Rp ' . number_format($newAmount, 0, ',', '.') . ' (tarif resmi)';
+            return 'Biaya awal disesuaikan +Rp '.number_format($delta, 0, ',', '.').' menjadi Rp '.number_format($newAmount, 0, ',', '.').' (tarif resmi)';
         }
         if ($delta < 0) {
-            return 'Biaya awal disesuaikan -Rp ' . number_format(abs($delta), 0, ',', '.') . ' menjadi Rp ' . number_format($newAmount, 0, ',', '.') . ' (tarif resmi)';
+            return 'Biaya awal disesuaikan -Rp '.number_format(abs($delta), 0, ',', '.').' menjadi Rp '.number_format($newAmount, 0, ',', '.').' (tarif resmi)';
         }
 
-        return 'Biaya awal tetap Rp ' . number_format($newAmount, 0, ',', '.') . ' (tarif resmi)';
+        return 'Biaya awal tetap Rp '.number_format($newAmount, 0, ',', '.').' (tarif resmi)';
     }
 
     /**
@@ -637,8 +691,9 @@ class TechnicianController extends Controller
 
     /**
      * Tombol 4: Konfirmasi Selesai Pekerjaan Servis (dikerjakan -> pekerjaan_selesai).
-     * Wajib ada minimal 1 foto Sebelum DAN minimal 1 foto Sesudah terunggah di Langkah 2.
+     * Wajib ada minimal 1 foto "Sebelum" DAN 1 foto "Sesudah" terunggah di Langkah 2.
      * Setelah ini, data pengerjaan fisik TERKUNCI dan teknisi dialihkan ke halaman pelaporan pembayaran terpisah.
+     * H3: Server-side workflow enforcement - check photos count > 0 and status === dikerjakan
      */
     public function completeWork(Request $request, int $id): RedirectResponse
     {
@@ -652,25 +707,32 @@ class TechnicianController extends Controller
             return redirect()->route('technician.order.payment', $order->id);
         }
 
-        // Validasi: Wajib ada minimal 1 foto Sebelum dan 1 foto Sesudah sebelum bisa diselesaikan
-        $hasBeforePhoto = $order->photos->where('photo_type', 'sebelum')->isNotEmpty();
-        $hasAfterPhoto = $order->photos->where('photo_type', 'sesudah')->isNotEmpty();
+        // H3: Server-side workflow enforcement
+        // Check status === 'dikerjakan'
+        if ($order->status !== Order::STATUS_DIKERJAKAN) {
+            return back()->with('error', 'Pekerjaan hanya bisa diselesaikan dari status "Sedang Dikerjakan".');
+        }
 
-        if (! $hasBeforePhoto || ! $hasAfterPhoto) {
-            $missing = [];
-            if (! $hasBeforePhoto) {
-                $missing[] = 'minimal 1 foto Sebelum servis';
-            }
-            if (! $hasAfterPhoto) {
-                $missing[] = 'minimal 1 foto Sesudah servis';
-            }
+        // Check required photo types: sebelum AND sesudah
+        if (! $order->hasSebelumPhoto()) {
+            return back()->with('error', 'Wajib mengunggah minimal 1 foto "Sebelum" (sebelum servis) sebelum menyelesaikan pekerjaan.');
+        }
 
-            return back()->with('error', 'Pekerjaan belum bisa diselesaikan: Mohon unggah ' . implode(' dan ', $missing) . ' di Langkah 2!');
+        if (! $order->hasSesudahPhoto()) {
+            return back()->with('error', 'Wajib mengunggah minimal 1 foto "Sesudah" (sesudah servis) sebelum menyelesaikan pekerjaan.');
         }
 
         $order->update([
             'status' => Order::STATUS_PEKERJAAN_SELESAI,
         ]);
+
+        ActivityLog::record(
+            category: ActivityLog::CATEGORY_STATUS,
+            action: 'order.completed',
+            title: 'Menyelesaikan pekerjaan servis & mengunci data',
+            description: 'Pekerjaan selesai dan data terkunci.',
+            order: $order,
+        );
 
         // Perbarui tanggal servis terakhir di master masjid
         $order->masjid->update([
@@ -706,6 +768,8 @@ class TechnicianController extends Controller
 
     /**
      * Unggah Foto Bukti Pembayaran dari DKM ke Admin (status -> menunggu_verifikasi).
+     * C3: Server-side MIME type verification using getMimeType() and GD getimagesize()
+     * Cash payments require handover photo proof (foto kedua tangan memegang uang).
      */
     public function uploadPaymentProof(Request $request, int $id): RedirectResponse
     {
@@ -715,39 +779,65 @@ class TechnicianController extends Controller
             abort(403);
         }
 
+        // Pesanan yang sudah final (lunas/selesai atau dibatalkan) tidak boleh dikembalikan
+        // ke tahap verifikasi pembayaran lagi.
+        if (in_array($order->status, [Order::STATUS_SELESAI, Order::STATUS_BATAL], true)) {
+            return back()->with('error', 'Pesanan telah berstatus final dan tidak dapat diubah lagi.');
+        }
+
+        // Semua metode pembayaran wajib melampirkan bukti (transfer/QRIS: tangkapan layar,
+        // tunai: foto serah terima uang). Pesanan tidak boleh selesai tanpa bukti pembayaran.
+        // Jika bukti sudah ada, pembaruan metode pembayaran boleh tanpa unggah ulang file.
         $proofRule = empty($order->payment_proof) ? 'required' : 'nullable';
 
-        $validated = $request->validate([
+        $rules = [
             'payment_method' => ['required', 'in:transfer,qris,cash'],
-            'payment_proof' => [$proofRule, 'image', 'max:5120'],
-        ], [
+            'payment_proof' => [$proofRule, 'file', 'max:5120'],
+            'payer_name' => ['nullable', 'string', 'max:100'],
+            'payer_relation' => ['nullable', 'string', 'max:50'],
+        ];
+
+        $messages = [
             'payment_method.required' => 'Pilih metode pembayaran yang digunakan pengurus DKM.',
             'payment_method.in' => 'Metode pembayaran tidak valid.',
-            'payment_proof.required' => 'Foto bukti pembayaran wajib dilampirkan sebelum mengirim ke Admin.',
-            'payment_proof.image' => 'File bukti transfer/pembayaran harus berupa gambar foto.',
-            'payment_proof.max' => 'Ukuran foto bukti transfer maksimal 5 MB.',
-        ]);
+            'payment_proof.required' => 'Foto bukti pembayaran wajib dilampirkan (tangkapan layar transfer/QRIS atau foto serah terima uang tunai).',
+            'payment_proof.max' => 'Ukuran foto bukti pembayaran maksimal 5 MB.',
+        ];
+
+        $validated = $request->validate($rules, $messages);
 
         $payload = [
             'payment_method' => $validated['payment_method'],
+            'payer_name' => filled($validated['payer_name'] ?? null) ? trim((string) $validated['payer_name']) : null,
+            'payer_relation' => filled($validated['payer_relation'] ?? null) ? trim((string) $validated['payer_relation']) : null,
             'status' => Order::STATUS_MENUNGGU_VERIFIKASI,
         ];
 
         if ($request->hasFile('payment_proof')) {
+            $file = $request->file('payment_proof');
+
+            // C3: Server-side MIME type verification
+            if ($error = ImageUploadService::validate($file)) {
+                return back()->withErrors(['payment_proof' => $error])->withInput();
+            }
+
             if ($order->payment_proof && Storage::disk('public')->exists($order->payment_proof)) {
                 Storage::disk('public')->delete($order->payment_proof);
             }
-            $payload['payment_proof'] = $request->file('payment_proof')->store('payment_proofs', 'public');
+            $payload['payment_proof'] = ImageUploadService::store($file, 'payment_proofs', 'payment', $order->id);
         }
 
         $order->update($payload);
 
-        $metodeLabel = AdminController::resolvePaymentMethodLabel($validated['payment_method']);
+        $metodeLabel = $this->receiptService->resolvePaymentMethodLabel($validated['payment_method']);
+        $payerInfo = $payload['payer_name']
+            ? ' • Pembayar: '.$payload['payer_name'].($payload['payer_relation'] ? " ({$payload['payer_relation']})" : '')
+            : '';
         ActivityLog::record(
             category: ActivityLog::CATEGORY_PAYMENT,
             action: 'payment.proof_uploaded',
             title: 'Mengunggah foto bukti pembayaran',
-            description: "Metode: {$metodeLabel} • Total tagihan: Rp " . number_format($order->grandTotal(), 0, ',', '.') . '. Menunggu verifikasi Admin.',
+            description: "Metode: {$metodeLabel} • Total tagihan: Rp ".number_format($order->grandTotal(), 0, ',', '.').$payerInfo.'. Menunggu verifikasi Admin.',
             order: $order,
         );
 

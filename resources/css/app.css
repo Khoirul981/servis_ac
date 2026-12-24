@@ -19,6 +19,286 @@
     --color-text-muted: #374151;
 }
 
+/* Toastbox (notifikasi toast) */
+.toasts-container {
+    position: fixed;
+    top: 1.5rem;
+    right: 1.5rem;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    pointer-events: none;
+    width: max(320px, calc(100vw - 3rem));
+    max-width: 420px;
+}
+
+@media (max-width: 639px) {
+    .toasts-container {
+        left: 1rem;
+        right: 1rem;
+        width: auto;
+    }
+}
+
+.toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border-radius: 0.75rem;
+    border-width: 1px;
+    background-color: #ffffff;
+    color: #111827;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    min-height: 3rem;
+}
+
+.toast[data-type="success"] {
+    background-color: var(--color-green-50, #f0fdf4);
+    border-color: var(--color-green-200, #bbf7d0);
+    color: var(--color-green-800, #15803d);
+}
+
+.toast[data-type="error"] {
+    background-color: var(--color-red-50, #fef2f2);
+    border-color: var(--color-red-200, #fecaca);
+    color: var(--color-red-800, #b91c1c);
+}
+
+.toast[data-type="warning"] {
+    background-color: var(--color-amber-50, #fefbeb);
+    border-color: var(--color-amber-200, #fde68a);
+    color: var(--color-amber-800, #7c3d15);
+}
+
+.toast[data-type="info"] {
+    background-color: var(--color-blue-50, #eff6ff);
+    border-color: var(--color-blue-200, #bfdbfe);
+    color: var(--color-blue-800, #1d4ed8);
+}
+
+.toast-icon {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.toast-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.toast-title {
+    display: block;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1;
+    opacity: 1;
+}
+
+.toast-message {
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.375;
+    word-break: break-word;
+    opacity: 0.95;
+}
+
+.toast-close {
+    flex-shrink: 0;
+    padding: 0.25rem;
+    margin-left: 0.375rem;
+    color: currentColor;
+    opacity: 0.6;
+    transition: opacity 0.2s ease;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.toast-close:hover {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [x-transition] {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* Konfirmasi Popup (dialog modal) */
+.confirm-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(0 0 0 / 0.45);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    animation: confirm-fade-in 180ms ease-out forwards;
+}
+
+.confirm-modal {
+    width: 100%;
+    max-width: 420px;
+    max-height: 90vh;
+    background-color: #ffffff;
+    border-radius: 1rem;
+    border-width: 1px;
+    border-color: rgb(229 231 235);
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    margin: 1rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: confirm-slide-up 220ms ease-out forwards;
+}
+
+.confirm-header {
+    padding: 1.25rem 1.5rem 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.confirm-icon {
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.375rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #fef2f2;
+    color: #b91c1c;
+}
+
+.confirm-icon svg {
+    width: 1rem;
+    height: 1rem;
+}
+
+.confirm-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.375;
+    word-break: break-word;
+}
+
+.confirm-body {
+    padding: 1rem 1.5rem 1.5rem 1.5rem;
+    color: #4b5563;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem 1.25rem 1.5rem;
+    border-top-width: 1px;
+    border-top-color: rgb(243 244 246);
+}
+
+.confirm-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding: 0 1.25rem;
+    border-radius: 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.confirm-btn-cancel {
+    background-color: #f3f4f6;
+    color: #374151;
+    border: 1px solid #e5e7eb;
+}
+
+.confirm-btn-cancel:hover {
+    background-color: #e5e7eb;
+    color: #111827;
+}
+
+.confirm-btn-confirm {
+    background-color: #1E3E34;
+    color: #ffffff;
+}
+
+.confirm-btn-confirm:hover {
+    background-color: #142B24;
+}
+
+.confirm-btn:focus-visible {
+    outline: 2px solid #1E3E34;
+    outline-offset: 2px;
+}
+
+.confirm-btn svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.confirm-btn svg path {
+    stroke: currentColor;
+}
+
+.confirm-close-btn {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.375rem;
+    border: none;
+    background: transparent;
+    color: #6b7280;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.confirm-close-btn:hover {
+    background-color: #f3f4f6;
+    color: #111827;
+}
+
+@keyframes confirm-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes confirm-slide-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .confirm-backdrop,
+    .confirm-modal {
+        animation: none !important;
+    }
+}
+
 html {
     font-size: 16px;
 }
@@ -252,4 +532,18 @@ dialog::backdrop {
 .login-input:is(:autofill, :-webkit-autofill):focus-visible {
     outline: 2px solid #164236;
     outline-offset: 0;
+}
+
+/* Sembunyikan bottom bar saat keyboard virtual terbuka & beri ruang gulir ekstra di bawah konten */
+html.keyboard-open .mobile-bottom-nav,
+html.keyboard-open .guest-sticky-cta {
+    display: none;
+}
+
+html.keyboard-open {
+    scroll-padding-bottom: calc(var(--keyboard-height, 0px) + 1.5rem);
+}
+
+html.keyboard-open body {
+    padding-bottom: calc(var(--keyboard-height, 0px) + 1.5rem);
 }
