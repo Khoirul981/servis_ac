@@ -105,6 +105,7 @@
     font-weight: 700;
     line-height: 1.375;
     word-break: break-word;
+    white-space: pre-line;
     opacity: 0.95;
 }
 
