@@ -382,8 +382,8 @@
             }
             return false;
         },
-        // Langkah-langkah Formulir Bertahap
-        step: 1,
+        // Langkah-langkah Formulir Bertahap (mulai dari langkah error pertama bila ada)
+        step: {{ $initialOrderStep }},
         maxStep: 5,
         steps: [
             { n: 1, label: 'Lokasi' },
@@ -486,44 +486,30 @@
             if (found) { selectMasjid(found); }
         @endif
 
-        // Jika ada error validasi server-side, lompat ke langkah yang error
+        {{-- Langkah awal sudah diatur dari $initialOrderStep, jadi form langsung terbuka di langkah error pertama. --}}
+        {{-- PENTING: gunakan @js (bukan @json/json_encode) di dalam atribut x-init="..." agar kutip ganda JSON tidak memotong atribut HTML. --}}
         @if($hasOrderFormErrors)
-            const targetStep = {{ $firstOrderErrorStep }};
-            const targetEl = document.getElementById({{ json_encode($firstOrderErrorTarget) }});
-            if (targetStep && this.step !== targetStep) {
-                this.step = targetStep;
-            }
-            if (targetEl) {
-                this.$nextTick(() => {
-                    targetEl.focus({ preventScroll: false });
-                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                });
-            }
-        @endif
-
-        // Tampilkan ringkasan error jika ada
-        @if($hasOrderFormErrors)
+            const targetEl = document.getElementById(@js($firstOrderErrorTarget));
+            const formErrors = @js($orderFormErrors);
+            const stepLabels = @js($orderStepLabels);
             this.$nextTick(() => {
-                const errors = @json($orderFormErrors);
-                const stepLabels = @json($orderStepLabels);
-                if (errors.length > 0) {
-                    const messages = errors.map(e =>
-                        '[' + (stepLabels[e.step] || 'Langkah ' + e.step) + '] ' + e.label + ': ' + e.message
+                if (targetEl) {
+                    const focusEl = targetEl.matches('input, select, textarea')
+                        ? targetEl
+                        : (targetEl.querySelector('input, select, textarea, button, [tabindex]') || targetEl);
+                    if (typeof focusEl.focus === 'function') {
+                        focusEl.focus({ preventScroll: true });
+                    }
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                if (formErrors.length > 0) {
+                    const messages = formErrors.map(e =>
+                        '[' + (stepLabels[e.step] || ('Langkah ' + e.step)) + '] ' + e.label + ': ' + e.message
                     ).join('\n');
-                    window.showToast(messages, 'error', 10000);
+                    window.showToast?.(messages, 'error', 10000);
                 }
             });
         @endif
-
-        @error('masjid_id') step = 1; @enderror
-        @error('new_masjid_name') step = 1; @enderror
-        @error('address') step = 1; @enderror
-        @error('pic_name') step = 2; @enderror
-        @error('pic_phone') step = 2; @enderror
-        @error('contact_role') step = 2; @enderror
-        @error('service_items') step = 3; @enderror
-        @error('service_date') step = 4; @enderror
-        @error('cf-turnstile-response') step = 5; @enderror
      ">
 
     <!-- Judul Halaman -->
@@ -611,10 +597,33 @@
             <input type="hidden" name="service_time" :value="serviceTime">
             <input type="hidden" name="contact_role" :value="contactRole">
 
+            @if($hasOrderFormErrors)
+            <!-- Ringkasan error server-side: selalu terlihat, klik untuk lompat ke langkah yang salah -->
+            <div role="alert" class="rounded-xl border-2 border-red-400 bg-red-50 p-4 space-y-2">
+                <p class="text-sm sm:text-base font-bold text-red-800">
+                    Pesanan belum terkirim — mohon perbaiki {{ count($orderFormErrors) }} kesalahan berikut:
+                </p>
+                <ul class="space-y-1.5 list-none">
+                    @foreach($orderFormErrors as $orderError)
+                    <li>
+                        <button type="button" @click="step = {{ (int) $orderError['step'] }}"
+                                class="text-left text-sm font-semibold text-red-800 underline decoration-red-400 underline-offset-2 hover:text-red-900 cursor-pointer">
+                            {{ $orderError['step_label'] }} — {{ $orderError['label'] }}:
+                            <span class="font-normal">{{ $orderError['message'] }}</span>
+                        </button>
+                    </li>
+                    @endforeach
+                </ul>
+                <p class="text-xs sm:text-sm text-red-700">
+                    Isian Anda tetap tersimpan. Perbaiki bagian yang ditandai merah, lalu kirim ulang.
+                </p>
+            </div>
+            @endif
+
             <!-- Indikator Langkah Formulir -->
             <div class="flex items-center justify-between gap-1" x-data="{
-                    errorSteps: @json(array_unique(array_column($orderFormErrors ?? [], 'step'))),
-                    hasErrors: @json($hasOrderFormErrors),
+                    errorSteps: @js(array_values(array_unique(array_column($orderFormErrors ?? [], 'step')))),
+                    hasErrors: @js((bool) $hasOrderFormErrors),
                 }">
                 <template x-for="s in steps" :key="s.n">
                     <button type="button" @click="goToStep(s.n)"
@@ -922,6 +931,24 @@
                     </p>
                 </div>
 
+                @error('service_items')
+                    <div role="alert" class="rounded-xl border-2 border-red-400 bg-red-50 p-4 space-y-1">
+                        <p class="text-sm sm:text-base font-bold text-red-800">Rincian AC belum sesuai:</p>
+                        <p class="text-sm font-semibold text-red-700">{{ $message }}</p>
+                        <p class="text-xs sm:text-sm text-red-700">Kurangi jumlah unit pada baris yang ditandai, atau sesuaikan dengan unit terdaftar masjid.</p>
+                    </div>
+                @enderror
+                @if($errors->has('service_items.*'))
+                    <div role="alert" class="rounded-xl border-2 border-red-400 bg-red-50 p-4 space-y-1.5">
+                        <p class="text-sm sm:text-base font-bold text-red-800">Rincian AC belum sesuai:</p>
+                        <ul class="list-disc ps-5 space-y-1">
+                            @foreach($errors->get('service_items.*') as $serviceItemError)
+                            <li class="text-sm font-semibold text-red-700">{{ $serviceItemError }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 <!-- Daftar Baris Item AC -->
                 <div class="space-y-5">
                         <template x-for="(row, index) in serviceRows" :key="index">
@@ -1071,7 +1098,11 @@
                            x-model="serviceDate"
                            value="{{ old('service_date', now()->addDay()->toDateString()) }}"
                            min="{{ now()->toDateString() }}"
-                           class="w-full min-h-[50px] px-4 py-2.5 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base font-semibold focus:outline-none focus:border-[#164236]">
+                           @error('service_date') aria-invalid="true" aria-describedby="service_date-error" @enderror
+                           class="w-full min-h-[50px] px-4 py-2.5 bg-white border-2 {{ $errors->has('service_date') ? 'border-red-500 bg-red-50' : 'border-[#78716C]' }} rounded-xl text-[#111827] text-base font-semibold focus:outline-none focus:border-[#164236]">
+                    @error('service_date')
+                        <p id="service_date-error" role="alert" class="text-sm font-semibold text-red-700">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <div class="space-y-2">
@@ -1097,7 +1128,12 @@
                            id="notes"
                            x-model="notes"
                            placeholder="Contoh: Butuh tangga tinggi untuk ruang sholat utama"
-                           class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base placeholder-[#1F2937] focus:outline-none focus:border-[#164236]">
+                           maxlength="1000"
+                           @error('notes') aria-invalid="true" aria-describedby="notes-error" @enderror
+                           class="w-full min-h-[50px] px-4 py-3 bg-white border-2 {{ $errors->has('notes') ? 'border-red-500 bg-red-50' : 'border-[#78716C]' }} rounded-xl text-[#111827] text-base placeholder-[#1F2937] focus:outline-none focus:border-[#164236]">
+                    @error('notes')
+                        <p id="notes-error" role="alert" class="text-sm font-semibold text-red-700">{{ $message }}</p>
+                    @enderror
                 </div>
             </div>
 
@@ -1159,7 +1195,7 @@
                             <span class="text-sm font-bold text-[#111827]">Verifikasi Keamanan Otomatis</span>
                             <span class="text-[11px] font-semibold text-[#164236] bg-[#EBF2EE] border border-[#164236]/20 px-2 py-0.5 rounded-md">Anti-Bot</span>
                         </div>
-                        <div class="cf-turnstile"
+                        <div class="cf-turnstile" id="order-turnstile" tabindex="-1"
                              data-sitekey="{{ $turnstileSiteKey }}"
                              data-theme="light"
                              data-language="id"></div>

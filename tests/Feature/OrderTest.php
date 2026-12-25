@@ -618,6 +618,82 @@ class OrderTest extends TestCase
     }
 
     /**
+     * Test error validasi ditampilkan jelas di form yang dikembalikan (ringkasan + label field),
+     * dan markup x-init tidak rusak oleh kutip JSON (regresi: kode JS bocor sebagai teks).
+     */
+    public function test_validation_errors_are_clearly_shown_on_returned_form(): void
+    {
+        $response = $this->followingRedirects()->post('/pesan', [
+            'is_new_masjid' => '1',
+            'new_masjid_name' => 'Musholla Uji Error',
+            'address' => 'Jl. Uji No. 1',
+            'pic_name' => '',
+            'pic_phone' => '123',
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+        ]);
+
+        $response->assertOk()
+            ->assertSee('Pesanan belum terkirim')
+            ->assertSee('Nama Lengkap Pemesan')
+            ->assertSee('Nomor WhatsApp Aktif')
+            ->assertSee('Kontak Pemesan')
+            // Regresi: JSON mentah berisi kutip ganda tidak boleh bocor ke atribut HTML.
+            ->assertDontSee('"step_label":"Kontak Pemesan"', false)
+            ->assertDontSee('"field":"pic_phone"', false);
+    }
+
+    /**
+     * Test error tanggal duplikat (form terisi penuh) tetap terlihat jelas beserta langkahnya.
+     */
+    public function test_duplicate_active_order_error_is_clearly_shown(): void
+    {
+        $masjid = Masjid::factory()->create([
+            'name' => 'Masjid Duplikat',
+            'pic_phone' => '081284561920',
+        ]);
+        $serviceDate = now()->addDay()->toDateString();
+        Order::create([
+            'order_number' => 'SO-20261121-777',
+            'masjid_id' => $masjid->id,
+            'status' => Order::STATUS_PESANAN_BARU,
+            'service_date' => $serviceDate,
+            'ac_count' => 1,
+            'base_amount' => 75000,
+            'dkm_complaint' => 'Cuci Rutin',
+        ]);
+
+        $this->post('/pesan', [
+            'is_new_masjid' => '0',
+            'masjid_id' => $masjid->id,
+            'address' => 'Jl. Mawar No. 10',
+            'pic_name' => 'Pak Haji',
+            'pic_phone' => '081284561920',
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+            'service_date' => $serviceDate,
+            'service_time' => 'Pagi (08:30 - 11:30 WIB)',
+        ])->assertSessionHasErrors('service_date');
+
+        $this->followingRedirects()->post('/pesan', [
+            'is_new_masjid' => '0',
+            'masjid_id' => $masjid->id,
+            'address' => 'Jl. Mawar No. 10',
+            'pic_name' => 'Pak Haji',
+            'pic_phone' => '081284561920',
+            'dkm_complaint' => 'Cuci Rutin',
+            'ac_count' => 1,
+            'service_date' => $serviceDate,
+            'service_time' => 'Pagi (08:30 - 11:30 WIB)',
+        ])
+            ->assertOk()
+            ->assertSee('sudah memiliki pesanan servis aktif')
+            ->assertSee('Jadwal Kedatangan')
+            ->assertSee('Rencana Hari Servis')
+            ->assertDontSee('"step_label":"Jadwal Kedatangan"', false);
+    }
+
+    /**
      * Test pelacakan menolak nomor WhatsApp yang tidak cocok dengan data pemesan.
      */
     public function test_track_rejects_mismatched_contact(): void

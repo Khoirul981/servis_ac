@@ -399,7 +399,7 @@
             }
             return false;
         },
-        // Langkah-langkah Formulir Bertahap
+        // Langkah-langkah Formulir Bertahap (mulai dari langkah error pertama bila ada)
         step: 1,
         maxStep: 5,
         steps: [
@@ -498,11 +498,9 @@
      }" x-init="
         filteredMasjids = masjids;
         
-        // Jika ada error validasi server-side, lompat ke langkah yang error
         
-        // Tampilkan ringkasan error jika ada
         
-                                                                             ">
+             ">
 
     <!-- Judul Halaman -->
     <div class="text-center space-y-1.5 pt-1">
@@ -572,6 +570,7 @@
             <input type="hidden" name="service_time" :value="serviceTime">
             <input type="hidden" name="contact_role" :value="contactRole">
 
+            
             <!-- Indikator Langkah Formulir -->
             <div class="flex items-center justify-between gap-1" x-data="{
                     errorSteps: [],
@@ -783,6 +782,7 @@
                     </p>
                 </div>
 
+                                
                 <!-- Daftar Baris Item AC -->
                 <div class="space-y-5">
                         <template x-for="(row, index) in serviceRows" :key="index">
@@ -897,7 +897,7 @@
                         Rencana Hari Servis (Opsional)
                     </label>
                     <input type="date" name="service_date" id="service_date" x-model="serviceDate" value="2026-11-29" min="2026-11-28" class="w-full min-h-[50px] px-4 py-2.5 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base font-semibold focus:outline-none focus:border-[#164236]">
-                </div>
+                                    </div>
 
                 <div class="space-y-2">
                     <label for="service_time" class="block text-base font-bold text-[#111827]">
@@ -914,8 +914,8 @@
                     <label for="notes" class="block text-base font-bold text-[#111827]">
                         Catatan Tambahan <span class="font-normal text-[#374151]">(opsional)</span>
                     </label>
-                    <input type="text" name="notes" id="notes" x-model="notes" placeholder="Contoh: Butuh tangga tinggi untuk ruang sholat utama" class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base placeholder-[#1F2937] focus:outline-none focus:border-[#164236]">
-                </div>
+                    <input type="text" name="notes" id="notes" x-model="notes" placeholder="Contoh: Butuh tangga tinggi untuk ruang sholat utama" maxlength="1000" class="w-full min-h-[50px] px-4 py-3 bg-white border-2 border-[#78716C] rounded-xl text-[#111827] text-base placeholder-[#1F2937] focus:outline-none focus:border-[#164236]">
+                                    </div>
             </div>
 
             <!-- BAGIAN 5: RINGKASAN (READ-ONLY) & KIRIM -->
